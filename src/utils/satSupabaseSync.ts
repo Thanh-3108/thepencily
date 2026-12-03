@@ -42,7 +42,7 @@ export async function fetchPublicSatQuestions(): Promise<SatPublicLoadResult> {
   try {
     const { data, error } = await supabase
       .from('sat_questions')
-      .select('id, payload, fix_count');
+      .select('*');
 
     if (error) {
       return { questions: [], docIds: new Set(), fixCounts: {}, available: false };
@@ -52,13 +52,38 @@ export async function fetchPublicSatQuestions(): Promise<SatPublicLoadResult> {
     const docIds = new Set<string>();
     const fixCounts: Record<string, number> = {};
 
-    for (const row of data || []) {
-      const payload = row.payload as SATQuestion | null;
+    for (const row of (data || []) as Record<string, unknown>[]) {
+      const payload = row.payload as SATQuestion | null | undefined;
       if (payload && payload.id) {
         questions.push(payload);
-        docIds.add(row.id);
+        docIds.add(String(row.id));
         if (typeof row.fix_count === 'number' && row.fix_count > 0) {
           fixCounts[payload.id] = row.fix_count;
+        }
+      } else if (row.id && row.stem) {
+        const reconstructed: SATQuestion = {
+          id: String(row.id),
+          externalId: String(row.external_id || row.id),
+          assessment: String(row.assessment || 'SAT'),
+          section: row.section as SATQuestion['section'],
+          domain: row.domain as SATQuestion['domain'],
+          skill: String(row.skill || ''),
+          difficulty: row.difficulty as SATQuestion['difficulty'],
+          format: (row.format as SATQuestion['format']) || 'mcq',
+          passage: typeof row.passage === 'string' ? row.passage : undefined,
+          imageUrl: typeof row.image_url === 'string' ? row.image_url : undefined,
+          imageAlt: typeof row.image_alt === 'string' ? row.image_alt : undefined,
+          stem: String(row.stem),
+          choices: Array.isArray(row.choices) ? (row.choices as SATQuestion['choices']) : [],
+          correctAnswer: String(row.correct_answer || ''),
+          rationale: String(row.rationale || ''),
+          source: (row.source as SATQuestion['source']) || 'imported',
+          importedAt: typeof row.imported_at === 'string' ? row.imported_at : undefined,
+        };
+        questions.push(reconstructed);
+        docIds.add(String(row.id));
+        if (typeof row.fix_count === 'number' && row.fix_count > 0) {
+          fixCounts[reconstructed.id] = row.fix_count;
         }
       }
     }
