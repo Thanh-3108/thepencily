@@ -1,6 +1,24 @@
 "use client";
 
-import React, { useRef, useEffect, useState } from "react";
+import React, { useRef, useEffect, useState, useSyncExternalStore } from "react";
+
+const REDUCED_MOTION_QUERY = "(prefers-reduced-motion: reduce)";
+
+function subscribeReducedMotion(callback: () => void) {
+  if (typeof window === "undefined") return () => {};
+  const mediaQuery = window.matchMedia(REDUCED_MOTION_QUERY);
+  mediaQuery.addEventListener("change", callback);
+  return () => mediaQuery.removeEventListener("change", callback);
+}
+
+function getReducedMotionSnapshot() {
+  if (typeof window === "undefined") return false;
+  return window.matchMedia(REDUCED_MOTION_QUERY).matches;
+}
+
+function getReducedMotionServerSnapshot() {
+  return false;
+}
 
 export type PencilyAnimationType =
   | "bounce-up"
@@ -28,29 +46,28 @@ export function PencilyScrollReveal({
   delay = 0,
   duration = 550,
   rotate,
-  threshold = 0.12,
   className = "",
   style = {},
 }: PencilyScrollRevealProps) {
   const ref = useRef<HTMLDivElement>(null);
   const [isVisible, setIsVisible] = useState(false);
+  const reducedMotion = useSyncExternalStore(
+    subscribeReducedMotion,
+    getReducedMotionSnapshot,
+    getReducedMotionServerSnapshot
+  );
 
   useEffect(() => {
     const el = ref.current;
-    if (!el || typeof window === "undefined") return;
+    if (!el || typeof window === "undefined" || reducedMotion) return;
 
-    // If user prefers reduced motion, or page has a URL hash, or element is near/above viewport, show cleanly
+    // If page has a URL hash, or element is near/above viewport, show cleanly
     const reveal = () => setIsVisible(true);
-
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-      reveal();
-      return;
-    }
 
     const checkPosition = () => {
       const rect = el.getBoundingClientRect();
       // Reveal if within or already scrolled past the viewport
-      if (rect.top <= window.innerHeight * 1.15) {
+      if (rect.top <= window.innerHeight * 1.25) {
         reveal();
         return true;
       }
@@ -61,43 +78,56 @@ export function PencilyScrollReveal({
 
     const observer = new IntersectionObserver(
       ([entry]) => {
-        if (entry.isIntersecting || entry.boundingClientRect.top <= window.innerHeight) {
+        if (entry.isIntersecting || entry.boundingClientRect.top <= window.innerHeight * 1.25) {
           reveal();
           observer.unobserve(el);
         }
       },
       {
-        threshold: 0.01,
-        rootMargin: "120px 0px 120px 0px",
+        threshold: 0,
+        rootMargin: "240px 0px 240px 0px",
       }
     );
 
     observer.observe(el);
 
+    const timeoutIds: number[] = [];
+
     const handleScrollOrHash = () => {
       if (checkPosition()) {
         observer.unobserve(el);
         window.removeEventListener("scroll", handleScrollOrHash);
+        window.removeEventListener("resize", handleScrollOrHash);
         window.removeEventListener("hashchange", handleHashJump);
+        window.removeEventListener("popstate", handleHashJump);
       }
     };
 
-    // When user clicks an anchor link (like #stories or #about), re-check after smooth scroll frames
+    // When user clicks an anchor link (like #stories or #about) or loads with a hash, re-check after scroll settles
     const handleHashJump = () => {
       [50, 250, 600, 1000].forEach((ms) => {
-        window.setTimeout(handleScrollOrHash, ms);
+        timeoutIds.push(window.setTimeout(handleScrollOrHash, ms));
       });
     };
 
+    if (window.location.hash) {
+      handleHashJump();
+    }
+
     window.addEventListener("scroll", handleScrollOrHash, { passive: true });
+    window.addEventListener("resize", handleScrollOrHash, { passive: true });
     window.addEventListener("hashchange", handleHashJump);
+    window.addEventListener("popstate", handleHashJump);
 
     return () => {
-      observer.unobserve(el);
+      observer.disconnect();
+      timeoutIds.forEach((id) => window.clearTimeout(id));
       window.removeEventListener("scroll", handleScrollOrHash);
+      window.removeEventListener("resize", handleScrollOrHash);
       window.removeEventListener("hashchange", handleHashJump);
+      window.removeEventListener("popstate", handleHashJump);
     };
-  }, [threshold]);
+  }, [reducedMotion]);
 
   // Determine animation style
   const getAnimationName = () => {
@@ -120,22 +150,30 @@ export function PencilyScrollReveal({
     }
   };
 
-  const animStyle: React.CSSProperties = isVisible
+  const animStyle: React.CSSProperties = reducedMotion
     ? {
         ...style,
-        animationName: getAnimationName(),
-        animationDuration: `${duration}ms`,
-        animationDelay: `${delay}ms`,
-        animationTimingFunction: "cubic-bezier(0.22, 1, 0.36, 1)",
-        animationFillMode: "both",
-        ...(rotate ? ({ "--pencily-rotate": rotate, "--stamp-rotate": rotate } as any) : {}),
+        opacity: 1,
       }
-    : {
-        ...style,
-        opacity: 0.02,
-        transform: "translateY(12px)",
-        transition: "opacity 0.25s ease-out, transform 0.25s ease-out",
-      };
+    : isVisible
+      ? {
+          ...style,
+          animationName: getAnimationName(),
+          animationDuration: `${duration}ms`,
+          animationDelay: `${delay}ms`,
+          animationTimingFunction: "cubic-bezier(0.22, 1, 0.36, 1)",
+          animationFillMode: "both",
+          ...(rotate
+            ? ({ "--pencily-rotate": rotate, "--stamp-rotate": rotate } as React.CSSProperties &
+                Record<`--${string}`, string>)
+            : {}),
+        }
+      : {
+          ...style,
+          opacity: 0.02,
+          transform: "translateY(12px)",
+          transition: "opacity 0.25s ease-out, transform 0.25s ease-out",
+        };
 
   return (
     <div ref={ref} style={animStyle} className={className}>

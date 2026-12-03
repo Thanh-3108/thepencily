@@ -1,7 +1,8 @@
 "use client";
 
 import React from "react";
-import { ShieldCheck, Award, Clock, Users, ArrowUpRight, CheckCircle2 } from "lucide-react";
+import Image from "next/image";
+import { ShieldCheck, Award, Clock, ArrowUpRight, CheckCircle2 } from "lucide-react";
 import { PencilyPortfolioIcon } from "@/components/icons/PencilyIcons";
 import { usePencily } from "@/context/PencilyContext";
 import { PencilyScrollReveal } from "@/components/PencilyScrollReveal";
@@ -15,10 +16,10 @@ export function HomeTutorPortfolio({ onOpenTutorModal }: HomeTutorPortfolioProps
   const isVi = language === "vi";
 
   return (
-    <section id="portfolio" className="pt-8 sm:pt-12">
+    <section id="portfolio" className="pt-6 sm:pt-8">
       <div className="max-w-6xl mx-auto px-6 sm:px-10">
         <PencilyScrollReveal animation="stamp" delay={80}>
-          <div className="bg-white rounded-3xl p-7 sm:p-12 border border-[#E6DEC8] shadow-pencily-soft">
+          <div className="bg-white rounded-3xl p-6 sm:p-9 border border-[#E6DEC8] shadow-pencily-soft">
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
               {/* Left Column: Value Proposition */}
               <div className="lg:col-span-7 space-y-6">
@@ -103,9 +104,9 @@ export function HomeTutorPortfolio({ onOpenTutorModal }: HomeTutorPortfolioProps
                   {/* Top Golden Ribbon */}
                   <div className="absolute top-0 inset-x-0 h-1.5 bg-gradient-to-r from-[#FFC83D] via-amber-400 to-[#4F7ECB]" />
 
-                  <div className="flex items-center justify-between pb-3 border-b border-[#E6DEC8]/70 text-xs font-semibold text-[#526277]">
+                  <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-[#E6DEC8]/70 text-xs font-semibold text-[#526277]">
                     <span>{isVi ? "Hồ sơ Peer Tutor mẫu" : "Sample Verified Portfolio"}</span>
-                    <span className="text-emerald-700 bg-emerald-100/80 px-2.5 py-0.5 rounded-full text-[11px] font-semibold">
+                    <span className="text-emerald-700 bg-emerald-100/80 px-2.5 py-0.5 rounded-full text-[11px] font-semibold whitespace-nowrap shrink-0">
                       {isVi ? "Đã xác thực" : "Verified"}
                     </span>
                   </div>
@@ -113,9 +114,12 @@ export function HomeTutorPortfolio({ onOpenTutorModal }: HomeTutorPortfolioProps
                   {/* Tutor Card Header */}
                   <div className="flex items-center gap-4">
                     <div className="w-15 h-15 rounded-2xl bg-[#0F2747] text-white border-2 border-white shadow-sm flex items-center justify-center shrink-0 overflow-hidden">
-                      <img
+                      <Image
                         src="/bao-ngan.jpg"
                         alt="Hồ Bảo Ngân"
+                        width={64}
+                        height={64}
+                        sizes="64px"
                         className="w-full h-full object-cover"
                       />
                     </div>
@@ -162,14 +166,14 @@ export function HomeTutorPortfolio({ onOpenTutorModal }: HomeTutorPortfolioProps
                   </div>
 
                   {/* Certificate Stamp */}
-                  <div className="flex items-center justify-between text-xs text-[#6B7A90] pt-1">
-                    <div className="flex items-center gap-2">
-                      <PencilyPortfolioIcon size={18} className="text-[#0F2747]" />
-                      <span className="font-medium text-[#0F2747]">
+                  <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[#6B7A90] pt-1">
+                    <div className="flex items-center gap-1.5 shrink-0">
+                      <PencilyPortfolioIcon size={18} className="text-[#0F2747] shrink-0" />
+                      <span className="font-medium text-[#0F2747] whitespace-nowrap">
                         ID: PCY-VN-2026-0842
                       </span>
                     </div>
-                    <span className="text-emerald-700 font-semibold bg-emerald-50 px-3 py-1 rounded-full border border-emerald-200">
+                    <span className="text-emerald-700 font-semibold bg-emerald-50 px-2.5 py-1 rounded-full border border-emerald-200 whitespace-nowrap shrink-0">
                       {isVi ? "Chứng chỉ chính thức" : "Official Certificate"}
                     </span>
                   </div>

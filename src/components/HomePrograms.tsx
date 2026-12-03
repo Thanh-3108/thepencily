@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
+import Image from "next/image";
 import Link from "next/link";
 import { BookOpen, HelpCircle, ArrowRight, Check, Award, Clock, Target } from "lucide-react";
 import { usePencily } from "@/context/PencilyContext";
@@ -42,8 +43,8 @@ const ENGLISH_PROGRAMS: ProgramItem[] = [
     titleEn: "IELTS: Road to 6.5 / 7.0+",
     badgeVi: "Lớp Học IELTS",
     badgeEn: "IELTS Program",
-    targetVi: "Target: 6.5 – 7.5+",
-    targetEn: "Target: 6.5 – 7.5+",
+    targetVi: "Target: 6.5 – 7.0+",
+    targetEn: "Target: 6.5 – 7.0+",
     formatVi: "Phòng 3–6 bạn • 60 phút • Google Meet",
     formatEn: "3–6 students • 60 mins • Google Meet",
     taglineVi: "Chiến thuật bứt phá band điểm cùng Peer Tutors 7.5 – 8.5+",
@@ -75,8 +76,8 @@ const ENGLISH_PROGRAMS: ProgramItem[] = [
     titleEn: "SAT: Road to 1400 / 1500+",
     badgeVi: "Lớp Học SAT",
     badgeEn: "SAT Program",
-    targetVi: "Target: 1400 – 1550+",
-    targetEn: "Target: 1400 – 1550+",
+    targetVi: "Target: 1400 – 1500+",
+    targetEn: "Target: 1400 – 1500+",
     formatVi: "Phòng 3–6 bạn • 60 phút • Desmos Lab",
     formatEn: "3–6 students • 60 mins • Desmos Lab",
     taglineVi: "Chinh phục Digital SAT cùng Tutors 1450 – 1560+",
@@ -115,7 +116,7 @@ const VIETNAMESE_PROGRAMS: ProgramItem[] = [
     targetEn: "Target: 900+ ĐGNL / 27+ National",
     formatVi: "Phòng 4–8 bạn • 60 phút • Google Meet",
     formatEn: "4–8 students • 60 mins • Google Meet",
-    taglineVi: "Hệ thống hóa kiến thức các môn Toán, Vật lý, Hóa học, Sinh học",
+    taglineVi: "Hệ thống hóa kiến thức Toán, Lý, Hóa, Sinh",
     taglineEn: "Systematic core review for Mathematics, Physics, Chemistry, and Biology",
     descriptionVi: "Các chuyên đề tổng ôn kiến thức cốt lõi lớp 11-12, rèn luyện kỹ năng phân tích số liệu và mẹo giải nhanh trắc nghiệm nhiều phương án.",
     descriptionEn: "Comprehensive review cohorts for high school grades 11-12, developing analytical data interpretation and exam time management.",
@@ -138,7 +139,7 @@ const VIETNAMESE_PROGRAMS: ProgramItem[] = [
     category: "vietnamese",
     categoryLabelVi: "Tiếng Việt",
     categoryLabelEn: "Vietnamese",
-    titleVi: "Nhóm Học Kèm 1-3 & Giải Đáp Thắc Mắc",
+    titleVi: "Nhóm Học Kèm 2–4 & Giải Đáp Thắc Mắc",
     titleEn: "Peer Study Pods & Doubt-Clearing Mentorship",
     badgeVi: "Kèm Cặp Thân Mật",
     badgeEn: "Small Study Pods",
@@ -151,12 +152,12 @@ const VIETNAMESE_PROGRAMS: ProgramItem[] = [
     descriptionVi: "Học sinh có thể mang bài tập khó, kiến thức chưa hiểu rõ trên lớp đến để cùng thảo luận, nghe giảng lại từ các bạn học sinh giỏi phụ trách.",
     descriptionEn: "Bring your challenging assignments or confusing textbook topics to friendly student tutors who explain concepts in plain language.",
     highlightsVi: [
-      "Quy mô nhóm nhỏ chỉ từ 3 đến 8 bạn mỗi phòng, tương tác thân mật",
+      "Quy mô nhóm nhỏ 2–4 bạn mỗi phòng, tương tác thân mật",
       "Giải đáp trực tiếp qua micro, bảng vẽ số và khung chat tức thì",
       "Lịch học buổi tối thuận tiện, đăng ký tham gia chỉ với 1 click",
     ],
     highlightsEn: [
-      "Intimate small-group pods with 3 to 8 students per room",
+      "Intimate small-group pods with 2 to 4 students per room",
       "Live explanations through microphone, virtual whiteboard, and chat",
       "Convenient evening schedules with one-click instant registration",
     ],
@@ -186,7 +187,7 @@ export function HomePrograms() {
     const target = isVi ? prog.targetVi : prog.targetEn;
     const format = isVi ? prog.formatVi : prog.formatEn;
 
-    let cardContainerClasses = "bg-white rounded-3xl p-7 sm:p-8 border border-[#E6DEC8] shadow-pencily-soft shadow-pencily-hover transition-all duration-300 flex flex-col justify-between hover:-translate-y-1.5 h-full";
+    let cardContainerClasses = "bg-white rounded-3xl p-7 sm:p-8 border border-[#E6DEC8] shadow-pencily-soft shadow-pencily-hover transition-all duration-300 flex flex-col justify-between relative overflow-hidden hover:-translate-y-1.5 h-full";
     let accentBarClasses = "";
     let badgeClasses = "text-emerald-800 bg-emerald-100/80";
     let taglineClasses = "text-emerald-700";
@@ -227,14 +228,21 @@ export function HomePrograms() {
             {/* Top Lockup */}
             <div className="flex items-center justify-between gap-4 mb-5">
               {prog.logoUrl ? (
-                <div className={`inline-flex items-center shrink-0 ${prog.id === "flagship-sat" ? "rounded-xl overflow-hidden shadow-2xs border border-slate-200" : "bg-white px-2.5 py-1.5 rounded-xl border border-rose-100 shadow-2xs"}`}>
-                  <img
+                <div
+                  className={`h-11 sm:h-12 inline-flex items-center shrink-0 ${
+                    prog.id === "flagship-sat"
+                      ? "bg-white rounded-xl overflow-hidden shadow-2xs border border-slate-200"
+                      : "bg-white px-2.5 py-1.5 rounded-xl border border-rose-100 shadow-2xs"
+                  }`}
+                >
+                  <Image
                     src={prog.logoUrl}
-                    alt={prog.titleVi}
-                    className={`object-contain ${
-                      prog.id === "flagship-ielts"
-                        ? "h-8 sm:h-9 w-auto"
-                        : "h-8 sm:h-9 w-auto"
+                    alt={isVi ? prog.titleVi : prog.titleEn}
+                    width={prog.id === "flagship-sat" ? 583 : 588}
+                    height={prog.id === "flagship-sat" ? 225 : 202}
+                    sizes={prog.id === "flagship-sat" ? "132px" : "112px"}
+                    className={`h-full w-auto ${
+                      prog.id === "flagship-sat" ? "object-cover" : "object-contain"
                     }`}
                   />
                 </div>
@@ -254,17 +262,25 @@ export function HomePrograms() {
             <h3 className="font-poppins font-bold text-xl sm:text-2xl text-[#0F2747] mb-1.5">
               {title}
             </h3>
-            <div className={`text-sm font-medium mb-4 ${taglineClasses}`}>
+            <p className={`text-sm font-medium mb-4 text-balance ${taglineClasses}`}>
               {tagline}
-            </div>
+            </p>
 
             {/* Clean Warm Info Strip (No dangling separators when wrapping) */}
-            <div className="flex flex-col sm:flex-row sm:flex-wrap sm:items-center gap-x-5 gap-y-1.5 mb-4 py-2.5 px-4 rounded-2xl bg-[#FAF7EE]/90 border border-[#ECE4CE] text-xs font-medium text-[#0F2747]">
-              <span className="inline-flex items-center gap-1.5 shrink-0">
+            <div
+              className={`flex flex-col sm:flex-row sm:flex-wrap ${
+                prog.category === "english" ? "xl:flex-nowrap" : ""
+              } sm:items-center gap-x-3.5 lg:gap-x-2.5 xl:gap-x-3.5 gap-y-1.5 mb-4 py-2.5 px-3.5 lg:px-3 xl:px-3.5 rounded-2xl bg-[#FAF7EE]/90 border border-[#ECE4CE] text-xs font-medium text-[#0F2747]`}
+            >
+              <span className="inline-flex items-center gap-1.5 shrink-0 whitespace-nowrap">
                 <Target className="w-3.5 h-3.5 text-[#4F7ECB] shrink-0" />
                 <span>{target}</span>
               </span>
-              <span className="inline-flex items-center gap-1.5 text-[#526277]">
+              <span
+                className={`inline-flex items-center gap-1.5 text-[#526277] ${
+                  prog.category === "english" ? "xl:whitespace-nowrap" : ""
+                }`}
+              >
                 <Clock className="w-3.5 h-3.5 text-amber-600 shrink-0" />
                 <span>{format.replace(/ • /g, ", ")}</span>
               </span>
@@ -307,7 +323,7 @@ export function HomePrograms() {
   };
 
   return (
-    <section id="programs" className="pt-20 sm:pt-28">
+    <section id="programs" className="scroll-mt-20 pt-8 sm:pt-10">
       <div className="max-w-6xl mx-auto px-6 sm:px-10">
         {/* Section Header */}
         <PencilyScrollReveal animation="bounce-up" delay={50}>

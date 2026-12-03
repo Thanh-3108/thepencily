@@ -30,6 +30,7 @@
 
 html {
   scroll-behavior: smooth;
+  scroll-padding-top: 5rem;
   font-size: 17px;
   font-family: var(--font-lora), "Lora", Georgia, serif;
   scrollbar-gutter: stable;

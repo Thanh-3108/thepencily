@@ -14,33 +14,36 @@ export function Hero({ onExploreClick }: { onExploreClick?: () => void }) {
     <div className="relative w-full overflow-hidden flex flex-col justify-center py-4 sm:py-8">
       <div className="max-w-7xl mx-auto px-6 sm:px-10 lg:px-12 w-full">
         {/* Main 2-Column Hero */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-8 xl:gap-12 items-center">
           {/* Left: Warm, Inviting Typography & Story */}
           <div className="lg:col-span-6 space-y-5 sm:space-y-6 text-left z-10">
-            <h1 className="font-poppins font-bold text-4xl sm:text-5xl lg:text-[60px] text-[#0F2747] tracking-tight leading-[1.12]">
+            <h1 className="font-poppins font-bold text-4xl sm:text-5xl lg:text-[60px] text-[#0F2747] tracking-tight leading-[1.28]">
               The Pencily.
               <br />
-              <span className="relative inline-block text-[#0F2747] whitespace-nowrap">
-                {isVi ? "Do Học Sinh," : "Built by Students,"}
-                {/* Hand-drawn warm highlighter sweep SVG */}
-                <svg
-                  viewBox="0 0 280 18"
-                  preserveAspectRatio="none"
-                  aria-hidden="true"
-                  className="absolute -bottom-0.5 left-0 w-full h-4 -z-10 pointer-events-none"
-                >
-                  <path
-                    d="M 3 12 Q 70 6, 145 11 T 277 9"
-                    fill="none"
-                    stroke="#FFC83D"
-                    strokeOpacity="0.58"
-                    strokeWidth="12"
-                    strokeLinecap="round"
-                  />
-                </svg>
+              <span className="whitespace-nowrap">
+                <span className="relative inline-block isolate text-[#0F2747]">
+                  {isVi ? "Do Học Sinh" : "Built by Students"}
+                  {/* Hand-drawn warm highlighter sweep SVG */}
+                  <svg
+                    viewBox="0 0 280 12"
+                    preserveAspectRatio="none"
+                    aria-hidden="true"
+                    className="absolute -bottom-2 sm:-bottom-2.5 left-0 w-full h-2 -z-10 pointer-events-none"
+                  >
+                    <path
+                      d="M 4 6 Q 72 4, 145 6.5 T 276 5.5"
+                      fill="none"
+                      stroke="#FFC83D"
+                      strokeOpacity="0.68"
+                      strokeWidth="5"
+                      strokeLinecap="round"
+                    />
+                  </svg>
+                </span>
+                ,
               </span>
               <br />
-              <span className="text-[#4F7ECB] whitespace-nowrap">
+              <span className="inline-block text-[#4F7ECB] whitespace-nowrap mt-2 sm:mt-2.5">
                 {isVi ? "Vì Học Sinh." : "For Students."}
               </span>
             </h1>
@@ -73,30 +76,30 @@ export function Hero({ onExploreClick }: { onExploreClick?: () => void }) {
             </div>
 
             {/* Warm, Airy Friendliness Strip (NO boxed monospace micro-tags, NO dots) */}
-            <div className="pt-5 border-t border-[#0F2747]/10 flex flex-wrap items-center gap-x-6 gap-y-3 text-xs sm:text-sm text-[#384A61]">
-              <div className="flex items-center gap-2.5">
-                <span className="w-8 h-8 rounded-xl bg-emerald-100/80 text-emerald-700 flex items-center justify-center shrink-0">
-                  <HeartHandshake className="w-4 h-4" />
+            <div className="pt-5 border-t border-[#0F2747]/10 flex flex-wrap lg:flex-nowrap items-center gap-x-4 gap-y-2.5 lg:gap-x-2.5 xl:gap-x-4 text-xs lg:text-[11.5px] xl:text-[13.5px] text-[#384A61]">
+              <div className="flex items-center gap-2 lg:gap-1.5 xl:gap-2 shrink-0">
+                <span className="w-7 h-7 lg:w-6 lg:h-6 xl:w-8 xl:h-8 rounded-xl bg-emerald-100/80 text-emerald-700 flex items-center justify-center shrink-0">
+                  <HeartHandshake className="w-3.5 h-3.5 xl:w-4 xl:h-4" />
                 </span>
-                <span className="font-medium text-[#0F2747]">
+                <span className="font-medium text-[#0F2747] whitespace-nowrap">
                   {isVi ? "Miễn phí 100%" : "Always 100% Free"}
                 </span>
               </div>
 
-              <div className="flex items-center gap-2.5">
-                <span className="w-8 h-8 rounded-xl bg-sky-100/80 text-[#4F7ECB] flex items-center justify-center shrink-0">
-                  <GraduationCap className="w-4 h-4" />
+              <div className="flex items-center gap-2 lg:gap-1.5 xl:gap-2 shrink-0">
+                <span className="w-7 h-7 lg:w-6 lg:h-6 xl:w-8 xl:h-8 rounded-xl bg-sky-100/80 text-[#4F7ECB] flex items-center justify-center shrink-0">
+                  <GraduationCap className="w-3.5 h-3.5 xl:w-4 xl:h-4" />
                 </span>
-                <span className="font-medium text-[#0F2747]">
+                <span className="font-medium text-[#0F2747] whitespace-nowrap">
                   {isVi ? "Peer Tutors tận tâm" : "Friendly Peer Tutors"}
                 </span>
               </div>
 
-              <div className="flex items-center gap-2.5">
-                <span className="w-8 h-8 rounded-xl bg-amber-100/80 text-amber-700 flex items-center justify-center shrink-0">
-                  <Users className="w-4 h-4" />
+              <div className="flex items-center gap-2 lg:gap-1.5 xl:gap-2 shrink-0">
+                <span className="w-7 h-7 lg:w-6 lg:h-6 xl:w-8 xl:h-8 rounded-xl bg-amber-100/80 text-amber-700 flex items-center justify-center shrink-0">
+                  <Users className="w-3.5 h-3.5 xl:w-4 xl:h-4" />
                 </span>
-                <span className="font-medium text-[#0F2747]">
+                <span className="font-medium text-[#0F2747] whitespace-nowrap">
                   {isVi ? "Nhóm nhỏ 3–8 bạn" : "Cozy Pods of 3–8"}
                 </span>
               </div>

@@ -27,18 +27,18 @@ export default function Home() {
       {/* 0. PLAYFUL STATIONERY SCROLL PROGRESS BAR */}
       <PencilyScrollProgressBar />
 
-      {/* 1. STICKY FULL-SCREEN HERO VIEWPORT */}
-      <div className="sticky top-0 h-[100dvh] w-full flex flex-col justify-between z-0 pencily-hero-canvas overflow-hidden">
-        {/* Navbar */}
-        <Navbar onOpenTutorModal={() => setIsApplyTutorOpen(true)} />
+      {/* Sticky Global Navbar */}
+      <Navbar onOpenTutorModal={() => setIsApplyTutorOpen(true)} />
 
+      {/* 1. STICKY FULL-SCREEN HERO VIEWPORT */}
+      <div className="relative lg:sticky lg:top-[4.56rem] min-h-[calc(100dvh-3.7rem)] sm:min-h-[calc(100dvh-4.56rem)] lg:min-h-[calc(100dvh-4.56rem)] w-full flex flex-col justify-between z-0 pencily-hero-canvas overflow-x-clip">
         {/* Hero Section */}
         <main className="flex-1 flex items-center justify-center">
           <Hero onExploreClick={() => router.push("/dashboard")} />
         </main>
 
         {/* Subtle Scroll Hint */}
-        <div className="pb-6 flex justify-center items-center">
+        <div className="pb-4 sm:pb-6 flex justify-center items-center">
           <a
             href="#about"
             className="inline-flex flex-col items-center gap-1.5 text-xs text-[#0F2747]/70 hover:text-[#0F2747] transition group cursor-pointer"
@@ -62,10 +62,10 @@ export default function Home() {
       {/* 2. REVEAL OVERLAY: Soft rounded paper spread gliding smoothly over Hero */}
       <section
         id="about"
-        className="relative z-10 min-h-screen bg-[#FAF7F2] rounded-t-[2rem] sm:rounded-t-[3rem] border-t border-[#E6DEC8] shadow-[0_-24px_60px_-15px_rgba(15,39,71,0.12)] py-16 sm:py-24"
+        className="scroll-mt-20 relative z-10 bg-[#FAF7F2] rounded-t-[2rem] sm:rounded-t-[3rem] border-t border-[#E6DEC8] shadow-[0_-24px_60px_-15px_rgba(15,39,71,0.12)] pt-12 sm:pt-14 pb-8 sm:pb-10"
       >
         {/* Soft Sheet Pull Handle */}
-        <div className="w-14 h-1.5 bg-[#0F2747]/15 rounded-full mx-auto -mt-8 mb-12" />
+        <div className="w-14 h-1.5 bg-[#0F2747]/15 rounded-full mx-auto -mt-6 sm:-mt-8 mb-10 sm:mb-12" />
 
         <div className="max-w-6xl mx-auto px-6 sm:px-10">
           {/* Header */}
@@ -101,13 +101,13 @@ export default function Home() {
             <PencilyScrollReveal animation="bounce-up" delay={80} className="h-full">
               <Link
                 href="/dashboard?tab=classes"
-                className="group bg-white rounded-3xl p-7 border border-[#E8E0CB] hover:border-[#4F7ECB]/40 shadow-pencily-soft shadow-pencily-hover transition-all duration-300 flex flex-col justify-between cursor-pointer hover:-translate-y-1.5 text-left h-full relative overflow-hidden"
+                className="group bg-white rounded-3xl p-5 sm:p-6 border border-[#E8E0CB] hover:border-[#4F7ECB]/40 shadow-pencily-soft shadow-pencily-hover transition-all duration-300 flex flex-col justify-between cursor-pointer hover:-translate-y-1.5 text-left h-full w-full relative overflow-hidden"
               >
                 <div>
                   <div className="w-13 h-13 rounded-2xl bg-[#EAF2FF] text-[#3B6FD8] flex items-center justify-center mb-5 group-hover:scale-110 group-hover:bg-[#3B6FD8] group-hover:text-white transition-all duration-300 shadow-2xs">
                     <Users className="w-6 h-6" />
                   </div>
-                  <h3 className="font-poppins font-bold text-[#0F2747] text-lg mb-2.5 group-hover:text-[#3B6FD8] transition-colors">
+                  <h3 className="font-poppins font-bold text-[#0F2747] text-base xl:text-[17px] leading-snug xl:whitespace-nowrap mb-2.5 group-hover:text-[#3B6FD8] transition-colors">
                     {language === "vi" ? "Học tập Peer-to-Peer" : "Peer-to-Peer Learning"}
                   </h3>
                   <p className="text-sm text-[#526277] leading-relaxed">
@@ -124,17 +124,17 @@ export default function Home() {
             </PencilyScrollReveal>
 
             {/* Card 2: Trở thành Tutor */}
-            <PencilyScrollReveal animation="bounce-up" delay={140} className="h-full">
+            <PencilyScrollReveal animation="bounce-up" delay={80} className="h-full">
               <button
                 type="button"
                 onClick={() => setIsApplyTutorOpen(true)}
-                className="group bg-white rounded-3xl p-7 border border-[#E8E0CB] hover:border-emerald-400/50 shadow-pencily-soft shadow-pencily-hover transition-all duration-300 flex flex-col justify-between cursor-pointer hover:-translate-y-1.5 text-left h-full w-full relative overflow-hidden"
+                className="group bg-white rounded-3xl p-5 sm:p-6 border border-[#E8E0CB] hover:border-emerald-400/50 shadow-pencily-soft shadow-pencily-hover transition-all duration-300 flex flex-col justify-between cursor-pointer hover:-translate-y-1.5 text-left h-full w-full relative overflow-hidden"
               >
                 <div>
                   <div className="w-13 h-13 rounded-2xl bg-[#E8F8F0] text-emerald-600 flex items-center justify-center mb-5 group-hover:scale-110 group-hover:bg-emerald-600 group-hover:text-white transition-all duration-300 shadow-2xs">
                     <GraduationCap className="w-6 h-6" />
                   </div>
-                  <h3 className="font-poppins font-bold text-[#0F2747] text-lg mb-2.5 group-hover:text-emerald-700 transition-colors">
+                  <h3 className="font-poppins font-bold text-[#0F2747] text-base xl:text-[17px] leading-snug xl:whitespace-nowrap mb-2.5 group-hover:text-emerald-700 transition-colors">
                     {language === "vi" ? "Trở thành Tutor" : "Become a Peer Tutor"}
                   </h3>
                   <p className="text-sm text-[#526277] leading-relaxed">
@@ -151,16 +151,16 @@ export default function Home() {
             </PencilyScrollReveal>
 
             {/* Card 3: Chia sẻ tài liệu */}
-            <PencilyScrollReveal animation="bounce-up" delay={200} className="h-full">
+            <PencilyScrollReveal animation="bounce-up" delay={80} className="h-full">
               <Link
                 href="/dashboard?tab=resources"
-                className="group bg-white rounded-3xl p-7 border border-[#E8E0CB] hover:border-amber-400/60 shadow-pencily-soft shadow-pencily-hover transition-all duration-300 flex flex-col justify-between cursor-pointer hover:-translate-y-1.5 text-left h-full relative overflow-hidden"
+                className="group bg-white rounded-3xl p-5 sm:p-6 border border-[#E8E0CB] hover:border-amber-400/60 shadow-pencily-soft shadow-pencily-hover transition-all duration-300 flex flex-col justify-between cursor-pointer hover:-translate-y-1.5 text-left h-full w-full relative overflow-hidden"
               >
                 <div>
                   <div className="w-13 h-13 rounded-2xl bg-[#FFF6DC] text-amber-600 flex items-center justify-center mb-5 group-hover:scale-110 group-hover:bg-amber-500 group-hover:text-white transition-all duration-300 shadow-2xs">
                     <FileText className="w-6 h-6" />
                   </div>
-                  <h3 className="font-poppins font-bold text-[#0F2747] text-lg mb-2.5 group-hover:text-amber-700 transition-colors">
+                  <h3 className="font-poppins font-bold text-[#0F2747] text-base xl:text-[17px] leading-snug xl:whitespace-nowrap mb-2.5 group-hover:text-amber-700 transition-colors">
                     {language === "vi" ? "Chia sẻ tài liệu" : "Resource Sharing"}
                   </h3>
                   <p className="text-sm text-[#526277] leading-relaxed">
@@ -177,16 +177,16 @@ export default function Home() {
             </PencilyScrollReveal>
 
             {/* Card 4: Kết nối liên trường */}
-            <PencilyScrollReveal animation="bounce-up" delay={260} className="h-full">
+            <PencilyScrollReveal animation="bounce-up" delay={80} className="h-full">
               <Link
                 href="/community"
-                className="group bg-white rounded-3xl p-7 border border-[#E8E0CB] hover:border-indigo-400/50 shadow-pencily-soft shadow-pencily-hover transition-all duration-300 flex flex-col justify-between cursor-pointer hover:-translate-y-1.5 text-left h-full relative overflow-hidden"
+                className="group bg-white rounded-3xl p-5 sm:p-6 border border-[#E8E0CB] hover:border-indigo-400/50 shadow-pencily-soft shadow-pencily-hover transition-all duration-300 flex flex-col justify-between cursor-pointer hover:-translate-y-1.5 text-left h-full w-full relative overflow-hidden"
               >
                 <div>
                   <div className="w-13 h-13 rounded-2xl bg-[#F0EDFF] text-indigo-600 flex items-center justify-center mb-5 group-hover:scale-110 group-hover:bg-indigo-600 group-hover:text-white transition-all duration-300 shadow-2xs">
                     <Globe className="w-6 h-6" />
                   </div>
-                  <h3 className="font-poppins font-bold text-[#0F2747] text-lg mb-2.5 group-hover:text-indigo-700 transition-colors">
+                  <h3 className="font-poppins font-bold text-[#0F2747] text-base xl:text-[17px] leading-snug xl:whitespace-nowrap mb-2.5 group-hover:text-indigo-700 transition-colors">
                     {language === "vi" ? "Kết nối liên trường" : "Inter-school Network"}
                   </h3>
                   <p className="text-sm text-[#526277] leading-relaxed">
@@ -204,8 +204,8 @@ export default function Home() {
           </div>
 
           {/* Warm, Friendly Sunlit Charter Manifesto Card with Owl Mascot */}
-          <PencilyScrollReveal animation="stamp" delay={150} className="mt-14">
-            <div className="bg-gradient-to-br from-[#FFFDF9] via-[#FFF9E6] to-[#F3F8FF] rounded-3xl border border-[#E6DEC8] p-7 sm:p-10 shadow-pencily-soft relative overflow-hidden">
+          <PencilyScrollReveal animation="stamp" delay={150} className="mt-10 sm:mt-12">
+            <div className="bg-gradient-to-br from-[#FFFDF9] via-[#FFF9E6] to-[#F3F8FF] rounded-3xl border border-[#E6DEC8] p-6 sm:p-7 lg:p-7 shadow-pencily-soft relative overflow-hidden">
               <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
                 <div className="lg:col-span-8 space-y-5">
                   <div className="flex items-center gap-3.5">
@@ -222,11 +222,11 @@ export default function Home() {
                     </div>
                   </div>
 
-                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-1">
-                    <div className="p-4 rounded-2xl bg-white/85 border border-[#E6DEC8]/80 space-y-1.5">
-                      <div className="flex items-center gap-2">
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-1">
+                    <div className="p-3.5 rounded-2xl bg-white/85 border border-[#E6DEC8]/80 space-y-1.5">
+                      <div className="flex items-center gap-1.5">
                         <ShieldCheck className="w-4 h-4 text-[#3B6FD8] shrink-0" />
-                        <strong className="text-[#0F2747] text-sm font-bold">
+                        <strong className="text-[#0F2747] text-[13px] font-bold xl:whitespace-nowrap">
                           {language === "vi" ? "100% Miễn phí" : "100% Free"}
                         </strong>
                       </div>
@@ -237,10 +237,10 @@ export default function Home() {
                       </p>
                     </div>
 
-                    <div className="p-4 rounded-2xl bg-white/85 border border-[#E6DEC8]/80 space-y-1.5">
-                      <div className="flex items-center gap-2">
+                    <div className="p-3.5 rounded-2xl bg-white/85 border border-[#E6DEC8]/80 space-y-1.5">
+                      <div className="flex items-center gap-1.5">
                         <Heart className="w-4 h-4 text-rose-500 shrink-0" />
-                        <strong className="text-[#0F2747] text-sm font-bold">
+                        <strong className="text-[#0F2747] text-[13px] font-bold xl:whitespace-nowrap">
                           {language === "vi" ? "Tôn trọng & Lắng nghe" : "Respect & Kindness"}
                         </strong>
                       </div>
@@ -251,10 +251,10 @@ export default function Home() {
                       </p>
                     </div>
 
-                    <div className="p-4 rounded-2xl bg-white/85 border border-[#E6DEC8]/80 space-y-1.5">
-                      <div className="flex items-center gap-2">
+                    <div className="p-3.5 rounded-2xl bg-white/85 border border-[#E6DEC8]/80 space-y-1.5">
+                      <div className="flex items-center gap-1.5">
                         <Award className="w-4 h-4 text-amber-600 shrink-0" />
-                        <strong className="text-[#0F2747] text-sm font-bold">
+                        <strong className="text-[#0F2747] text-[13px] font-bold xl:whitespace-nowrap">
                           {language === "vi" ? "Duyệt đề cương kỹ" : "Vetted Syllabi"}
                         </strong>
                       </div>
@@ -276,7 +276,7 @@ export default function Home() {
                 <div className="lg:col-span-4 flex flex-col sm:flex-row lg:flex-col gap-3 justify-center">
                   <Link
                     href="/dashboard"
-                    className="group w-full inline-flex items-center justify-center gap-2.5 px-6 py-3.5 rounded-full bg-[#0F2747] hover:bg-[#193B6B] text-white font-semibold text-sm shadow-tactile-navy transition-all text-center"
+                    className="group w-fit sm:w-full mx-auto inline-flex items-center justify-center gap-2.5 px-5 sm:px-6 py-3 sm:py-3.5 rounded-full bg-[#0F2747] hover:bg-[#193B6B] text-white font-semibold text-xs sm:text-sm shadow-tactile-navy transition-all text-center"
                   >
                     <span>{language === "vi" ? "Xem các lớp đang mở" : "Explore Open Classes"}</span>
                     <ArrowRight className="w-4 h-4 text-[#FFC83D] transition-transform group-hover:translate-x-0.5" />
@@ -284,7 +284,7 @@ export default function Home() {
                   <button
                     type="button"
                     onClick={() => setIsApplyTutorOpen(true)}
-                    className="w-full inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-full bg-white hover:bg-[#FFFDF9] text-[#0F2747] border border-[#DED5BE] hover:border-[#4F7ECB]/40 font-semibold text-sm shadow-tactile-slate transition-all cursor-pointer"
+                    className="w-fit sm:w-full mx-auto inline-flex items-center justify-center gap-2 px-5 sm:px-6 py-3 sm:py-3.5 rounded-full bg-white hover:bg-[#FFFDF9] text-[#0F2747] border border-[#DED5BE] hover:border-[#4F7ECB]/40 font-semibold text-xs sm:text-sm shadow-tactile-slate transition-all cursor-pointer"
                   >
                     <span>{language === "vi" ? "Trở thành Peer Tutor" : "Become a Peer Tutor"}</span>
                   </button>
@@ -296,7 +296,7 @@ export default function Home() {
       </section>
 
       {/* 3. EXTENDED SECTIONS: Programs, How It Works, Tutor Portfolio, Student Stories / Founder's Words */}
-      <div className="relative z-10 bg-[#FAF7F2] pb-12">
+      <div className="relative z-10 bg-[#FAF7F2] pb-0">
         <HomePrograms />
         <HomeHowItWorks />
         <HomeTutorPortfolio onOpenTutorModal={() => setIsApplyTutorOpen(true)} />

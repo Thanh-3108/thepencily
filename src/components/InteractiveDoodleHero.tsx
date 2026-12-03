@@ -2,8 +2,15 @@
 
 import React, { useRef, useEffect, useState, useCallback } from "react";
 import Image from "next/image";
+import { Caveat } from "next/font/google";
 import { RotateCcw, Pencil } from "lucide-react";
 import { usePencily } from "@/context/PencilyContext";
+
+const caveat = Caveat({
+  subsets: ["latin"],
+  weight: ["700"],
+  display: "swap",
+});
 
 export function InteractiveDoodleHero() {
   const { language } = usePencily();
@@ -205,7 +212,7 @@ export function InteractiveDoodleHero() {
     if (!containerRef.current) return;
     const rect = containerRef.current.getBoundingClientRect();
     const scaleX = 540 / rect.width;
-    const scaleY = 420 / rect.height;
+    const scaleY = 380 / rect.height;
 
     const p = physicsRef.current;
     const now = performance.now();
@@ -223,9 +230,15 @@ export function InteractiveDoodleHero() {
     }
 
     // Capture coalesced events for precision mice and trackpads
-    const rawEvents = (e.nativeEvent && typeof (e.nativeEvent as any).getCoalescedEvents === "function")
-      ? (e.nativeEvent as any).getCoalescedEvents()
-      : [e.nativeEvent || e];
+    type CoalescedPointerEvent = PointerEvent & {
+      getCoalescedEvents?: () => PointerEvent[];
+    };
+    const nativeEv = e.nativeEvent as CoalescedPointerEvent;
+    const coalesced =
+      typeof nativeEv.getCoalescedEvents === "function"
+        ? nativeEv.getCoalescedEvents()
+        : [];
+    const rawEvents: PointerEvent[] = coalesced.length > 0 ? coalesced : [nativeEv];
 
     for (let i = 0; i < rawEvents.length; i++) {
       const ev = rawEvents[i];
@@ -295,7 +308,7 @@ export function InteractiveDoodleHero() {
 
     const rect = containerRef.current.getBoundingClientRect();
     const scaleX = 540 / rect.width;
-    const scaleY = 420 / rect.height;
+    const scaleY = 380 / rect.height;
     const x = (e.clientX - rect.left) * scaleX;
     const y = (e.clientY - rect.top) * scaleY;
 
@@ -444,40 +457,75 @@ export function InteractiveDoodleHero() {
         className="absolute inset-0 w-full h-full z-10 pointer-events-none"
       />
 
-      {/* 3. PENCILY BRAND TYPOGRAPHY: "Small steps. big dreams." */}
+      {/* 3. PENCILY BRAND TYPOGRAPHY: "Small steps. Big dreams." */}
       <div
-        className="absolute top-[20%] right-[10%] z-20 pointer-events-none w-[205px] sm:w-[225px] transition-transform duration-200 ease-out"
+        className="absolute top-[19%] right-[9%] z-20 pointer-events-none w-[205px] sm:w-[225px] transition-transform duration-200 ease-out"
         style={{
           transform: `translate(${-renderState.parallaxX * 5}px, ${-renderState.parallaxY * 3}px)`,
         }}
       >
-        <Image
-          src="/brand/pencily-text-clean.png"
-          alt="Small steps. big dreams."
-          width={225}
-          height={180}
-          priority
-          className="w-full h-auto object-contain select-none"
-        />
+        <svg
+          viewBox="0 0 300 230"
+          role="img"
+          aria-label="Small steps. Big dreams."
+          className="w-full h-auto select-none overflow-visible"
+        >
+          <title>Small steps. Big dreams.</title>
+          <g transform="rotate(-17 150 115)">
+            <text
+              x="12"
+              y="66"
+              fill="#0F2747"
+              fontSize="54"
+              fontWeight="700"
+              letterSpacing="-0.5"
+              style={{ fontFamily: caveat.style.fontFamily }}
+            >
+              Small
+            </text>
+            <text
+              x="68"
+              y="120"
+              fill="#0F2747"
+              fontSize="54"
+              fontWeight="700"
+              letterSpacing="-0.5"
+              style={{ fontFamily: caveat.style.fontFamily }}
+            >
+              steps.
+            </text>
+            <text
+              x="26"
+              y="176"
+              fill="#0F2747"
+              fontSize="54"
+              fontWeight="700"
+              letterSpacing="-0.5"
+              style={{ fontFamily: caveat.style.fontFamily }}
+            >
+              Big dreams.
+            </text>
+          </g>
+        </svg>
       </div>
 
       {/* 4. THE AUTHENTIC PENCIL (Follows mouse with smooth physics & pivots around tip) */}
       <div
-        className="absolute z-30 pointer-events-none will-change-transform"
+        className="absolute z-30 pointer-events-none will-change-transform w-[17.6%]"
         style={{
-          left: `${renderState.pencilX}px`,
-          top: `${renderState.pencilY}px`,
+          left: `${(renderState.pencilX / 540) * 100}%`,
+          top: `${(renderState.pencilY / 380) * 100}%`,
           transform: `translate(-22%, -100%) rotate(${renderState.pencilAngle}deg) scale(${renderState.isDrawing ? 0.96 : 1})`,
           transformOrigin: "22% 100%",
-          width: "95px",
         }}
       >
         <Image
           src="/brand/pencily-pencil-clean.png"
           alt="The Pencily"
-          width={120}
-          height={170}
-          priority
+          width={95}
+          height={138}
+          sizes="(max-width: 639px) 60px, 95px"
+          preload
           className="w-full h-auto object-contain drop-shadow-sm select-none"
         />
       </div>

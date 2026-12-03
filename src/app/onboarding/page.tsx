@@ -6,7 +6,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { usePencily } from "@/context/PencilyContext";
 import { Logo } from "@/components/Logo";
-import { User, GraduationCap, Building2, ArrowRight, Check, CheckCircle2, BookOpen, HelpCircle, Award, ChevronLeft, Languages } from "lucide-react";
+import { User, GraduationCap, Building2, ArrowRight, CheckCircle2, Award, ChevronLeft, Languages } from "lucide-react";
 
 const GRADES_VI = ["Lớp 10", "Lớp 11", "Lớp 12", "Đại học / Khác"];
 const GRADES_EN = ["Grade 10", "Grade 11", "Grade 12", "College / Other"];
@@ -26,26 +26,33 @@ export default function OnboardingPage() {
   const router = useRouter();
   const { user, completeProfile, updateUser, language, setLanguage, backendAuthenticated } = usePencily();
 
+  const initialHydratedName =
+    user.realName || (user.name !== "Học sinh Pencily" && !user.name.includes("#") ? user.name : "");
+  const initialHasSchool = Boolean(user.school && user.school !== "Chưa cập nhật");
+
   // Current onboarding step: 1 (Name & Display) -> 2 (School & Grade) -> 3 (Subjects & Goal) -> 4 (Finished)
-  const [step, setStep] = useState<1 | 2 | 3 | 4>(1);
+  const [step, setStep] = useState<1 | 2 | 3 | 4>(initialHydratedName && initialHasSchool ? 3 : 1);
 
   // Form states
-  const [realName, setRealName] = useState(
-    user.realName || (user.name !== "Học sinh Pencily" && !user.name.includes("#") ? user.name : "")
-  );
+  const [realName, setRealName] = useState(initialHydratedName);
   const [customDisplayName, setCustomDisplayName] = useState<string>("");
   const [age, setAge] = useState(user.age ? String(user.age) : "17");
-  const [school, setSchool] = useState(user.school !== "Chưa cập nhật" ? user.school : "");
+  const [school, setSchool] = useState(initialHasSchool ? user.school : "");
   const [grade, setGrade] = useState(user.grade !== "Học sinh" ? user.grade : "Lớp 11");
   const [selectedSubjects, setSelectedSubjects] = useState<string[]>(["toan", "anh"]);
   const [roleIntent, setRoleIntent] = useState<"learner" | "tutor_candidate">("learner");
 
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
-  // Sync with user context and skip completed steps
-  React.useEffect(() => {
-    if (user.realName || (user.name !== "Học sinh Pencily" && !user.name.includes("#"))) {
-      setRealName(user.realName || user.name);
+  // Sync with async user context hydration and skip completed steps without setState-in-effect
+  const currentUserKey = `${user.realName ?? ""}|${user.name}|${user.school}|${user.grade}`;
+  const [syncedUserKey, setSyncedUserKey] = useState(currentUserKey);
+  if (currentUserKey !== syncedUserKey) {
+    setSyncedUserKey(currentUserKey);
+    const hydratedName =
+      user.realName || (user.name !== "Học sinh Pencily" && !user.name.includes("#") ? user.name : "");
+    if (hydratedName) {
+      setRealName(hydratedName);
     }
     if (user.school && user.school !== "Chưa cập nhật") {
       setSchool(user.school);
@@ -53,14 +60,10 @@ export default function OnboardingPage() {
     if (user.grade && user.grade !== "Học sinh") {
       setGrade(user.grade);
     }
-    if (
-      user.school &&
-      user.school !== "Chưa cập nhật" &&
-      (user.realName || (user.name !== "Học sinh Pencily" && !user.name.includes("#")))
-    ) {
+    if (user.school && user.school !== "Chưa cập nhật" && hydratedName) {
       setStep((prev) => (prev < 3 ? 3 : prev));
     }
-  }, [user]);
+  }
 
   // Derive default given name
   const getGivenName = (fullName: string) => {
@@ -142,13 +145,13 @@ export default function OnboardingPage() {
         </Link>
 
         {/* Step indicator + Language Switcher */}
-        <div className="flex items-center gap-3">
-          <div className="flex items-center gap-1.5 text-xs font-bold text-slate-500 bg-white px-3 py-1.5 rounded-sm border-2 border-slate-300">
+        <div className="flex items-center gap-2 sm:gap-3">
+          <div className="flex items-center gap-1.5 text-xs font-bold text-slate-500 bg-white px-3 py-1.5 rounded-sm border-2 border-slate-300 whitespace-nowrap">
             <span className="text-[#4F7ECB]">
               {language === "vi" ? `Bước ${step}/3` : `Step ${step}/3`}
             </span>
-            <span className="text-slate-300">/</span>
-            <span>{language === "vi" ? "Thiết lập hồ sơ" : "Profile Setup"}</span>
+            <span className="hidden sm:inline text-slate-300">/</span>
+            <span className="hidden sm:inline">{language === "vi" ? "Thiết lập hồ sơ" : "Profile Setup"}</span>
           </div>
 
           <button
@@ -191,8 +194,9 @@ export default function OnboardingPage() {
                 alt="Cú Pencily"
                 width={419}
                 height={439}
+                sizes="(max-width: 639px) 68px, 85px"
                 className="w-full h-full object-contain"
-                priority
+                preload
               />
             </div>
             <div className="min-w-0 flex-1">
@@ -516,7 +520,7 @@ export default function OnboardingPage() {
                   type="button"
                   onClick={() => {
                     setErrorMessage(null);
-                    setStep((prev) => (prev - 1) as any);
+                    setStep((prev) => (prev > 1 ? ((prev - 1) as 1 | 2 | 3 | 4) : 1));
                   }}
                   className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-sm border-2 border-slate-300 text-xs font-bold text-slate-600 hover:text-[#0F2747] hover:bg-slate-50 transition cursor-pointer"
                 >

@@ -2,7 +2,7 @@
 
 import React from "react";
 import Image from "next/image";
-import { MessageSquareQuote, Quote, User, Sparkles } from "lucide-react";
+import { Quote } from "lucide-react";
 import { usePencily } from "@/context/PencilyContext";
 
 export function AboutStoriesView() {
@@ -72,12 +72,12 @@ export function AboutStoriesView() {
                   alt="Huỳnh Công Thành - Founder & President Gen 1.0"
                   fill
                   className="object-cover object-center"
-                  priority
+                  preload
                   sizes="(max-width: 640px) 96px, 104px"
                 />
               </div>
 
-              <div className="flex-1 space-y-1.5">
+              <div className="flex-1 w-full min-w-0 space-y-1.5">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div>
                     <span className="text-[10px] font-black uppercase tracking-wider text-amber-900 bg-amber-100 border border-amber-300 px-2 py-0.5 rounded-xs inline-block mb-1">
@@ -126,7 +126,7 @@ export function AboutStoriesView() {
                 />
               </div>
 
-              <div className="flex-1 space-y-1.5">
+              <div className="flex-1 w-full min-w-0 space-y-1.5">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div>
                     <span className="text-[10px] font-black uppercase tracking-wider text-blue-900 bg-blue-100 border border-blue-300 px-2 py-0.5 rounded-xs inline-block mb-1">
@@ -184,7 +184,7 @@ export function AboutStoriesView() {
                 </p>
               </div>
 
-              <div className="pt-4 border-t border-slate-100 flex items-center justify-between">
+              <div className="pt-4 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2">
                 <div>
                   <h4 className="font-poppins font-bold text-sm text-[#0F2747]">
                     {story.name}

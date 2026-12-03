@@ -1,7 +1,6 @@
 "use client";
 
-import React, { useState, useEffect, useRef } from "react";
-import { Code, Calculator, Atom, Compass, Lightbulb } from "lucide-react";
+import React, { useState, useRef } from "react";
 
 interface FormulaParticle {
   id: number;
@@ -19,7 +18,6 @@ export function InteractiveHeroArtwork() {
   const containerRef = useRef<HTMLDivElement>(null);
   const [mousePos, setMousePos] = useState({ x: 0, y: 0 });
   const [isHovered, setIsHovered] = useState(false);
-  const [activeTab, setActiveTab] = useState<"math" | "code" | "science">("math");
   const [clickSparks, setClickSparks] = useState<Array<{ id: number; x: number; y: number; label: string }>>([]);
 
   // Handle mouse movement for subtle interactive tilt
@@ -287,7 +285,7 @@ export function InteractiveHeroArtwork() {
             />
           </g>
 
-          {/* C. Vector Hand-Drawn "Small steps. big dreams." Typography */}
+          {/* C. Vector Hand-Drawn "Small steps. Big dreams." Typography */}
           <g className="transition-transform duration-300" style={{ transform: `translate(${mousePos.x * 8}px, ${mousePos.y * 8}px)` }}>
             {/* "Small" */}
             <text
@@ -317,7 +315,7 @@ export function InteractiveHeroArtwork() {
               steps.
             </text>
 
-            {/* "big dreams." */}
+            {/* "Big dreams." */}
             <text
               x="272"
               y="278"
@@ -328,7 +326,7 @@ export function InteractiveHeroArtwork() {
               fontStyle="italic"
               letterSpacing="-0.5px"
             >
-              big dreams.
+              Big dreams.
             </text>
           </g>
         </svg>

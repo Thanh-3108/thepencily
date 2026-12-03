@@ -9,6 +9,7 @@ import {
   GraduationCap,
   ExternalLink,
   ArrowRight,
+  Award,
 } from "lucide-react";
 import { FacebookLogo } from "@/components/BrandIcons";
 import { usePencily } from "@/context/PencilyContext";
@@ -90,7 +91,7 @@ export function HomeStudentStories() {
   ];
 
   return (
-    <section id="stories" className="scroll-mt-6 pt-20 sm:pt-28 pb-6">
+    <section id="stories" className="scroll-mt-20 pt-12 sm:pt-16 pb-6">
       <div className="max-w-6xl mx-auto px-6 sm:px-10">
         {/* Section Header */}
         <PencilyScrollReveal animation="bounce-up" delay={50}>
@@ -116,6 +117,7 @@ export function HomeStudentStories() {
                   src="/brand/elements/pencily-paper-badge.png"
                   alt="The Pencily Official Badge"
                   fill
+                  sizes="(max-width: 640px) 85px, 102px"
                   className="object-contain drop-shadow-sm"
                 />
               </div>
@@ -125,102 +127,118 @@ export function HomeStudentStories() {
 
         {/* Unified 4 Warm Leadership Cards with Crisp Vector Washi Tape (Zero Blurry JPG Boxes, Zero Placeholder Cards) */}
         <div className="grid grid-cols-1 md:grid-cols-2 gap-8 mb-20">
-          {boardOfDirectors.map((member, idx) => (
-            <PencilyScrollReveal
-              key={member.name}
-              animation={idx % 2 === 0 ? "tilt-left" : "tilt-right"}
-              delay={idx * 100}
-              rotate={member.rotation?.includes("-") ? "-0.5deg" : "0.5deg"}
-              className="h-full"
-            >
-              <div
-                className={`bg-white rounded-3xl p-7 border border-[#E6DEC8] hover:border-[#4F7ECB]/40 shadow-pencily-soft shadow-pencily-hover transition-all duration-300 flex flex-col justify-between relative group ${member.rotation} hover:rotate-0 h-full`}
+          {boardOfDirectors.map((member, idx) => {
+            const hasContacts = Boolean(member.email || member.facebook);
+
+            return (
+              <PencilyScrollReveal
+                key={member.name}
+                animation={idx % 2 === 0 ? "tilt-left" : "tilt-right"}
+                delay={idx * 100}
+                rotate={member.rotation?.includes("-") ? "-0.5deg" : "0.5deg"}
+                className="h-full"
               >
-                {/* Clean Semi-Translucent SVG Washi Tape */}
                 <div
-                  aria-hidden="true"
-                  className={`absolute -top-3 left-1/2 -translate-x-1/2 w-24 h-6 ${member.tapeRotate} pointer-events-none select-none opacity-90 drop-shadow-2xs`}
+                  className={`bg-white rounded-3xl p-7 border border-[#E6DEC8] hover:border-[#4F7ECB]/40 shadow-pencily-soft shadow-pencily-hover transition-all duration-300 flex flex-col justify-between relative group ${member.rotation} hover:rotate-0 h-full`}
                 >
-                  <svg viewBox="0 0 120 28" className="w-full h-full">
-                    <path
-                      d="M4,2 L116,3 L112,14 L117,25 L3,26 L7,14 Z"
-                      fill={member.tapeColor}
-                    />
-                    <path
-                      d="M15,14 L30,10 M45,17 L65,12 M85,15 L100,11"
-                      stroke="#0F2747"
-                      strokeOpacity="0.12"
-                      strokeWidth="1.5"
-                      strokeLinecap="round"
-                    />
-                  </svg>
-                </div>
-
-                <div>
-                  {/* Top: Warm Portrait & Role */}
-                  <div className="flex items-center gap-4 mb-5 pt-2">
-                    <div className="w-16 h-16 sm:w-18 sm:h-18 rounded-2xl border-2 border-[#FFF6DC] bg-[#FAF7EE] shrink-0 overflow-hidden relative shadow-sm group-hover:scale-105 transition-transform">
-                      <Image
-                        src={member.image}
-                        alt={member.name}
-                        fill
-                        className="object-cover"
-                        sizes="72px"
+                  {/* Clean Semi-Translucent SVG Washi Tape */}
+                  <div
+                    aria-hidden="true"
+                    className={`absolute -top-3 left-1/2 -translate-x-1/2 w-24 h-6 ${member.tapeRotate} pointer-events-none select-none opacity-90 drop-shadow-2xs`}
+                  >
+                    <svg viewBox="0 0 120 28" className="w-full h-full">
+                      <path
+                        d="M4,2 L116,3 L112,14 L117,25 L3,26 L7,14 Z"
+                        fill={member.tapeColor}
                       />
-                    </div>
+                      <path
+                        d="M15,14 L30,10 M45,17 L65,12 M85,15 L100,11"
+                        stroke="#0F2747"
+                        strokeOpacity="0.12"
+                        strokeWidth="1.5"
+                        strokeLinecap="round"
+                      />
+                    </svg>
+                  </div>
 
-                    <div className="flex-1 min-w-0">
-                      <span className={`inline-block text-[11px] font-semibold px-3 py-0.5 rounded-full mb-1.5 ${member.badgeBg}`}>
-                        {isVi ? member.roleVi : member.roleEn}
-                      </span>
-                      <h3 className="font-poppins font-bold text-lg sm:text-xl text-[#0F2747] truncate">
-                        {member.name}
-                      </h3>
-                      <div className="flex items-center gap-1.5 text-xs text-[#6B7A90] mt-0.5">
-                        <GraduationCap className="w-3.5 h-3.5 text-[#4F7ECB] shrink-0" />
-                        <span className="truncate">{member.school}</span>
+                  <div className="w-full">
+                    {/* Top: Warm Portrait & Role */}
+                    <div className="flex items-center gap-4 mb-5 pt-2">
+                      <div className="w-16 h-16 sm:w-18 sm:h-18 rounded-2xl border-2 border-[#FFF6DC] bg-[#FAF7EE] shrink-0 overflow-hidden relative shadow-sm group-hover:scale-105 transition-transform">
+                        <Image
+                          src={member.image}
+                          alt={member.name}
+                          fill
+                          className="object-cover"
+                          sizes="(max-width: 640px) 68px, 77px"
+                        />
+                      </div>
+
+                      <div className="flex-1 min-w-0">
+                        <span className={`inline-block text-[11px] font-semibold px-3 py-0.5 rounded-full mb-1.5 ${member.badgeBg}`}>
+                          {isVi ? member.roleVi : member.roleEn}
+                        </span>
+                        <h3 className="font-poppins font-bold text-lg sm:text-xl text-[#0F2747] truncate">
+                          {member.name}
+                        </h3>
+                        <div className="flex items-center gap-1.5 text-xs text-[#6B7A90] mt-0.5">
+                          <GraduationCap className="w-3.5 h-3.5 text-[#4F7ECB] shrink-0" />
+                          <span className="truncate">{member.school}</span>
+                        </div>
                       </div>
                     </div>
+
+                    {/* Quote Card */}
+                    <div className="w-full p-4 sm:p-5 rounded-2xl bg-[#FAF7EE]/85 border border-[#ECE4CE] relative mb-5">
+                      <Quote className="w-4 h-4 text-[#FFC83D] shrink-0 mb-1.5" />
+                      <p className="font-serif italic text-sm text-[#0F2747] leading-relaxed">
+                        {isVi ? member.quoteVi : member.quoteEn}
+                      </p>
+                    </div>
                   </div>
 
-                  {/* Quote Card */}
-                  <div className="p-4 sm:p-5 rounded-2xl bg-[#FAF7EE]/85 border border-[#ECE4CE] mb-5 relative">
-                    <Quote className="w-4 h-4 text-[#FFC83D] shrink-0 mb-1.5" />
-                    <p className="font-serif italic text-sm text-[#0F2747] leading-relaxed">
-                      {isVi ? member.quoteVi : member.quoteEn}
-                    </p>
-                  </div>
-                </div>
+                  {/* Soft Contact Pills / Advisory Role Footer */}
+                  {hasContacts ? (
+                    <div className="flex flex-wrap gap-2 text-xs">
+                      {member.email && (
+                        <a
+                          href={`mailto:${member.email}`}
+                          title={member.email}
+                          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-2xl sm:rounded-full max-w-full bg-[#FAF7EE] hover:bg-[#FFF6DC] text-[#0F2747] border border-[#E6DEC8] transition font-medium cursor-pointer"
+                        >
+                          <Mail className="w-3.5 h-3.5 text-[#4F7ECB] shrink-0" />
+                          <span className="break-all min-w-0">{member.email}</span>
+                        </a>
+                      )}
 
-                {/* Soft Contact Pills */}
-                <div className="flex flex-wrap gap-2 text-xs">
-                  {member.email && (
-                    <a
-                      href={`mailto:${member.email}`}
-                      title={member.email}
-                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#FAF7EE] hover:bg-[#FFF6DC] text-[#0F2747] border border-[#E6DEC8] transition font-medium cursor-pointer"
-                    >
-                      <Mail className="w-3.5 h-3.5 text-[#4F7ECB]" />
-                      <span className="max-w-[165px] truncate">{member.email}</span>
-                    </a>
-                  )}
-
-                  {member.facebook && (
-                    <a
-                      href={member.facebook.url}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#EEF5FF] hover:bg-[#DDEBFF] text-[#1877F2] transition font-medium cursor-pointer"
-                    >
-                      <FacebookLogo className="w-3.5 h-3.5" />
-                      <span>{member.facebook.label}</span>
-                      <ExternalLink className="w-3 h-3 opacity-60" />
-                    </a>
+                      {member.facebook && (
+                        <a
+                          href={member.facebook.url}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#EEF5FF] hover:bg-[#DDEBFF] text-[#1877F2] transition font-medium cursor-pointer"
+                        >
+                          <FacebookLogo className="w-3.5 h-3.5 shrink-0" />
+                          <span>{member.facebook.label}</span>
+                          <ExternalLink className="w-3 h-3 opacity-60 shrink-0" />
+                        </a>
+                      )}
+                    </div>
+                  ) : (
+                    <div className="flex flex-wrap items-center gap-2 text-xs">
+                      <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#FAF7EE] text-[#0F2747] border border-[#E6DEC8] font-medium">
+                        <Award className="w-3.5 h-3.5 text-indigo-600 shrink-0" />
+                        <span>{isVi ? "Cố vấn Học thuật & Sản phẩm" : "Academic & Product Advisory"}</span>
+                      </span>
+                      <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#F0EDFF] text-indigo-700 font-medium">
+                        <span>{isVi ? "Đồng sáng lập Gen 1.0" : "Co-Founder Gen 1.0"}</span>
+                      </span>
+                    </div>
                   )}
                 </div>
-              </div>
-            </PencilyScrollReveal>
-          ))}
+              </PencilyScrollReveal>
+            );
+          })}
         </div>
 
         {/* Joyful Closing Invitation Banner (Replaces the Slop Placeholder Cards!) */}

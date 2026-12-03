@@ -52,14 +52,15 @@ export function PencilyMascotCompanion() {
   const handleSendQuestion = (questionText: string, promptKey?: string) => {
     if (!questionText.trim()) return;
 
-    const userMsg: ChatMessage = {
-      id: `user-${Date.now()}`,
-      sender: "user",
-      text: questionText,
-      time: "Vừa xong",
-    };
-
-    setMessages((prev) => [...prev, userMsg]);
+    setMessages((prev) => [
+      ...prev,
+      {
+        id: `user-${prev.length + 1}`,
+        sender: "user",
+        text: questionText,
+        time: "Vừa xong",
+      },
+    ]);
     setInputValue("");
     setIsTyping(true);
 
@@ -86,14 +87,16 @@ export function PencilyMascotCompanion() {
         links = [{ text: "Xem lịch mở lớp", url: "/dashboard?tab=classes" }];
       }
 
-      const botMsg: ChatMessage = {
-        id: `bot-${Date.now()}`,
-        sender: "bot",
-        text: botResponse,
-        time: "Vừa xong",
-      };
-
-      setMessages((prev) => [...prev, botMsg]);
+      setMessages((prev) => [
+        ...prev,
+        {
+          id: `bot-${prev.length + 1}`,
+          sender: "bot",
+          text: botResponse,
+          time: "Vừa xong",
+          links,
+        },
+      ]);
       setIsTyping(false);
     }, 600);
   };
@@ -112,8 +115,9 @@ export function PencilyMascotCompanion() {
       {/* 2. SLIDE-OUT SIDE DRAWER */}
       <aside
         className={`fixed inset-y-0 right-0 z-50 w-full sm:w-96 md:w-[420px] max-w-full bg-[#FFFDF9] border-l border-[#E6DEC8] shadow-2xl flex flex-col transform transition-transform duration-300 ease-in-out select-none ${
-          isOpen ? "translate-x-0" : "translate-x-full pointer-events-none"
+          isOpen ? "translate-x-0" : "translate-x-[calc(100%+2rem)] pointer-events-none"
         }`}
+        aria-hidden={!isOpen}
         aria-label="Cửa sổ trợ lý Cú Pencily"
       >
         {/* Header */}
@@ -123,8 +127,9 @@ export function PencilyMascotCompanion() {
               <Image
                 src="/brand/mascot-owl.png"
                 alt="Cú Pencily"
-                width={60}
-                height={60}
+                width={419}
+                height={439}
+                sizes="48px"
                 className="w-full h-full object-contain"
               />
             </div>
@@ -209,12 +214,12 @@ export function PencilyMascotCompanion() {
         </div>
 
         {/* Quick Prompts */}
-        <div className="px-4 py-3 bg-white border-t border-[#ECE4CE] flex items-center gap-2 overflow-x-auto scrollbar-none shrink-0">
+        <div className="px-4 py-2.5 sm:py-3 bg-white border-t border-[#ECE4CE] flex flex-wrap items-center gap-1.5 sm:gap-2 shrink-0">
           {QUICK_PROMPTS.map((p) => (
             <button
               key={p.key}
               onClick={() => handleSendQuestion(p.label, p.key)}
-              className="px-3.5 py-1.5 rounded-full bg-[#FAF7EE] hover:bg-[#FFF6DC] border border-[#E6DEC8] hover:border-[#F5D67B] text-[#0F2747] text-[11px] font-medium transition whitespace-nowrap cursor-pointer shrink-0"
+              className="px-3 py-1.5 rounded-full bg-[#FAF7EE] hover:bg-[#FFF6DC] border border-[#E6DEC8] hover:border-[#F5D67B] text-[#0F2747] text-[11px] font-medium transition whitespace-nowrap cursor-pointer"
             >
               {p.label}
             </button>
@@ -262,11 +267,11 @@ export function PencilyMascotCompanion() {
       </aside>
 
       {/* 3. FRIENDLY FLOATING MASCOT TRIGGER */}
-      <div className="fixed bottom-5 right-5 z-40 select-none">
+      <div className="fixed bottom-3 right-3 sm:bottom-5 sm:right-5 z-40 select-none">
         <button
           type="button"
           onClick={() => setIsOpen(!isOpen)}
-          className={`group relative flex items-center justify-center p-2 bg-[#FFFDF9]/95 hover:bg-white rounded-2xl border border-[#E6DEC8] hover:border-[#FFC83D] shadow-pencily-soft hover:shadow-xl hover:-translate-y-1 transition-all duration-300 active:scale-95 cursor-pointer backdrop-blur-xs ${
+          className={`group relative flex items-center justify-center p-1.5 sm:p-2 bg-[#FFFDF9]/95 hover:bg-white rounded-2xl border border-[#E6DEC8] hover:border-[#FFC83D] shadow-pencily-soft hover:shadow-xl hover:-translate-y-1 transition-all duration-300 active:scale-95 cursor-pointer backdrop-blur-xs ${
             isOpen ? "opacity-0 pointer-events-none scale-90" : "opacity-100 scale-100"
           }`}
           aria-label="Cú Pencily trợ giúp"
@@ -287,12 +292,13 @@ export function PencilyMascotCompanion() {
           </div>
 
           {/* Mascot Box */}
-          <div className="relative w-11 h-11 sm:w-12 sm:h-12 shrink-0 group-hover:scale-105 transition-transform duration-200">
+          <div className="relative w-9 h-9 sm:w-12 sm:h-12 shrink-0 group-hover:scale-105 transition-transform duration-200">
             <Image
               src="/brand/mascot-owl.png"
               alt="The Pencily Mascot"
               width={419}
               height={439}
+              sizes="(max-width: 639px) 38px, 51px"
               className="w-full h-full object-contain"
             />
           </div>

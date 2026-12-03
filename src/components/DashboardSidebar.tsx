@@ -218,6 +218,13 @@ export function DashboardSidebar({
                   </button>
                 );
               })}
+              <Link
+                href="/sat"
+                title={language === "vi" ? "Luyện thi Digital SAT" : "Digital SAT Studio"}
+                className="w-9 h-9 flex items-center justify-center rounded-xl transition-all duration-150 cursor-pointer text-[#4F7ECB] hover:text-[#0F2747] hover:bg-white"
+              >
+                <Compass className="w-4 h-4 shrink-0" />
+              </Link>
             </div>
           </div>
         ) : (
@@ -251,6 +258,15 @@ export function DashboardSidebar({
                   </button>
                 );
               })}
+              <Link
+                href="/sat"
+                className="w-full min-h-[40px] py-2 flex items-center rounded-xl transition-all duration-150 cursor-pointer px-3 gap-3 text-[#0F2747]/80 hover:text-[#0F2747] hover:bg-[#FFF6DC]/70 font-medium"
+              >
+                <Compass className="w-4 h-4 shrink-0 text-[#4F7ECB]" />
+                <span className="text-xs sm:text-[13px] whitespace-nowrap truncate">
+                  {language === "vi" ? "Luyện thi Digital SAT" : "Digital SAT Studio"}
+                </span>
+              </Link>
             </nav>
           </div>
         )}
@@ -294,6 +310,13 @@ export function DashboardSidebar({
                   </button>
                 );
               })}
+              <Link
+                href="/sat"
+                title={language === "vi" ? "Luyện thi Digital SAT" : "Digital SAT Studio"}
+                className="w-9 h-9 flex items-center justify-center rounded-xl transition-all duration-150 cursor-pointer text-[#4F7ECB] hover:text-[#0F2747] hover:bg-white"
+              >
+                <Compass className="w-4 h-4 shrink-0" />
+              </Link>
             </div>
           </div>
         ) : (
@@ -345,6 +368,15 @@ export function DashboardSidebar({
                   </button>
                 );
               })}
+              <Link
+                href="/sat"
+                className="w-full min-h-[40px] py-2 flex items-center rounded-xl transition-all duration-150 cursor-pointer px-3 gap-3 text-[#0F2747]/80 hover:text-[#0F2747] hover:bg-[#FFF6DC]/70 font-medium"
+              >
+                <Compass className="w-4 h-4 shrink-0 text-[#4F7ECB]" />
+                <span className="text-xs sm:text-[13px] whitespace-nowrap truncate">
+                  {language === "vi" ? "Luyện thi Digital SAT" : "Digital SAT Studio"}
+                </span>
+              </Link>
             </nav>
           </div>
         )}

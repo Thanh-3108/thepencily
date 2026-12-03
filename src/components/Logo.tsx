@@ -32,6 +32,18 @@ export function OwlMascot({
       }[size]
     : (!isNumericSize && !className.includes("w-") && !className.includes("h-") ? "w-11 h-11" : "");
 
+  const owlSizes = isNumericSize
+    ? `${size}px`
+    : size
+      ? {
+          xs: "26px",
+          sm: "34px",
+          md: "48px",
+          lg: "(max-width: 639px) 68px, 85px",
+          xl: "(max-width: 639px) 102px, 119px",
+        }[size]
+      : "48px";
+
   return (
     <div
       className={`relative inline-flex items-center justify-center shrink-0 select-none ${sizeClass} ${className}`}
@@ -40,10 +52,11 @@ export function OwlMascot({
       <Image
         src="/brand/mascot-owl.png"
         alt="Cú Pencily"
-        width={273}
-        height={273}
+        width={419}
+        height={439}
+        sizes={owlSizes}
         className="w-full h-full object-contain transition-transform duration-200 hover:scale-105"
-        priority={priority}
+        preload={priority}
       />
     </div>
   );
@@ -55,7 +68,6 @@ export function OwlMascot({
  */
 export function PencilMascot({
   className = "",
-  inverted = false,
   size,
   priority = false,
 }: {
@@ -76,6 +88,18 @@ export function PencilMascot({
       }[size]
     : (!isNumericSize && !className.includes("w-") && !className.includes("h-") ? "h-11 w-auto" : "");
 
+  const pencilSizes = isNumericSize
+    ? `${size}px`
+    : size
+      ? {
+          sm: "28px",
+          md: "(max-width: 639px) 34px, 38px",
+          lg: "(max-width: 639px) 48px, 60px",
+          xl: "(max-width: 639px) 72px, 84px",
+          "2xl": "(max-width: 639px) 108px, 132px",
+        }[size]
+      : "36px";
+
   return (
     <div
       className={`relative inline-flex items-center justify-center shrink-0 select-none ${className}`}
@@ -84,10 +108,11 @@ export function PencilMascot({
       <Image
         src="/brand/pencily-pencil-clean.png"
         alt="The Pencily Brand Icon"
-        width={419}
-        height={439}
+        width={1056}
+        height={1528}
+        sizes={pencilSizes}
         className={`${sizeClass} object-contain transition-transform duration-200 hover:scale-105`}
-        priority={priority}
+        preload={priority}
       />
     </div>
   );
@@ -115,6 +140,15 @@ export function BrandAppIcon({
       }[size]
     : (!className.includes("w-") && !className.includes("h-") ? "w-10 h-10" : "");
 
+  const appIconSizes = size
+    ? {
+        sm: "34px",
+        md: "44px",
+        lg: "60px",
+        xl: "78px",
+      }[size]
+    : "44px";
+
   return (
     <div
       className={`relative inline-flex items-center justify-center shrink-0 select-none rounded-sm border-2 border-[#0F2747] overflow-hidden shadow-xs ${sizeClass} ${className}`}
@@ -124,8 +158,9 @@ export function BrandAppIcon({
         alt="The Pencily Icon"
         width={512}
         height={512}
+        sizes={appIconSizes}
         className="w-full h-full object-cover"
-        priority={priority}
+        preload={priority}
       />
     </div>
   );
@@ -163,7 +198,7 @@ export function Logo({
 
   // Select authentic image source based on variant & contrast mode
   let src = "/brand/logo-nav-clean.png";
-  let origWidth = 635;
+  const origWidth = 635;
   let origHeight = 268;
 
   if (isFull) {
@@ -181,6 +216,20 @@ export function Logo({
     xl: isFull ? "h-20 sm:h-24" : "h-16 sm:h-20",
   }[size];
 
+  const logoSizes = isFull
+    ? {
+        sm: "(max-width: 639px) 66px, 74px",
+        md: "(max-width: 639px) 90px, 98px",
+        lg: "(max-width: 639px) 114px, 130px",
+        xl: "(max-width: 639px) 162px, 194px",
+      }[size]
+    : {
+        sm: "(max-width: 639px) 72px, 82px",
+        md: "(max-width: 639px) 92px, 112px",
+        lg: "(max-width: 639px) 122px, 142px",
+        xl: "(max-width: 639px) 162px, 202px",
+      }[size];
+
   return (
     <div
       className={`inline-flex items-center select-none group cursor-pointer ${className}`}
@@ -191,8 +240,9 @@ export function Logo({
         alt={isFull ? "The Pencily - Learn / Share / Grow" : "The Pencily"}
         width={origWidth}
         height={origHeight}
+        sizes={logoSizes}
         className={`${heightStyles} w-auto object-contain transition-transform duration-200 group-hover:scale-[1.02]`}
-        priority={priority}
+        preload={priority}
       />
     </div>
   );

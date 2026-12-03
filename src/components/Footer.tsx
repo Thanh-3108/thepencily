@@ -5,7 +5,7 @@ import Link from "next/link";
 import { Logo } from "./Logo";
 import { usePencily } from "@/context/PencilyContext";
 import { FacebookLogo } from "@/components/BrandIcons";
-import { ExternalLink, Heart, ShieldCheck, Mail } from "lucide-react";
+import { Mail } from "lucide-react";
 
 export function Footer() {
   const { language } = usePencily();
@@ -13,11 +13,11 @@ export function Footer() {
 
   return (
     <footer className="w-full bg-[#FFF9EF] border-t border-[#E6DEC8] pt-14 pb-24 sm:pb-16 text-[#0F2747]">
-      <div className="max-w-7xl mx-auto pl-6 sm:pl-10 lg:pl-12 pr-24 sm:pr-28 lg:pr-32">
-        {/* Main 5-Column Grid */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-8 lg:gap-10 pb-10 border-b border-[#E6DEC8]/80">
-          {/* Col 1 & 2: Brand & Mission */}
-          <div className="lg:col-span-2 space-y-4">
+      <div className="max-w-7xl mx-auto px-6 sm:px-10 lg:pl-12 lg:pr-20">
+        {/* Main 4-Column Desktop Grid */}
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-[1.45fr_0.95fr_1.25fr_0.95fr] gap-8 lg:gap-7 xl:gap-10 pb-10 border-b border-[#E6DEC8]/80">
+          {/* Col 1: Brand & Mission */}
+          <div className="space-y-4">
             <Link href="/" title="The Pencily" className="inline-block">
               <Logo variant="nav" size="md" />
             </Link>
@@ -46,7 +46,7 @@ export function Footer() {
               </a>
 
               <a
-                href="mailto:thepencily@gmail.com"
+                href="mailto:contact@thepencily.com"
                 className="w-9 h-9 rounded-full bg-[#0F2747] hover:bg-[#193B6B] text-white flex items-center justify-center transition shadow-xs hover:-translate-y-0.5 active:scale-95 cursor-pointer"
                 title="Email"
               >
@@ -101,7 +101,7 @@ export function Footer() {
                 </Link>
               </li>
               <li>
-                <Link href="/#programs" className="hover:text-[#3B6FD8] transition-colors">
+                <Link href="/#programs" className="hover:text-[#3B6FD8] transition-colors sm:whitespace-nowrap">
                   {isVi ? "Chương trình IELTS & SAT" : "IELTS & SAT Programs"}
                 </Link>
               </li>
