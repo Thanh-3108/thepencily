@@ -15,7 +15,11 @@ export default function AuthCallback() {
       if (!active) return;
       if (result) setError(result.message);
       else if (new URL(window.location.href).searchParams.get("recovery") === "1") setRecovery(true);
-      else window.location.replace("/onboarding");
+      else {
+        const nextParam = new URL(window.location.href).searchParams.get("next");
+        const safeNext = nextParam && nextParam.startsWith("/") ? nextParam : "/onboarding";
+        window.location.replace(safeNext);
+      }
     });
     return () => { active = false; };
   }, []);
