@@ -3,6 +3,7 @@
 import React, { useState, useRef, useEffect } from "react";
 import Image from "next/image";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { X, Send, ExternalLink, Mail } from "lucide-react";
 import { usePencily } from "@/context/PencilyContext";
 
@@ -35,6 +36,7 @@ const QUICK_PROMPTS = [
 ];
 
 export function PencilyMascotCompanion() {
+  const pathname = usePathname();
   const { language } = usePencily();
   const [isOpen, setIsOpen] = useState(false);
   const [messages, setMessages] = useState<ChatMessage[]>(INITIAL_MESSAGES);
@@ -48,6 +50,11 @@ export function PencilyMascotCompanion() {
       chatEndRef.current?.scrollIntoView({ behavior: "smooth" });
     }
   }, [messages, isOpen]);
+
+  // Hide global mascot on /sat (uses its own SAT Assistant) and /room/ (full-viewport controls)
+  if (pathname?.startsWith("/sat") || pathname?.startsWith("/room/")) {
+    return null;
+  }
 
   const handleSendQuestion = (questionText: string, promptKey?: string) => {
     if (!questionText.trim()) return;
