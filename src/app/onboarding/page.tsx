@@ -2,70 +2,73 @@
 
 import React, { useState } from "react";
 import { useRouter } from "next/navigation";
-import Image from "next/image";
 import Link from "next/link";
 import { usePencily } from "@/context/PencilyContext";
-import { Logo } from "@/components/Logo";
-import { User, GraduationCap, Building2, ArrowRight, CheckCircle2, Award, ChevronLeft, Languages } from "lucide-react";
+import { Logo, OwlMascot } from "@/components/Logo";
+import {
+  User,
+  GraduationCap,
+  Building2,
+  ArrowRight,
+  CheckCircle2,
+  Award,
+  ChevronLeft,
+  Languages,
+  Check,
+} from "lucide-react";
 
 const GRADES_VI = ["Lớp 10", "Lớp 11", "Lớp 12", "Đại học / Khác"];
 const GRADES_EN = ["Grade 10", "Grade 11", "Grade 12", "College / Other"];
 
 const SUBJECT_OPTIONS = [
-  { id: "toan", nameVi: "Toán học", nameEn: "Mathematics", icon: "📐" },
-  { id: "ly", nameVi: "Vật lý", nameEn: "Physics", icon: "⚡" },
-  { id: "hoa", nameVi: "Hóa học", nameEn: "Chemistry", icon: "🧪" },
-  { id: "sinh", nameVi: "Sinh học", nameEn: "Biology", icon: "🧬" },
-  { id: "van", nameVi: "Ngữ văn", nameEn: "Literature", icon: "📖" },
-  { id: "anh", nameVi: "Tiếng Anh IELTS & SAT", nameEn: "English (IELTS / SAT)", icon: "🌍" },
-  { id: "dgnl", nameVi: "ĐGNL ĐHQG", nameEn: "National Univ Competency", icon: "🎯" },
-  { id: "tin", nameVi: "Tin học / Lập trình", nameEn: "Computer Science", icon: "💻" },
+  { id: "toan", nameVi: "Toán học", nameEn: "Mathematics" },
+  { id: "ly", nameVi: "Vật lý", nameEn: "Physics" },
+  { id: "hoa", nameVi: "Hóa học", nameEn: "Chemistry" },
+  { id: "sinh", nameVi: "Sinh học", nameEn: "Biology" },
+  { id: "van", nameVi: "Ngữ văn", nameEn: "Literature" },
+  { id: "anh", nameVi: "IELTS & Digital SAT", nameEn: "IELTS & Digital SAT" },
+  { id: "dgnl", nameVi: "ĐGNL ĐHQG", nameEn: "Competency Exam" },
+  { id: "tin", nameVi: "Tin học / Lập trình", nameEn: "Computer Science" },
 ];
 
 export default function OnboardingPage() {
   const router = useRouter();
-  const { user, completeProfile, updateUser, language, setLanguage, backendAuthenticated } = usePencily();
+  const { user, completeProfile, updateUser, language, setLanguage, backendAuthenticated } =
+    usePencily();
+  const isVi = language === "vi";
 
   const initialHydratedName =
-    user.realName || (user.name !== "Học sinh Pencily" && !user.name.includes("#") ? user.name : "");
+    user.realName ||
+    (user.name !== "Học sinh Pencily" && !user.name.includes("#") ? user.name : "");
   const initialHasSchool = Boolean(user.school && user.school !== "Chưa cập nhật");
 
-  // Current onboarding step: 1 (Name & Display) -> 2 (School & Grade) -> 3 (Subjects & Goal) -> 4 (Finished)
-  const [step, setStep] = useState<1 | 2 | 3 | 4>(initialHydratedName && initialHasSchool ? 3 : 1);
-
-  // Form states
+  const [step, setStep] = useState<1 | 2 | 3 | 4>(
+    initialHydratedName && initialHasSchool ? 3 : 1
+  );
   const [realName, setRealName] = useState(initialHydratedName);
-  const [customDisplayName, setCustomDisplayName] = useState<string>("");
+  const [customDisplayName, setCustomDisplayName] = useState("");
   const [age, setAge] = useState(user.age ? String(user.age) : "17");
   const [school, setSchool] = useState(initialHasSchool ? user.school : "");
   const [grade, setGrade] = useState(user.grade !== "Học sinh" ? user.grade : "Lớp 11");
   const [selectedSubjects, setSelectedSubjects] = useState<string[]>(["toan", "anh"]);
   const [roleIntent, setRoleIntent] = useState<"learner" | "tutor_candidate">("learner");
-
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
-  // Sync with async user context hydration and skip completed steps without setState-in-effect
   const currentUserKey = `${user.realName ?? ""}|${user.name}|${user.school}|${user.grade}`;
   const [syncedUserKey, setSyncedUserKey] = useState(currentUserKey);
   if (currentUserKey !== syncedUserKey) {
     setSyncedUserKey(currentUserKey);
     const hydratedName =
-      user.realName || (user.name !== "Học sinh Pencily" && !user.name.includes("#") ? user.name : "");
-    if (hydratedName) {
-      setRealName(hydratedName);
-    }
-    if (user.school && user.school !== "Chưa cập nhật") {
-      setSchool(user.school);
-    }
-    if (user.grade && user.grade !== "Học sinh") {
-      setGrade(user.grade);
-    }
+      user.realName ||
+      (user.name !== "Học sinh Pencily" && !user.name.includes("#") ? user.name : "");
+    if (hydratedName) setRealName(hydratedName);
+    if (user.school && user.school !== "Chưa cập nhật") setSchool(user.school);
+    if (user.grade && user.grade !== "Học sinh") setGrade(user.grade);
     if (user.school && user.school !== "Chưa cập nhật" && hydratedName) {
       setStep((prev) => (prev < 3 ? 3 : prev));
     }
   }
 
-  // Derive default given name
   const getGivenName = (fullName: string) => {
     if (!fullName) return "";
     const parts = fullName.trim().split(/\s+/).filter(Boolean);
@@ -75,22 +78,18 @@ export default function OnboardingPage() {
   const defaultDisplayName = getGivenName(realName);
   const effectiveDisplayName = (customDisplayName.trim() || defaultDisplayName).slice(0, 9);
 
-  // Toggle subject selection
   const toggleSubject = (id: string) => {
     setSelectedSubjects((prev) =>
       prev.includes(id) ? prev.filter((s) => s !== id) : [...prev, id]
     );
   };
 
-  // Handle Next button per step
   const handleNextStep = () => {
     setErrorMessage(null);
-
     if (step === 1) {
-      const trimmed = realName.trim();
-      if (!trimmed || trimmed.length < 2) {
+      if (!realName.trim() || realName.trim().length < 2) {
         setErrorMessage(
-          language === "vi"
+          isVi
             ? "Vui lòng nhập Họ và tên của bạn để tiếp tục."
             : "Please enter your full name to proceed."
         );
@@ -100,15 +99,14 @@ export default function OnboardingPage() {
     } else if (step === 2) {
       if (!school.trim()) {
         setErrorMessage(
-          language === "vi"
-            ? "Vui lòng nhập tên trường THPT bạn đang theo học."
-            : "Please enter your high school or institution name."
+          isVi
+            ? "Vui lòng nhập tên trường bạn đang theo học."
+            : "Please enter your school name."
         );
         return;
       }
       setStep(3);
     } else if (step === 3) {
-      // Save everything to profile
       completeProfile({
         realName: realName.trim(),
         displayName: effectiveDisplayName || undefined,
@@ -119,252 +117,179 @@ export default function OnboardingPage() {
 
       if (roleIntent === "tutor_candidate") {
         updateUser({
-          role:
-            language === "vi"
-              ? "Ứng viên Peer Tutor: The Pencily"
-              : "Peer Tutor Candidate: The Pencily",
+          role: isVi ? "Ứng viên Peer Tutor" : "Peer Tutor Candidate",
         });
       }
-
       setStep(4);
     }
   };
 
-  const handleFinish = () => {
-    router.push("/dashboard");
-  };
-
-  const gradesList = language === "vi" ? GRADES_VI : GRADES_EN;
+  const gradesList = isVi ? GRADES_VI : GRADES_EN;
 
   return (
-    <div className="min-h-screen bg-[#FFF9EF] text-[#0F2747] flex flex-col justify-between selection:bg-[#FFC83D]/30">
-      {/* Top Header */}
-      <header className="max-w-4xl w-full mx-auto px-6 py-6 sm:py-8 flex items-center justify-between">
-        <Link href="/" className="inline-block" title={language === "vi" ? "Về trang chủ" : "Back to Home"}>
+    <div className="min-h-screen bg-[#FAF8F4] text-[#0F2747] flex flex-col justify-between">
+      <header className="max-w-3xl w-full mx-auto px-5 py-6 flex items-center justify-between">
+        <Link href="/" title={isVi ? "Về trang chủ" : "Back to Home"}>
           <Logo variant="nav" size="sm" />
         </Link>
 
-        {/* Step indicator + Language Switcher */}
-        <div className="flex items-center gap-2 sm:gap-3">
-          <div className="flex items-center gap-1.5 text-xs font-bold text-slate-500 bg-white px-3 py-1.5 rounded-sm border-2 border-slate-300 whitespace-nowrap">
-            <span className="text-[#4F7ECB]">
-              {language === "vi" ? `Bước ${step}/3` : `Step ${step}/3`}
+        <div className="flex items-center gap-3">
+          {step <= 3 && (
+            <span className="font-mono text-xs font-medium text-[#64748B] tabular-nums">
+              {isVi ? `Bước ${step} / 3` : `Step ${step} / 3`}
             </span>
-            <span className="hidden sm:inline text-slate-300">/</span>
-            <span className="hidden sm:inline">{language === "vi" ? "Thiết lập hồ sơ" : "Profile Setup"}</span>
-          </div>
-
+          )}
           <button
             type="button"
-            onClick={() => setLanguage(language === "vi" ? "en" : "vi")}
-            className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-sm bg-white hover:bg-slate-50 text-xs font-bold text-[#0F2747] border-2 border-slate-300 cursor-pointer transition shadow-2xs"
-            title="Đổi ngôn ngữ / Change language"
+            onClick={() => setLanguage(isVi ? "en" : "vi")}
+            className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-white hover:bg-[#F3EFE6] border border-[#E6E1D6] text-xs font-medium text-[#475569] cursor-pointer"
           >
-            <Languages className="w-3.5 h-3.5 text-[#4F7ECB]" />
-            <span>{language === "vi" ? "EN" : "VI"}</span>
+            <Languages className="w-3.5 h-3.5" />
+            <span>{isVi ? "EN" : "VI"}</span>
           </button>
         </div>
       </header>
 
-      {/* Main Container */}
-      <main className="max-w-2xl w-full mx-auto px-6 py-4 flex-1 flex flex-col justify-center">
-        <div className="bg-white rounded-md p-7 sm:p-10 border-2 border-slate-300 shadow-sm relative">
-          {/* Guest prompt if not authenticated */}
-          {!backendAuthenticated && (
-            <div className="mb-6 p-3 bg-amber-50 rounded-sm border-2 border-amber-300 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
-              <span className="text-amber-900 font-medium">
-                {language === "vi"
-                  ? "Bạn đang điền hồ sơ ở chế độ Khách. Hãy tạo tài khoản học sinh để lưu trữ vĩnh viễn và nhận chứng nhận!"
-                  : "You are setting up a guest profile. Create a student account to save permanently and receive credentials!"}
+      <main className="max-w-2xl w-full mx-auto px-5 py-4 flex-1 flex flex-col justify-center">
+        <div className="bg-white rounded-2xl p-6 sm:p-9 border border-[#E6E1D6] shadow-pencily-soft space-y-6">
+          {/* Progress Bar */}
+          {step <= 3 && (
+            <div className="w-full h-1 bg-[#EFECE4] rounded-full overflow-hidden">
+              <div
+                className="h-full bg-[#0F2747] transition-all duration-300"
+                style={{ width: `${(step / 3) * 100}%` }}
+              />
+            </div>
+          )}
+
+          {!backendAuthenticated && step < 4 && (
+            <div className="p-3.5 rounded-xl bg-[#FAF8F4] border border-[#E6E1D6] flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs text-[#475569]">
+              <span>
+                {isVi
+                  ? "Bạn đang thiết lập ở chế độ khách. Đăng nhập để lưu hồ sơ và chứng nhận lâu dài."
+                  : "Guest mode active. Sign in to permanently save your profile and certificates."}
               </span>
               <Link
-                href="/signin?mode=register"
-                className="px-3 py-1.5 rounded-xs bg-[#0F2747] hover:bg-slate-800 text-white font-bold text-[11px] whitespace-nowrap self-start sm:self-auto transition cursor-pointer"
+                href="/signin"
+                className="font-semibold text-[#2563EB] hover:underline whitespace-nowrap"
               >
-                {language === "vi" ? "Tạo tài khoản học sinh →" : "Create account →"}
+                {isVi ? "Đăng nhập" : "Sign in"}
               </Link>
             </div>
           )}
 
-          {/* Owl Mascot Lockup at top */}
-          <div className="flex items-center gap-4 mb-6 pb-6 border-b-2 border-slate-100">
-            <div className="relative w-16 h-16 sm:w-20 sm:h-20 shrink-0">
-              <Image
-                src="/brand/mascot-owl.png"
-                alt="Cú Pencily"
-                width={419}
-                height={439}
-                sizes="(max-width: 639px) 68px, 85px"
-                className="w-full h-full object-contain"
-                preload
-              />
-            </div>
-            <div className="min-w-0 flex-1">
-              <div className="text-xs font-black uppercase tracking-wider text-[#4F7ECB]">
-                {language === "vi" ? "Cú Pencily Đồng Hành" : "Pencily Owl Companion"}
-              </div>
-              <h1 className="font-poppins font-black text-xl sm:text-2xl text-[#0F2747] mt-0.5 leading-snug">
-                {step === 1 &&
-                  (language === "vi"
-                    ? "Chào bạn mới! Chúng mình xưng hô thế nào?"
-                    : "Welcome! How should we address you?")}
-                {step === 2 &&
-                  (language === "vi"
-                    ? "Bạn đang học trường nào & khối mấy?"
-                    : "Which school & grade are you in?")}
-                {step === 3 &&
-                  (language === "vi"
-                    ? "Môn học bạn quan tâm & Vai trò mong muốn"
-                    : "Your Interests & Desired Role")}
-                {step === 4 &&
-                  (language === "vi"
-                    ? "Tuyệt vời! Hồ sơ của bạn đã sẵn sàng 🎉"
-                    : "Awesome! Your profile is ready 🎉")}
+          {/* Header with Owl */}
+          <div className="flex items-start gap-4 pb-5 border-b border-[#EFECE4]">
+            <OwlMascot size="sm" />
+            <div className="space-y-1">
+              <h1 className="font-editorial text-xl sm:text-2xl font-semibold text-[#0F2747]">
+                {step === 1 && (isVi ? "Chào bạn mới, chúng mình xưng hô thế nào?" : "Welcome! How should we address you?")}
+                {step === 2 && (isVi ? "Bạn đang học trường nào và khối mấy?" : "Which school & grade are you in?")}
+                {step === 3 && (isVi ? "Môn học quan tâm & mục tiêu của bạn" : "Subjects & learning goal")}
+                {step === 4 && (isVi ? "Hồ sơ của bạn đã sẵn sàng" : "Your profile is ready")}
               </h1>
-              <p className="text-xs sm:text-sm text-[#475569] mt-1 leading-relaxed">
-                {step === 1 &&
-                  (language === "vi"
-                    ? "Hồ sơ giúp các bạn học và peer tutor dễ dàng nhận diện và trao đổi trong phòng học."
-                    : "Your profile helps study peers and peer tutors connect with you in study rooms.")}
-                {step === 2 &&
-                  (language === "vi"
-                    ? "The Pencily kết nối học sinh khắp các trường THPT để cùng nhau chia sẻ tài liệu."
-                    : "The Pencily connects students across high schools to collaborate and exchange study materials.")}
-                {step === 3 &&
-                  (language === "vi"
-                    ? "Chúng mình sẽ ưu tiên hiển thị các lớp học và kênh thảo luận phù hợp nhất với bạn."
-                    : "We will tailor recommended classes and discussions to your focus areas.")}
-                {step === 4 &&
-                  (language === "vi"
-                    ? "Chào mừng bạn chính thức gia nhập cộng đồng học tập mở The Pencily!"
-                    : "Welcome to The Pencily open learning community!")}
+              <p className="text-xs sm:text-sm text-[#64748B]">
+                {step === 1 && (isVi ? "Giúp bạn học và Peer Tutor dễ nhận diện bạn trong phòng học." : "Helps peers and tutors recognize you in live rooms.")}
+                {step === 2 && (isVi ? "Kết nối học sinh khắp các trường THPT cùng chung mục tiêu." : "Connect with students across schools sharing your goals.")}
+                {step === 3 && (isVi ? "Ưu tiên hiển thị các lớp học và bài giảng phù hợp với bạn." : "We tailor class recommendations to your interests.")}
+                {step === 4 && (isVi ? "Chào mừng bạn gia nhập cộng đồng học tập The Pencily." : "Welcome to The Pencily peer-learning community.")}
               </p>
             </div>
           </div>
 
-          {/* Error notice */}
           {errorMessage && (
-            <div className="mb-6 p-3.5 rounded-sm bg-red-50 border-2 border-red-300 text-xs font-semibold text-red-700">
+            <div className="p-3.5 rounded-xl bg-rose-50 border border-rose-200 text-xs font-medium text-rose-800">
               {errorMessage}
             </div>
           )}
 
-          {/* STEP 1: Name & Display Name */}
           {step === 1 && (
-            <div className="space-y-5 animate-fadeIn">
+            <div className="space-y-4">
               <div>
-                <label className="block text-xs font-bold text-[#0F2747] uppercase tracking-wider mb-1.5">
-                  {language === "vi" ? "Họ và tên thật của bạn *" : "Your Full Real Name *"}
+                <label className="block text-xs font-medium text-[#334155] mb-1.5">
+                  {isVi ? "Họ và tên *" : "Full Name *"}
                 </label>
                 <div className="relative">
-                  <User className="w-4 h-4 text-slate-400 absolute left-3.5 top-3.5" />
+                  <User className="w-4 h-4 text-[#94A3B8] absolute left-3.5 top-1/2 -translate-y-1/2" />
                   <input
                     type="text"
                     required
                     autoFocus
-                    placeholder={language === "vi" ? "Ví dụ: Nguyễn Hoàng Minh" : "e.g. Alex Johnson"}
+                    placeholder={isVi ? "VD: Nguyễn Hoàng Minh" : "e.g. Alex Nguyen"}
                     value={realName}
                     onChange={(e) => setRealName(e.target.value)}
-                    className="w-full pl-10 pr-4 py-3 rounded-sm border-2 border-slate-300 bg-white text-sm text-[#0F2747] font-medium focus:outline-none focus:border-[#0F2747]"
+                    className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-[#D8D1C4] focus:border-[#0F2747] focus:outline-none text-sm text-[#0F2747]"
                   />
                 </div>
-                <p className="text-[11px] text-slate-400 mt-1">
-                  {language === "vi"
-                    ? "Được dùng để ghi nhận giấy chứng nhận cống hiến & bảo đảm môi trường văn minh."
-                    : "Used for official certificates and community accountability."}
-                </p>
               </div>
 
-              <div>
-                <div className="flex items-center justify-between mb-1.5">
-                  <label className="block text-xs font-bold text-[#0F2747] uppercase tracking-wider">
-                    {language === "vi"
-                      ? "Tên hiển thị trong phòng học"
-                      : "Display Name in Study Rooms"}
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                <div className="sm:col-span-2">
+                  <label className="block text-xs font-medium text-[#334155] mb-1.5">
+                    {isVi ? "Tên gọi ngắn trong phòng (tối đa 9 ký tự)" : "Short Room Name (max 9 chars)"}
                   </label>
-                  <span className="text-[10px] text-slate-400 font-semibold">
-                    {language === "vi" ? "Tối đa 9 ký tự" : "Max 9 chars"}
-                  </span>
+                  <input
+                    type="text"
+                    maxLength={9}
+                    placeholder={defaultDisplayName || (isVi ? "VD: Minh" : "e.g. Alex")}
+                    value={customDisplayName}
+                    onChange={(e) => setCustomDisplayName(e.target.value)}
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-[#D8D1C4] focus:border-[#0F2747] focus:outline-none text-sm text-[#0F2747]"
+                  />
                 </div>
-                <input
-                  type="text"
-                  maxLength={9}
-                  placeholder={defaultDisplayName || (language === "vi" ? "Ví dụ: Minh" : "e.g. Alex")}
-                  value={customDisplayName}
-                  onChange={(e) => setCustomDisplayName(e.target.value)}
-                  className="w-full px-4 py-2.5 rounded-sm border-2 border-slate-300 bg-white text-sm text-[#0F2747] font-medium focus:outline-none focus:border-[#0F2747]"
-                />
-                <div className="flex items-center justify-between text-[11px] text-slate-500 mt-1.5">
-                  <span>
-                    {language === "vi" ? "Hiển thị trên bảng thành viên: " : "Shown on member list: "}
-                    <b>{effectiveDisplayName || (language === "vi" ? "(Chưa nhập)" : "(Not set)")}</b>
-                  </span>
-                  <span>{(customDisplayName || defaultDisplayName).length}/9</span>
+                <div>
+                  <label className="block text-xs font-medium text-[#334155] mb-1.5">
+                    {isVi ? "Độ tuổi" : "Age"}
+                  </label>
+                  <input
+                    type="number"
+                    min={12}
+                    max={25}
+                    value={age}
+                    onChange={(e) => setAge(e.target.value)}
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-[#D8D1C4] focus:border-[#0F2747] focus:outline-none text-sm font-mono text-[#0F2747]"
+                  />
                 </div>
-              </div>
-
-              <div>
-                <label className="block text-xs font-bold text-[#0F2747] uppercase tracking-wider mb-1.5">
-                  {language === "vi" ? "Độ tuổi" : "Age"}
-                </label>
-                <input
-                  type="number"
-                  min={12}
-                  max={25}
-                  value={age}
-                  onChange={(e) => setAge(e.target.value)}
-                  className="w-28 px-4 py-2.5 rounded-sm border-2 border-slate-300 bg-white text-sm text-[#0F2747] font-medium focus:outline-none focus:border-[#0F2747]"
-                />
               </div>
             </div>
           )}
 
-          {/* STEP 2: School & Grade */}
           {step === 2 && (
-            <div className="space-y-5 animate-fadeIn">
+            <div className="space-y-5">
               <div>
-                <label className="block text-xs font-bold text-[#0F2747] uppercase tracking-wider mb-1.5">
-                  {language === "vi" ? "Trường bạn đang học *" : "School / Institution *"}
+                <label className="block text-xs font-medium text-[#334155] mb-1.5">
+                  {isVi ? "Trường bạn đang học *" : "School *"}
                 </label>
                 <div className="relative">
-                  <Building2 className="w-4 h-4 text-slate-400 absolute left-3.5 top-3.5" />
+                  <Building2 className="w-4 h-4 text-[#94A3B8] absolute left-3.5 top-1/2 -translate-y-1/2" />
                   <input
                     type="text"
                     required
                     autoFocus
-                    placeholder={
-                      language === "vi"
-                        ? "Ví dụ: THPT Gia Định, THPT Chuyên Lê Hồng Phong..."
-                        : "e.g. Hanoi - Amsterdam, Le Hong Phong High School..."
-                    }
+                    placeholder={isVi ? "VD: THPT Gia Định, THPT Chuyên Lê Hồng Phong..." : "e.g. Le Hong Phong High School"}
                     value={school}
                     onChange={(e) => setSchool(e.target.value)}
-                    className="w-full pl-10 pr-4 py-3 rounded-sm border-2 border-slate-300 bg-white text-sm text-[#0F2747] font-medium focus:outline-none focus:border-[#0F2747]"
+                    className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-[#D8D1C4] focus:border-[#0F2747] focus:outline-none text-sm text-[#0F2747]"
                   />
                 </div>
-                <p className="text-[11px] text-slate-400 mt-1">
-                  {language === "vi"
-                    ? "Giúp tìm kiếm bạn bè cùng trường hoặc các bạn cùng chung chương trình ôn tập."
-                    : "Helps you find peers from the same school or matching curricula."}
-                </p>
               </div>
 
               <div>
-                <label className="block text-xs font-bold text-[#0F2747] uppercase tracking-wider mb-2">
-                  {language === "vi" ? "Khối lớp hiện tại" : "Current Grade"}
+                <label className="block text-xs font-medium text-[#334155] mb-2">
+                  {isVi ? "Khối lớp" : "Grade Level"}
                 </label>
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
                   {gradesList.map((g) => {
-                    const isSelected = grade === g;
+                    const active = grade === g;
                     return (
                       <button
                         key={g}
                         type="button"
                         onClick={() => setGrade(g)}
-                        className={`py-3 px-3 rounded-sm text-xs font-bold transition-all text-center cursor-pointer border-2 ${
-                          isSelected
-                            ? "bg-white text-[#0F2747] border-[#0F2747] shadow-2xs"
-                            : "bg-white text-slate-600 border-slate-300 hover:border-slate-400"
+                        className={`py-2.5 px-3 rounded-xl text-xs font-semibold border transition-colors cursor-pointer ${
+                          active
+                            ? "bg-[#0F2747] text-white border-[#0F2747]"
+                            : "bg-white text-[#475569] border-[#E6E1D6] hover:border-[#0F2747]"
                         }`}
                       >
                         {g}
@@ -376,32 +301,28 @@ export default function OnboardingPage() {
             </div>
           )}
 
-          {/* STEP 3: Subjects & Role Intent */}
           {step === 3 && (
-            <div className="space-y-6 animate-fadeIn">
+            <div className="space-y-6">
               <div>
-                <label className="block text-xs font-bold text-[#0F2747] uppercase tracking-wider mb-2">
-                  {language === "vi"
-                    ? "Môn học bạn quan tâm (chọn các môn bạn muốn học hoặc chia sẻ)"
-                    : "Subjects of Interest (select all you wish to study or share)"}
+                <label className="block text-xs font-medium text-[#334155] mb-2">
+                  {isVi ? "Môn học bạn quan tâm" : "Subjects of Interest"}
                 </label>
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
                   {SUBJECT_OPTIONS.map((sub) => {
-                    const isSelected = selectedSubjects.includes(sub.id);
-                    const name = language === "vi" ? sub.nameVi : sub.nameEn;
+                    const active = selectedSubjects.includes(sub.id);
                     return (
                       <button
                         key={sub.id}
                         type="button"
                         onClick={() => toggleSubject(sub.id)}
-                        className={`p-2.5 rounded-sm text-xs font-bold transition-all text-left flex items-center gap-2 cursor-pointer border-2 ${
-                          isSelected
-                            ? "bg-white text-[#0F2747] border-[#0F2747] shadow-2xs"
-                            : "bg-white text-slate-600 border-slate-300 hover:border-slate-400"
+                        className={`px-3 py-2.5 rounded-xl text-xs font-medium border text-left flex items-center justify-between gap-1.5 transition-colors cursor-pointer ${
+                          active
+                            ? "bg-[#0F2747] text-white border-[#0F2747]"
+                            : "bg-white text-[#475569] border-[#E6E1D6] hover:border-[#0F2747]"
                         }`}
                       >
-                        <span className="text-base">{sub.icon}</span>
-                        <span className="truncate">{name}</span>
+                        <span className="truncate">{isVi ? sub.nameVi : sub.nameEn}</span>
+                        {active && <Check className="w-3.5 h-3.5 text-[#FFC83D] shrink-0" />}
                       </button>
                     );
                   })}
@@ -409,47 +330,47 @@ export default function OnboardingPage() {
               </div>
 
               <div>
-                <label className="block text-xs font-bold text-[#0F2747] uppercase tracking-wider mb-2">
-                  {language === "vi" ? "Mục tiêu ban đầu của bạn tại The Pencily" : "Your Initial Goal at The Pencily"}
+                <label className="block text-xs font-medium text-[#334155] mb-2">
+                  {isVi ? "Vai trò ban đầu" : "Initial Role"}
                 </label>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <button
                     type="button"
                     onClick={() => setRoleIntent("learner")}
-                    className={`p-4 rounded-sm border-2 text-left cursor-pointer transition ${
+                    className={`p-4 rounded-xl border text-left cursor-pointer transition-colors ${
                       roleIntent === "learner"
-                        ? "bg-white text-[#0F2747] border-[#0F2747] shadow-2xs"
-                        : "bg-white text-slate-600 border-slate-300 hover:border-slate-400"
+                        ? "bg-[#FAF8F4] border-[#0F2747]"
+                        : "bg-white border-[#E6E1D6] hover:border-[#C9C1B0]"
                     }`}
                   >
-                    <div className="flex items-center gap-2 font-bold text-sm text-[#0F2747] mb-1">
-                      <GraduationCap className="w-4 h-4 text-[#4F7ECB]" />
-                      <span>{language === "vi" ? "Học viên" : "Learner"}</span>
+                    <div className="flex items-center gap-2 font-semibold text-sm text-[#0F2747] mb-1">
+                      <GraduationCap className="w-4 h-4 text-[#2563EB]" />
+                      <span>{isVi ? "Học viên" : "Learner"}</span>
                     </div>
-                    <p className="text-[11px] text-[#64748B] leading-relaxed">
-                      {language === "vi"
-                        ? "Tham gia các lớp bootcamp, tải tài liệu, hỏi bài khi gặp câu hỏi khó và học nhóm mỗi tối."
-                        : "Join bootcamps, download notes, ask tough questions and join nightly study rooms."}
+                    <p className="text-xs text-[#64748B] leading-relaxed">
+                      {isVi
+                        ? "Tham gia lớp học nhóm nhỏ, luyện Digital SAT và ôn tài liệu."
+                        : "Join small-group rooms, practice Digital SAT, and review notes."}
                     </p>
                   </button>
 
                   <button
                     type="button"
                     onClick={() => setRoleIntent("tutor_candidate")}
-                    className={`p-4 rounded-sm border-2 text-left cursor-pointer transition ${
+                    className={`p-4 rounded-xl border text-left cursor-pointer transition-colors ${
                       roleIntent === "tutor_candidate"
-                        ? "bg-white text-[#0F2747] border-[#0F2747] shadow-2xs"
-                        : "bg-white text-slate-600 border-slate-300 hover:border-slate-400"
+                        ? "bg-[#FAF8F4] border-[#0F2747]"
+                        : "bg-white border-[#E6E1D6] hover:border-[#C9C1B0]"
                     }`}
                   >
-                    <div className="flex items-center gap-2 font-bold text-sm text-[#0F2747] mb-1">
-                      <Award className="w-4 h-4 text-amber-600" />
-                      <span>{language === "vi" ? "Muốn thử sức làm Tutor" : "Peer Tutor Candidate"}</span>
+                    <div className="flex items-center gap-2 font-semibold text-sm text-[#0F2747] mb-1">
+                      <Award className="w-4 h-4 text-[#B45309]" />
+                      <span>{isVi ? "Thử sức làm Peer Tutor" : "Peer Tutor Candidate"}</span>
                     </div>
-                    <p className="text-[11px] text-[#64748B] leading-relaxed">
-                      {language === "vi"
-                        ? "Chia sẻ kiến thức môn học thế mạnh, rèn luyện kỹ năng truyền đạt và xây dựng Portfolio cống hiến."
-                        : "Share academic strengths, hone communication skills and build your service portfolio."}
+                    <p className="text-xs text-[#64748B] leading-relaxed">
+                      {isVi
+                        ? "Chia sẻ môn học thế mạnh và tích lũy hồ sơ giờ hoạt động."
+                        : "Teach your strengths and build a verified service portfolio."}
                     </p>
                   </button>
                 </div>
@@ -457,64 +378,32 @@ export default function OnboardingPage() {
             </div>
           )}
 
-          {/* STEP 4: Success / Welcome Card */}
           {step === 4 && (
-            <div className="space-y-6 text-center py-4 animate-scaleUp">
-              <div className="w-16 h-16 rounded-sm bg-emerald-50 text-emerald-600 border-2 border-emerald-400 flex items-center justify-center mx-auto">
-                <CheckCircle2 className="w-9 h-9" />
+            <div className="space-y-5 text-center py-2">
+              <div className="w-12 h-12 rounded-2xl bg-emerald-50 border border-emerald-200 text-[#15803D] flex items-center justify-center mx-auto">
+                <CheckCircle2 className="w-6 h-6" />
               </div>
-
-              <div>
-                <h3 className="font-poppins font-black text-2xl text-[#0F2747]">
-                  {language === "vi" ? `Chào mừng ${effectiveDisplayName}!` : `Welcome, ${effectiveDisplayName}!`}
-                </h3>
-                <p className="text-sm text-[#475569] mt-1.5 max-w-md mx-auto leading-relaxed">
-                  {language === "vi" ? (
-                    <>
-                      Hồ sơ học sinh tại <b>{school}</b> ({grade}) đã được lưu thành công. Bạn đã sẵn sàng khám phá các lớp học và diễn đàn của The Pencily.
-                    </>
-                  ) : (
-                    <>
-                      Profile for <b>{school}</b> ({grade}) saved successfully. You are ready to explore classes and community spaces on The Pencily.
-                    </>
-                  )}
+              <div className="space-y-1">
+                <h2 className="font-editorial text-2xl font-semibold text-[#0F2747]">
+                  {isVi ? `Chào mừng ${effectiveDisplayName}!` : `Welcome, ${effectiveDisplayName}!`}
+                </h2>
+                <p className="text-sm text-[#64748B]">
+                  {school} · {grade}
                 </p>
               </div>
-
-              {/* Profile Card Preview */}
-              <div className="max-w-sm mx-auto p-4 rounded-sm bg-[#FAF7F2] border-2 border-slate-300 text-left space-y-2">
-                <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 rounded-sm bg-[#0F2747] text-white flex items-center justify-center font-bold text-sm border-2 border-slate-300">
-                    {effectiveDisplayName.slice(0, 2).toUpperCase()}
-                  </div>
-                  <div>
-                    <div className="font-bold text-sm text-[#0F2747]">{realName}</div>
-                    <div className="text-[11px] text-[#64748B]">{school} • {grade}</div>
-                  </div>
-                </div>
-                <div className="text-[11px] font-semibold text-[#4F7ECB] pt-1 border-t-2 border-slate-200">
-                  {roleIntent === "tutor_candidate"
-                    ? language === "vi" ? "Ứng viên Peer Tutor" : "Peer Tutor Candidate"
-                    : language === "vi" ? "Học viên The Pencily" : "Pencily Learner"}
-                </div>
-              </div>
-
-              <div className="pt-2">
-                <button
-                  type="button"
-                  onClick={handleFinish}
-                  className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-8 py-3.5 rounded-sm bg-white hover:bg-slate-50 text-[#0F2747] border-2 border-slate-300 hover:border-slate-400 font-bold text-sm shadow-2xs transition active:scale-98 cursor-pointer"
-                >
-                  <span>{language === "vi" ? "Bắt đầu vào Dashboard học tập" : "Go to Study Dashboard"}</span>
-                  <ArrowRight className="w-4 h-4 text-[#4F7ECB]" />
-                </button>
-              </div>
+              <button
+                type="button"
+                onClick={() => router.push("/dashboard")}
+                className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-[#0F2747] hover:bg-[#1B3A63] text-white text-sm font-semibold cursor-pointer"
+              >
+                <span>{isVi ? "Vào Dashboard học tập" : "Open Study Dashboard"}</span>
+                <ArrowRight className="w-4 h-4 text-[#FFC83D]" />
+              </button>
             </div>
           )}
 
-          {/* Action buttons (Steps 1, 2, 3) */}
           {step < 4 && (
-            <div className="flex items-center justify-between gap-3 pt-6 mt-6 border-t-2 border-slate-100">
+            <div className="flex items-center justify-between gap-3 pt-4 border-t border-[#EFECE4]">
               {step > 1 ? (
                 <button
                   type="button"
@@ -522,42 +411,43 @@ export default function OnboardingPage() {
                     setErrorMessage(null);
                     setStep((prev) => (prev > 1 ? ((prev - 1) as 1 | 2 | 3 | 4) : 1));
                   }}
-                  className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-sm border-2 border-slate-300 text-xs font-bold text-slate-600 hover:text-[#0F2747] hover:bg-slate-50 transition cursor-pointer"
+                  className="inline-flex items-center gap-1 px-4 py-2 rounded-xl border border-[#E6E1D6] text-xs font-medium text-[#475569] hover:text-[#0F2747] hover:bg-[#FAF8F4] cursor-pointer"
                 >
                   <ChevronLeft className="w-4 h-4" />
-                  <span>{language === "vi" ? "Quay lại" : "Back"}</span>
+                  <span>{isVi ? "Quay lại" : "Back"}</span>
                 </button>
               ) : (
                 <Link
                   href="/dashboard"
-                  className="text-xs font-semibold text-slate-400 hover:text-slate-600 transition"
+                  className="text-xs font-medium text-[#64748B] hover:text-[#0F2747]"
                 >
-                  {language === "vi" ? "Bỏ qua lúc này" : "Skip for now"}
+                  {isVi ? "Bỏ qua lúc này" : "Skip for now"}
                 </Link>
               )}
 
               <button
                 type="button"
                 onClick={handleNextStep}
-                className="inline-flex items-center gap-2 px-7 py-3 rounded-sm bg-white hover:bg-slate-50 text-[#0F2747] border-2 border-slate-300 hover:border-slate-400 font-bold text-sm shadow-2xs transition active:scale-98 cursor-pointer"
+                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#0F2747] hover:bg-[#1B3A63] text-white text-sm font-semibold cursor-pointer"
               >
                 <span>
                   {step === 3
-                    ? language === "vi" ? "Hoàn tất hồ sơ" : "Complete Profile"
-                    : language === "vi" ? "Tiếp tục" : "Continue"}
+                    ? isVi
+                      ? "Hoàn tất hồ sơ"
+                      : "Complete Profile"
+                    : isVi
+                    ? "Tiếp tục"
+                    : "Continue"}
                 </span>
-                <ArrowRight className="w-4 h-4 text-[#4F7ECB]" />
+                <ArrowRight className="w-4 h-4 text-[#FFC83D]" />
               </button>
             </div>
           )}
         </div>
       </main>
 
-      {/* Footer */}
-      <footer className="max-w-4xl w-full mx-auto px-6 py-6 text-center text-xs text-slate-400">
-        {language === "vi"
-          ? "The Pencily: Môi trường học tập bình đẳng, 100% phi lợi nhuận"
-          : "The Pencily: Equal education access, 100% non-profit"}
+      <footer className="max-w-3xl w-full mx-auto px-5 py-5 text-center text-xs text-[#94A3B8]">
+        The Pencily · 100% phi lợi nhuận
       </footer>
     </div>
   );

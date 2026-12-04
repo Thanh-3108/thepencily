@@ -1,154 +1,203 @@
 "use client";
 
-import React from "react";
-import Image from "next/image";
+import React, { useState } from "react";
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import { usePencily } from "@/context/PencilyContext";
-import { PencilyScrollReveal } from "@/components/PencilyScrollReveal";
+
+interface StepItem {
+  num: string;
+  titleVi: string;
+  titleEn: string;
+  summaryVi: string;
+  summaryEn: string;
+  detailVi: string;
+  detailEn: string;
+  metricValue: string;
+  metricLabelVi: string;
+  metricLabelEn: string;
+  tipVi: string;
+  tipEn: string;
+}
+
+const STEPS: StepItem[] = [
+  {
+    num: "01",
+    titleVi: "Chọn môn học và khung giờ phù hợp",
+    titleEn: "Pick a subject and time that fits",
+    summaryVi: "Xem lịch các buổi học đang mở theo môn hoặc trình độ ngay trên Dashboard.",
+    summaryEn: "Browse open weekly sessions filtered by subject or exam goal right on your Dashboard.",
+    detailVi:
+      "Mỗi lớp học đều hiển thị rõ mục tiêu buổi học, tên Peer Tutor phụ trách, số chỗ còn trống và liên kết vào phòng. Bạn có thể đăng ký trước chỉ với một cú nhấp chuột — hoàn toàn miễn phí.",
+    detailEn:
+      "Every session lists clear learning goals, the peer tutor leading it, remaining seats, and direct room access. Reserve your spot in one click with zero tuition.",
+    metricValue: "100%",
+    metricLabelVi: "Miễn phí cho mọi học sinh",
+    metricLabelEn: "Free for every student",
+    tipVi: "Chưa thấy chuyên đề bạn cần? Bạn có thể gửi đề xuất chủ đề ngay trong mục Lớp học.",
+    tipEn: "Need a specific topic? Submit a topic request inside the Classes tab.",
+  },
+  {
+    num: "02",
+    titleVi: "Học theo nhóm nhỏ 3–8 bạn",
+    titleEn: "Learn in focused groups of 3–8 peers",
+    summaryVi: "Đủ nhỏ để mọi thành viên đều có thời gian hỏi bài và tương tác trực tiếp.",
+    summaryEn: "Small enough that everyone gets airtime to ask questions and work through problems.",
+    detailVi:
+      "Thay vì nghe giảng thụ động trong phòng hàng trăm người, các buổi học trên The Pencily diễn ra theo quy mô nhóm nhỏ. Bạn thoải mái bật mic, chat hoặc chia sẻ màn hình bài tập đang vướng mắc.",
+    detailEn:
+      "Instead of passive webinars with hundreds of attendees, sessions stay intentionally small so you can unmute, share your scratch work, and discuss each step.",
+    metricValue: "3–8",
+    metricLabelVi: "Học viên mỗi nhóm nhỏ",
+    metricLabelEn: "Peers per study group",
+    tipVi: "Phòng học hỗ trợ ghi chú trực tiếp và chia sẻ màn hình ngay trên trình duyệt.",
+    tipEn: "Rooms support live shared notes and browser screen sharing out of the box.",
+  },
+  {
+    num: "03",
+    titleVi: "Mổ xẻ bài tập trong 60 phút trọng tâm",
+    titleEn: "Work through real problems in 60 focused minutes",
+    summaryVi: "Tập trung vào cách hiểu bản chất và luyện ngay bài tập mẫu có phản hồi.",
+    summaryEn: "Focus on core intuition first, then solve guided examples with instant feedback.",
+    detailVi:
+      "Mỗi buổi kéo dài khoảng 60 phút với bố cục rõ ràng: 15 phút hệ thống lại kiến thức cốt lõi, 35 phút cùng giải các dạng bài hay nhầm lẫn và 10 phút chốt lại các lưu ý cần nhớ.",
+    detailEn:
+      "Each 60-minute session follows a crisp structure: 15 minutes of core review, 35 minutes of guided problem solving, and 10 minutes of recap and takeaways.",
+    metricValue: "60'",
+    metricLabelVi: "Thời lượng chuẩn mỗi buổi",
+    metricLabelEn: "Focused session length",
+    tipVi: "Sau buổi học, bạn nhận điểm Pencily Points (PP) và lưu lại lịch sử học tập tự động.",
+    tipEn: "After attending, you automatically earn Pencily Points (PP) and log your study progress.",
+  },
+  {
+    num: "04",
+    titleVi: "Ôn lại tài liệu hoặc thử sức làm Tutor",
+    titleEn: "Revisit notes or step up as a Peer Tutor",
+    summaryVi: "Củng cố kiến thức bằng video lưu trữ và chia sẻ lại môn thế mạnh của bạn.",
+    summaryEn: "Reinforce what you learned with recorded sessions, or teach a topic you have mastered.",
+    detailVi:
+      "Học xong một chuyên đề là lúc bạn có thể giúp lại các bạn khóa dưới. Nhiều học viên tại The Pencily bắt đầu từ việc tham dự lớp và sau vài tháng đã trở thành Peer Tutor đứng lớp tự tin.",
+    detailEn:
+      "Teaching what you just mastered is the fastest way to lock it in. Many Pencily tutors started as learners and grew into confident peer mentors.",
+    metricValue: "Peer",
+    metricLabelVi: "Học sinh dạy học sinh",
+    metricLabelEn: "Students teaching students",
+    tipVi: "Mọi giờ dạy của Peer Tutor đều được ghi nhận trong hồ sơ hoạt động ngoại khóa.",
+    tipEn: "Verified teaching hours are compiled into your official extracurricular portfolio.",
+  },
+];
 
 export function HomeHowItWorks() {
   const { language } = usePencily();
   const isVi = language === "vi";
-
-  // 4 Core Aligned Bubbles (Authentic Watercolor Artwork, strictly aligned, NO background islands, NO text repetition)
-  const bubbles = [
-    {
-      id: 1,
-      number: "100%",
-      title: isVi ? "Lớp tình nguyện" : "Volunteer Classes",
-      image: "/brand/elements/bubble-volunteer.png",
-    },
-    {
-      id: 2,
-      number: "60'",
-      title: isVi ? "Mỗi buổi học" : "Per Session",
-      image: "/brand/elements/bubble-duration.png",
-    },
-    {
-      id: 3,
-      number: "Peer",
-      title: isVi ? "Tutor là học sinh" : "Student Mentors",
-      image: "/brand/elements/bubble-peer.png",
-    },
-    {
-      id: 4,
-      number: "3 – 8",
-      title: isVi ? "Bạn mỗi phòng" : "Students Per Pod",
-      image: "/brand/elements/bubble-pod.png",
-    },
-  ];
-
-  const steps = isVi
-    ? ["Chọn môn & lịch học", "Tham gia buổi 60 phút", "Đồng hành cùng Peer Tutor", "Học nhóm thân mật 3–8 bạn"]
-    : ["Pick subject & slot", "60-minute live session", "Learn with Peer Tutor", "Cozy pod of 3–8"];
+  const [activeIndex, setActiveIndex] = useState(0);
+  const current = STEPS[activeIndex];
 
   return (
-    <section id="how-it-works" className="scroll-mt-20 pt-12 sm:pt-16 pb-0 relative">
-      <span
-        id="journey"
-        aria-hidden="true"
-        className="scroll-mt-20 block absolute top-0 left-0 w-px h-px pointer-events-none"
-      />
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        {/* Section Header */}
-        <PencilyScrollReveal animation="bounce-up" delay={50}>
-          <div className="text-center max-w-2xl mx-auto mb-9 sm:mb-10">
-            <div className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full bg-[#EEF5FF] text-[#3B6FD8] text-xs font-semibold mb-3">
-              <span>{isVi ? "Mô hình học đồng đẳng" : "Peer-tutoring flow"}</span>
-            </div>
-            <h2 className="font-poppins font-bold text-3xl sm:text-4xl lg:text-[42px] text-[#0F2747] tracking-tight">
-              {isVi ? "Cách The Pencily hoạt động" : "How The Pencily Works"}
-            </h2>
-          </div>
-        </PencilyScrollReveal>
-
-        {/* Soft Numbered Journey Chips (Friendly rounded-full pills + crisp step numbers, NO boxy wireframe) */}
-        <PencilyScrollReveal animation="stamp" delay={75}>
-          <div className="flex flex-wrap lg:flex-nowrap items-center justify-center gap-2 xl:gap-3 mb-10 max-w-6xl mx-auto">
-            {steps.map((label, idx) => (
-              <React.Fragment key={label}>
-                <div className="inline-flex items-center gap-2 pl-1.5 pr-3 py-1.5 xl:pl-2 xl:pr-3.5 xl:py-2 rounded-full bg-white border border-[#E6DEC8] shadow-2xs text-xs xl:text-[13px] font-medium text-[#0F2747] whitespace-nowrap">
-                  <span className="w-5 h-5 xl:w-6 xl:h-6 rounded-full bg-[#FFC83D] text-[#0F2747] font-bold text-[11px] xl:text-xs flex items-center justify-center shrink-0">
-                    {idx + 1}
-                  </span>
-                  <span>{label}</span>
-                </div>
-                {idx < steps.length - 1 && (
-                  <ArrowRight className="w-3.5 h-3.5 text-[#4F7ECB]/60 hidden lg:inline shrink-0" />
-                )}
-              </React.Fragment>
-            ))}
-          </div>
-        </PencilyScrollReveal>
-
-        {/* 4 Straight, Balanced Bubbles with High-Res Transparent Watercolor Artwork */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 xl:gap-8 items-center justify-items-center">
-          {bubbles.map((b, idx) => (
-            <PencilyScrollReveal
-              key={b.id}
-              animation="bounce-up"
-              delay={idx * 100}
-              className="w-full flex justify-center"
-            >
-              {/* Bubble Container: Seamless transparent sphere with organic drop-shadow */}
-              <div
-                className="relative w-56 h-56 sm:w-60 sm:h-60 lg:w-48 lg:h-48 xl:w-64 xl:h-64 flex items-center justify-center p-4 xl:p-6 text-center transition-transform duration-300 hover:scale-105 cursor-pointer filter drop-shadow-[0_16px_28px_rgba(15,39,71,0.08)]"
-              >
-                {/* Authentic Watercolor Soap Bubble Texture */}
-                <div className="absolute inset-0 select-none pointer-events-none">
-                  <Image
-                    src={b.image}
-                    alt={b.title}
-                    fill
-                    className="object-contain"
-                    sizes="(max-width: 639px) 238px, (max-width: 1023px) 255px, (max-width: 1279px) 204px, 272px"
-                  />
-                </div>
-
-                {/* Inside Bubble Content */}
-                <div className="relative z-10 flex flex-col items-center justify-center max-w-[155px] xl:max-w-[185px] select-none px-2">
-                  <span className="font-poppins font-black text-3xl sm:text-4xl xl:text-[44px] text-[#0F2747] tracking-tight leading-none mb-1.5 drop-shadow-[0_1px_3px_rgba(255,255,255,0.95)]">
-                    {b.number}
-                  </span>
-                  <h3 className="font-poppins font-bold text-xs sm:text-sm xl:text-base text-[#0F2747] tracking-tight leading-snug drop-shadow-[0_1px_2px_rgba(255,255,255,0.9)]">
-                    {b.title}
-                  </h3>
-                </div>
-              </div>
-            </PencilyScrollReveal>
-          ))}
+    <section className="py-18 sm:py-24 bg-[#FAF8F4]">
+      <div className="max-w-6xl mx-auto px-5 sm:px-8 space-y-10">
+        <div className="max-w-2xl space-y-3">
+          <p className="text-xs font-semibold text-[#2563EB]">
+            {isVi ? "Mô hình học đồng đẳng" : "How Peer Learning Works"}
+          </p>
+          <h2 className="font-editorial text-3xl sm:text-4xl font-semibold text-[#0F2747] leading-[1.18] text-balance">
+            {isVi
+              ? "Bốn bước đơn giản cho một buổi học hiệu quả."
+              : "Four simple steps from joining to mastering a topic."}
+          </h2>
         </div>
 
-        {/* Vibrant Warm Navy + Sunlit Gold Action Card */}
-        <PencilyScrollReveal animation="bounce-up" delay={200} className="mt-8 sm:mt-10">
-          <div className="relative overflow-hidden bg-[#0F2747] text-white rounded-3xl p-6 sm:p-7 shadow-pencily-soft flex flex-col sm:flex-row items-center justify-between gap-6 max-w-4xl mx-auto">
-            <div
-              aria-hidden="true"
-              className="absolute -right-12 -top-12 w-56 h-56 rounded-full bg-[#FFC83D]/15 blur-2xl pointer-events-none"
-            />
-            <div className="space-y-1.5 text-center sm:text-left relative z-10">
-              <h4 className="font-poppins font-bold text-lg sm:text-xl text-white">
-                {isVi
-                  ? "Tìm buổi học phù hợp với thời gian biểu của bạn"
-                  : "Find a session matching your schedule"}
-              </h4>
-              <p className="text-xs sm:text-sm text-slate-300">
-                {isVi
-                  ? "Đăng ký chỉ với 1 chạm, tham gia học trực tiếp trên Web hoặc Google Meet hoàn toàn miễn phí."
-                  : "One-click registration, jump straight into live study pods on Web or Google Meet."}
-              </p>
+        {/* Interactive Split Walkthrough (Zero duplicate cards, zero soap bubble clipart) */}
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
+          {/* Left Step Selector List */}
+          <div className="lg:col-span-6 space-y-2" role="tablist" aria-label="Learning steps">
+            {STEPS.map((step, idx) => {
+              const isActive = idx === activeIndex;
+              return (
+                <button
+                  key={step.num}
+                  type="button"
+                  role="tab"
+                  aria-selected={isActive}
+                  onClick={() => setActiveIndex(idx)}
+                  className={`w-full text-left p-5 rounded-2xl border transition-all cursor-pointer flex items-start gap-4 ${
+                    isActive
+                      ? "bg-white border-[#0F2747] shadow-pencily-soft"
+                      : "bg-transparent border-transparent hover:bg-white/70 hover:border-[#E6E1D6]"
+                  }`}
+                >
+                  <span
+                    className={`font-mono text-xs font-semibold pt-0.5 tabular-nums shrink-0 ${
+                      isActive ? "text-[#2563EB]" : "text-[#94A3B8]"
+                    }`}
+                  >
+                    {step.num}
+                  </span>
+                  <div className="space-y-1 min-w-0">
+                    <h3
+                      className={`text-base font-semibold transition-colors ${
+                        isActive ? "text-[#0F2747]" : "text-[#334155]"
+                      }`}
+                    >
+                      {isVi ? step.titleVi : step.titleEn}
+                    </h3>
+                    <p className="text-sm text-[#64748B] leading-relaxed">
+                      {isVi ? step.summaryVi : step.summaryEn}
+                    </p>
+                  </div>
+                </button>
+              );
+            })}
+          </div>
+
+          {/* Right Detail Panel */}
+          <div
+            role="tabpanel"
+            className="lg:col-span-6 rounded-2xl bg-white border border-[#E6E1D6] p-7 sm:p-9 flex flex-col justify-between gap-8 shadow-pencily-soft"
+          >
+            <div className="space-y-6">
+              <div className="flex items-baseline justify-between gap-4 pb-6 border-b border-[#EFECE4]">
+                <div>
+                  <span className="font-mono text-4xl sm:text-5xl font-semibold text-[#0F2747] tabular-nums tracking-tight">
+                    {current.metricValue}
+                  </span>
+                  <p className="text-xs sm:text-sm font-medium text-[#64748B] mt-1">
+                    {isVi ? current.metricLabelVi : current.metricLabelEn}
+                  </p>
+                </div>
+                <span className="font-mono text-xs text-[#94A3B8] tabular-nums">
+                  {current.num} / 04
+                </span>
+              </div>
+
+              <div className="space-y-3">
+                <h3 className="font-editorial text-2xl font-semibold text-[#0F2747]">
+                  {isVi ? current.titleVi : current.titleEn}
+                </h3>
+                <p className="text-sm sm:text-base text-[#475569] leading-relaxed">
+                  {isVi ? current.detailVi : current.detailEn}
+                </p>
+              </div>
             </div>
 
-            <Link
-              href="/dashboard"
-              className="group relative z-10 inline-flex items-center gap-2.5 px-6 py-3.5 rounded-full bg-[#FFC83D] hover:bg-[#f2bb2e] text-[#0F2747] font-bold text-xs sm:text-sm shadow-sm transition-all hover:-translate-y-0.5 active:scale-98 shrink-0"
-            >
-              <span>{isVi ? "Xem lịch mở lớp" : "Browse Open Classes"}</span>
-              <ArrowRight className="w-4 h-4 transition-transform group-hover:translate-x-0.5" />
-            </Link>
+            <div className="space-y-4 pt-5 border-t border-[#EFECE4]">
+              <p className="text-xs sm:text-sm text-[#475569] leading-relaxed">
+                <span className="font-semibold text-[#0F2747]">
+                  {isVi ? "Ghi chú: " : "Note: "}
+                </span>
+                {isVi ? current.tipVi : current.tipEn}
+              </p>
+
+              <Link
+                href="/dashboard"
+                className="inline-flex items-center gap-2 text-sm font-semibold text-[#0F2747] hover:text-[#2563EB] transition-colors"
+              >
+                <span>{isVi ? "Trải nghiệm ngay trên Dashboard" : "Try it on the Dashboard"}</span>
+                <ArrowRight className="w-4 h-4" />
+              </Link>
+            </div>
           </div>
-        </PencilyScrollReveal>
+        </div>
       </div>
     </section>
   );

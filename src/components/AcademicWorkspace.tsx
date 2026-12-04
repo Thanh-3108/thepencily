@@ -1,50 +1,384 @@
 "use client";
-import { useCallback,useEffect,useState } from "react";
-import { X } from "lucide-react";
+
+import React, { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
+import { X, RefreshCw, ExternalLink, ShieldCheck } from "lucide-react";
 import { api } from "@/lib/api";
 import { usePencily } from "@/context/PencilyContext";
-import { isReviewer,STATUS_LABELS,PROGRAM_LABELS,type TutorApplication,type PlatformClass } from "@/lib/platform";
-type Application=TutorApplication&{users?:{age:number|null;school:string}};
-interface Queue { classes:PlatformClass[];applications:Application[];pendingNotifications:{id:string;last_error:string|null}[]; }
-export function AcademicWorkspace(){
-  const {user}=usePencily();const [queue,setQueue]=useState<Queue>({classes:[],applications:[],pendingNotifications:[]});
-  const [selected,setSelected]=useState<{kind:'tutor';value:Application}|{kind:'class';value:PlatformClass}|null>(null);
-  const [feedback,setFeedback]=useState('');const [verified,setVerified]=useState(false);const [demo,setDemo]=useState('');const [message,setMessage]=useState('');const [busy,setBusy]=useState(false);
-  const load=useCallback(async()=>{setQueue(await api<Queue>('/api/academic'));},[]);
-  useEffect(()=>{if(!isReviewer(user.platformRole))return;let active=true;void api<Queue>('/api/academic').then((result)=>{if(active)setQueue(result);}).catch((error)=>{if(active)setMessage(error.message);});return()=>{active=false;};},[user.platformRole,user.id]);
-  async function review(action:string){if(!selected)return;setBusy(true);setMessage('');try{const result=await api<{notification?:{pending:boolean}}>('/api/academic',{method:'POST',body:JSON.stringify({target:selected.kind,id:selected.value.id,action,feedback,verifiedIdentity:verified,observedDemo:verified,demoDate:demo?new Date(demo).toISOString():undefined})});setSelected(null);await load();setMessage(result.notification?.pending?'Đã duyệt lớp. Thông báo tự động đang chờ gửi.':'Đã lưu quyết định và nhật ký kiểm duyệt.');}catch(error){setMessage(error instanceof Error?error.message:'Không thể lưu quyết định.');}finally{setBusy(false);}}
-  function open(value:NonNullable<typeof selected>){setSelected(value);setFeedback('');setVerified(false);setDemo('');}
-  if(!isReviewer(user.platformRole))return <p className="border-2 border-amber-300 p-5">Khu vực dành cho ban Academic. Quyền được cấp trên backend, không lấy từ hồ sơ tự khai.</p>;
+import {
+  isReviewer,
+  STATUS_LABELS,
+  PROGRAM_LABELS,
+  type TutorApplication,
+  type PlatformClass,
+} from "@/lib/platform";
+
+type Application = TutorApplication & { users?: { age: number | null; school: string } };
+interface Queue {
+  classes: PlatformClass[];
+  applications: Application[];
+  pendingNotifications: { id: string; last_error: string | null }[];
+}
+
+export function AcademicWorkspace() {
+  const { user } = usePencily();
+  const [queue, setQueue] = useState<Queue>({
+    classes: [],
+    applications: [],
+    pendingNotifications: [],
+  });
+  const [selected, setSelected] = useState<
+    { kind: "tutor"; value: Application } | { kind: "class"; value: PlatformClass } | null
+  >(null);
+  const [feedback, setFeedback] = useState("");
+  const [verified, setVerified] = useState(false);
+  const [demo, setDemo] = useState("");
+  const [message, setMessage] = useState("");
+  const [busy, setBusy] = useState(false);
+
+  const load = useCallback(async () => {
+    setQueue(await api<Queue>("/api/academic"));
+  }, []);
+
+  useEffect(() => {
+    if (!isReviewer(user.platformRole)) return;
+    let active = true;
+    void api<Queue>("/api/academic")
+      .then((result) => {
+        if (active) setQueue(result);
+      })
+      .catch((error) => {
+        if (active) setMessage(error.message);
+      });
+    return () => {
+      active = false;
+    };
+  }, [user.platformRole, user.id]);
+
+  async function review(action: string) {
+    if (!selected) return;
+    setBusy(true);
+    setMessage("");
+    try {
+      const result = await api<{ notification?: { pending: boolean } }>("/api/academic", {
+        method: "POST",
+        body: JSON.stringify({
+          target: selected.kind,
+          id: selected.value.id,
+          action,
+          feedback,
+          verifiedIdentity: verified,
+          observedDemo: verified,
+          demoDate: demo ? new Date(demo).toISOString() : undefined,
+        }),
+      });
+      setSelected(null);
+      await load();
+      setMessage(
+        result.notification?.pending
+          ? "Đã duyệt lớp. Thông báo tự động đang chờ gửi."
+          : "Đã lưu quyết định và nhật ký kiểm duyệt."
+      );
+    } catch (error) {
+      setMessage(
+        error instanceof Error ? error.message : "Không thể lưu quyết định."
+      );
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  function open(value: NonNullable<typeof selected>) {
+    setSelected(value);
+    setFeedback("");
+    setVerified(false);
+    setDemo("");
+  }
+
+  if (!isReviewer(user.platformRole)) {
+    return (
+      <div className="rounded-2xl bg-white border border-[#E6E1D6] p-6 text-sm text-[#475569] flex items-center gap-3">
+        <ShieldCheck className="w-5 h-5 text-[#B45309] shrink-0" />
+        <span>
+          Khu vực dành cho ban Academic. Quyền được cấp từ hệ thống quản trị.
+        </span>
+      </div>
+    );
+  }
+
   return (
     <div className="w-full space-y-6 animate-fadeIn">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b-2 border-slate-300">
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
         <div>
-          <h2 className="font-poppins font-black text-2xl sm:text-3xl text-[#0F2747] tracking-tight">
-            Academic · Thẩm Định & Duyệt Lớp
+          <h2 className="font-editorial text-2xl sm:text-3xl font-semibold text-[#0F2747]">
+            Academic · Thẩm định & Duyệt lớp
           </h2>
-          <p className="text-xs sm:text-sm text-[#475569] mt-1 font-medium">
-            Khu vực thẩm định hồ sơ Peer Tutor, kiểm tra đề cương bài giảng và dự giờ demo
+          <p className="text-sm text-[#64748B] mt-1">
+            Kiểm duyệt hồ sơ Peer Tutor, đề cương bài giảng và lịch dự giờ demo.
           </p>
         </div>
         <button
           type="button"
-          className="inline-flex items-center justify-center gap-2 px-4 py-2 rounded-sm bg-white hover:bg-slate-50 text-[#0F2747] border-2 border-slate-300 text-xs font-bold transition shadow-2xs cursor-pointer active:scale-95"
-          onClick={() => { void load().catch((error) => setMessage(error.message)); }}
+          className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-white hover:bg-[#FAF8F4] text-[#0F2747] border border-[#E6E1D6] text-xs font-semibold transition-colors cursor-pointer self-start sm:self-auto"
+          onClick={() => {
+            void load().catch((error) => setMessage(error.message));
+          }}
         >
-          Tải lại hàng đợi
+          <RefreshCw className="w-3.5 h-3.5 text-[#64748B]" />
+          <span>Tải lại hàng đợi</span>
         </button>
       </div>
-      {message && <p role="status" className="border-2 border-blue-200 bg-blue-50 p-4 rounded-sm text-sm">{message}</p>}
-    <section className="space-y-3"><h3 className="text-xl font-bold">Hồ sơ tutor ({queue.applications.length})</h3>{queue.applications.map((item)=><button key={item.id} className="block w-full bg-white border-2 border-slate-300 p-4 text-left" onClick={()=>open({kind:'tutor',value:item})}><strong>{item.full_name}</strong><p>{item.subjects} · {item.users?.age??'Chưa có'} tuổi · {item.users?.school}</p></button>)}</section>
-    <section className="space-y-3"><h3 className="text-xl font-bold">Đề cương / Demo ({queue.classes.length})</h3>{queue.classes.map((item)=><button key={item.id} className="block w-full bg-white border-2 border-slate-300 p-4 text-left" onClick={()=>open({kind:'class',value:item})}><strong>{item.title}</strong><p>{item.tutor_name} · {STATUS_LABELS[item.status]}</p><p>Demo: {new Date(item.demo_date).toLocaleString('vi-VN')}</p></button>)}</section>
-    <section className="border-2 border-slate-300 p-4 space-y-2"><h3 className="font-bold">Hàng đợi thông báo lớp học: {queue.pendingNotifications.length}</h3><button className="underline" onClick={()=>{void api('/api/academic',{method:'POST',body:JSON.stringify({target:'notifications'})}).then(()=>load()).catch((error)=>setMessage(error.message));}}>Thử gửi lại các thông báo đã duyệt</button></section>
-    {selected&&<aside role="dialog" aria-modal="false" aria-label="Kiểm duyệt Academic" className="fixed inset-y-0 right-0 z-50 w-full max-w-2xl overflow-y-auto bg-[#FFFDF9] border-l-2 border-slate-300 shadow-2xl p-6 space-y-5"><header className="flex justify-between gap-3"><h3 className="text-xl font-bold">{selected.kind==='tutor'?selected.value.full_name:selected.value.title}</h3><button aria-label="Đóng kiểm duyệt" onClick={()=>setSelected(null)}><X size={20}/></button></header>
-      {selected.kind==='tutor'?<><p>{selected.value.subjects}</p><p className="whitespace-pre-wrap">{selected.value.motivation}</p><p>Tuổi: {selected.value.users?.age} · {selected.value.programs.map((item)=>PROGRAM_LABELS[item]).join(', ')}</p>{selected.value.credentials_url&&<a href={selected.value.credentials_url} target="_blank" rel="noreferrer" className="underline">Mở minh chứng học thuật</a>}</>:<>{([['objectives','Mục tiêu'],['main_topics','Nội dung chính'],['interactive_activities','Hoạt động tương tác'],['practice_exercises','Bài tập'],['reference_sources','Nguồn tham khảo']] as const).map(([key,label])=><section key={key}><h4 className="font-bold">{label}</h4><p className="whitespace-pre-wrap">{selected.value[key]||'Không có bài tập'}</p></section>)}<a href={selected.value.materials_url} target="_blank" rel="noreferrer" className="underline">Mở tài liệu / slide</a><Link className="block underline" href={selected.value.meet_url}>Mở phòng dự giờ demo</Link><p>Demo {new Date(selected.value.demo_date).toLocaleString('vi-VN')} · Buổi chính {new Date(selected.value.scheduled_time).toLocaleString('vi-VN')}</p></>}
-      <label className="block">Nhận xét bắt buộc<textarea required maxLength={4000} rows={4} className="block w-full border-2 border-slate-300 p-3 mt-1" value={feedback} onChange={(e)=>setFeedback(e.target.value)}/></label><label className="block"><input type="checkbox" checked={verified} onChange={(e)=>setVerified(e.target.checked)}/> {selected.kind==='tutor'?'Đã kiểm tra danh tính, tuổi và minh chứng chuyên môn':'Đã dự giờ demo và kiểm tra giáo án'}</label>
-      <div className="flex flex-wrap gap-3"><button disabled={busy||!feedback.trim()||!verified} className="bg-[#0F2747] text-white p-3 disabled:opacity-50" onClick={()=>review('approve')}>Phê duyệt</button><button disabled={busy||!feedback.trim()} className="border-2 border-slate-300 p-3" onClick={()=>review(selected.kind==='tutor'?'reject':'revise')}>Yêu cầu bổ sung</button></div>
-      {selected.kind==='class'&&<section className="border-t-2 border-slate-200 pt-4 space-y-3"><label className="block">Đề xuất đổi lịch demo<input type="datetime-local" value={demo} onChange={(e)=>setDemo(e.target.value)} className="block border-2 border-slate-300 p-2 w-full"/></label><button disabled={busy||!demo||!feedback.trim()} className="border-2 border-slate-300 p-3" onClick={()=>review('reschedule')}>Yêu cầu đổi lịch</button></section>}
-    </aside>}
+
+      {message && (
+        <div
+          role="status"
+          className="px-4 py-3 rounded-xl bg-white border border-[#D5CEC0] text-sm text-[#0F2747]"
+        >
+          {message}
+        </div>
+      )}
+
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <section className="rounded-2xl bg-white border border-[#E6E1D6] p-5 space-y-3">
+          <div className="flex items-center justify-between pb-3 border-b border-[#EFECE4]">
+            <h3 className="text-base font-semibold text-[#0F2747]">Hồ sơ Tutor</h3>
+            <span className="font-mono text-xs text-[#64748B] tabular-nums">
+              {queue.applications.length}
+            </span>
+          </div>
+          {queue.applications.length === 0 ? (
+            <p className="text-xs text-[#64748B] py-4">Không có hồ sơ chờ duyệt.</p>
+          ) : (
+            <div className="space-y-2.5">
+              {queue.applications.map((item) => (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => open({ kind: "tutor", value: item })}
+                  className="block w-full rounded-xl bg-[#FAF8F4] hover:bg-[#F3EFE6] border border-[#E6E1D6] p-4 text-left transition-colors cursor-pointer"
+                >
+                  <p className="text-sm font-semibold text-[#0F2747]">{item.full_name}</p>
+                  <p className="text-xs text-[#64748B] mt-1">
+                    {item.subjects} · {item.users?.age ?? "Chưa có"} tuổi · {item.users?.school}
+                  </p>
+                </button>
+              ))}
+            </div>
+          )}
+        </section>
+
+        <section className="rounded-2xl bg-white border border-[#E6E1D6] p-5 space-y-3">
+          <div className="flex items-center justify-between pb-3 border-b border-[#EFECE4]">
+            <h3 className="text-base font-semibold text-[#0F2747]">Đề cương / Demo</h3>
+            <span className="font-mono text-xs text-[#64748B] tabular-nums">
+              {queue.classes.length}
+            </span>
+          </div>
+          {queue.classes.length === 0 ? (
+            <p className="text-xs text-[#64748B] py-4">Không có đề cương chờ duyệt.</p>
+          ) : (
+            <div className="space-y-2.5">
+              {queue.classes.map((item) => (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => open({ kind: "class", value: item })}
+                  className="block w-full rounded-xl bg-[#FAF8F4] hover:bg-[#F3EFE6] border border-[#E6E1D6] p-4 text-left transition-colors cursor-pointer"
+                >
+                  <p className="text-sm font-semibold text-[#0F2747]">{item.title}</p>
+                  <p className="text-xs text-[#64748B] mt-1">
+                    {item.tutor_name} · {STATUS_LABELS[item.status]}
+                  </p>
+                  <p className="text-xs font-mono text-[#64748B] mt-1">
+                    Demo: {new Date(item.demo_date).toLocaleString("vi-VN")}
+                  </p>
+                </button>
+              ))}
+            </div>
+          )}
+        </section>
+      </div>
+
+      {queue.pendingNotifications.length > 0 && (
+        <section className="rounded-2xl bg-white border border-[#E6E1D6] p-5 flex items-center justify-between gap-4">
+          <div className="text-sm text-[#0F2747]">
+            Hàng đợi thông báo lớp học:{" "}
+            <strong className="font-mono tabular-nums">
+              {queue.pendingNotifications.length}
+            </strong>
+          </div>
+          <button
+            type="button"
+            className="text-xs font-semibold text-[#2563EB] hover:underline cursor-pointer"
+            onClick={() => {
+              void api("/api/academic", {
+                method: "POST",
+                body: JSON.stringify({ target: "notifications" }),
+              })
+                .then(() => load())
+                .catch((error) => setMessage(error.message));
+            }}
+          >
+            Thử gửi lại thông báo
+          </button>
+        </section>
+      )}
+
+      {selected && (
+        <div className="fixed inset-0 z-50 flex justify-end bg-[#0F2747]/45 backdrop-blur-[2px]">
+          <aside
+            role="dialog"
+            aria-modal="true"
+            aria-label="Kiểm duyệt Academic"
+            className="w-full max-w-2xl overflow-y-auto bg-white border-l border-[#E6E1D6] shadow-2xl p-6 space-y-5 animate-drawer"
+          >
+            <header className="flex items-start justify-between gap-3 pb-4 border-b border-[#EFECE4]">
+              <h3 className="font-editorial text-xl font-semibold text-[#0F2747]">
+                {selected.kind === "tutor" ? selected.value.full_name : selected.value.title}
+              </h3>
+              <button
+                type="button"
+                aria-label="Đóng kiểm duyệt"
+                onClick={() => setSelected(null)}
+                className="p-1.5 rounded-lg text-[#64748B] hover:text-[#0F2747] hover:bg-[#FAF8F4] cursor-pointer"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </header>
+
+            {selected.kind === "tutor" ? (
+              <div className="space-y-3 text-sm text-[#475569]">
+                <p className="font-semibold text-[#0F2747]">{selected.value.subjects}</p>
+                <p className="whitespace-pre-wrap leading-relaxed">{selected.value.motivation}</p>
+                <p className="text-xs text-[#64748B]">
+                  Tuổi: {selected.value.users?.age} ·{" "}
+                  {selected.value.programs.map((item) => PROGRAM_LABELS[item]).join(", ")}
+                </p>
+                {selected.value.credentials_url && (
+                  <a
+                    href={selected.value.credentials_url}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="inline-flex items-center gap-1 text-xs font-semibold text-[#2563EB] hover:underline"
+                  >
+                    <span>Mở minh chứng học thuật</span>
+                    <ExternalLink className="w-3.5 h-3.5" />
+                  </a>
+                )}
+              </div>
+            ) : (
+              <div className="space-y-4 text-sm text-[#475569]">
+                {(
+                  [
+                    ["objectives", "Mục tiêu"],
+                    ["main_topics", "Nội dung chính"],
+                    ["interactive_activities", "Hoạt động tương tác"],
+                    ["practice_exercises", "Bài tập"],
+                    ["reference_sources", "Nguồn tham khảo"],
+                  ] as const
+                ).map(([key, label]) => (
+                  <section key={key}>
+                    <h4 className="text-xs font-semibold text-[#0F2747]">{label}</h4>
+                    <p className="whitespace-pre-wrap mt-1 text-sm leading-relaxed">
+                      {selected.value[key] || "Không có"}
+                    </p>
+                  </section>
+                ))}
+                <div className="flex flex-wrap gap-4 pt-2">
+                  <a
+                    href={selected.value.materials_url}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="inline-flex items-center gap-1 text-xs font-semibold text-[#2563EB] hover:underline"
+                  >
+                    <span>Mở tài liệu / slide</span>
+                    <ExternalLink className="w-3.5 h-3.5" />
+                  </a>
+                  <Link
+                    className="text-xs font-semibold text-[#0F2747] hover:underline"
+                    href={selected.value.meet_url}
+                  >
+                    Mở phòng dự giờ demo
+                  </Link>
+                </div>
+                <p className="text-xs font-mono text-[#64748B]">
+                  Demo {new Date(selected.value.demo_date).toLocaleString("vi-VN")} · Chính thức{" "}
+                  {new Date(selected.value.scheduled_time).toLocaleString("vi-VN")}
+                </p>
+              </div>
+            )}
+
+            <div className="space-y-3 pt-4 border-t border-[#EFECE4]">
+              <label className="block text-xs font-medium text-[#334155]">
+                Nhận xét bắt buộc
+                <textarea
+                  required
+                  maxLength={4000}
+                  rows={4}
+                  className="block w-full rounded-xl border border-[#D8D1C4] focus:border-[#0F2747] focus:outline-none p-3 mt-1.5 text-sm text-[#0F2747]"
+                  value={feedback}
+                  onChange={(e) => setFeedback(e.target.value)}
+                />
+              </label>
+
+              <label className="flex items-center gap-2 text-xs text-[#334155] cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={verified}
+                  onChange={(e) => setVerified(e.target.checked)}
+                  className="rounded border-[#D8D1C4]"
+                />
+                <span>
+                  {selected.kind === "tutor"
+                    ? "Đã kiểm tra danh tính, tuổi và minh chứng chuyên môn"
+                    : "Đã dự giờ demo và kiểm tra giáo án"}
+                </span>
+              </label>
+
+              <div className="flex flex-wrap gap-2.5 pt-1">
+                <button
+                  type="button"
+                  disabled={busy || !feedback.trim() || !verified}
+                  className="px-4 py-2.5 rounded-xl bg-[#0F2747] hover:bg-[#1B3A63] text-white text-xs font-semibold disabled:opacity-50 cursor-pointer"
+                  onClick={() => review("approve")}
+                >
+                  Phê duyệt
+                </button>
+                <button
+                  type="button"
+                  disabled={busy || !feedback.trim()}
+                  className="px-4 py-2.5 rounded-xl bg-white hover:bg-[#FAF8F4] border border-[#E6E1D6] text-[#0F2747] text-xs font-semibold disabled:opacity-50 cursor-pointer"
+                  onClick={() => review(selected.kind === "tutor" ? "reject" : "revise")}
+                >
+                  Yêu cầu bổ sung
+                </button>
+              </div>
+            </div>
+
+            {selected.kind === "class" && (
+              <section className="border-t border-[#EFECE4] pt-4 space-y-3">
+                <label className="block text-xs font-medium text-[#334155]">
+                  Đề xuất đổi lịch demo
+                  <input
+                    type="datetime-local"
+                    value={demo}
+                    onChange={(e) => setDemo(e.target.value)}
+                    className="block rounded-xl border border-[#D8D1C4] focus:border-[#0F2747] focus:outline-none p-2.5 mt-1.5 w-full text-xs font-mono"
+                  />
+                </label>
+                <button
+                  type="button"
+                  disabled={busy || !demo || !feedback.trim()}
+                  className="px-4 py-2 rounded-xl bg-white hover:bg-[#FAF8F4] border border-[#E6E1D6] text-xs font-semibold text-[#0F2747] disabled:opacity-50 cursor-pointer"
+                  onClick={() => review("reschedule")}
+                >
+                  Yêu cầu đổi lịch
+                </button>
+              </section>
+            )}
+          </aside>
+        </div>
+      )}
     </div>
   );
 }

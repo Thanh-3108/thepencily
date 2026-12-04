@@ -1,360 +1,425 @@
 "use client";
-import React, { useEffect, useRef, useState } from "react";
-import { X, Save, AlertCircle } from "lucide-react";
-import { PROGRAM_LABELS, type ClassDraft, type PlatformClass, type ProgramType } from "@/lib/platform";
 
-export type TutorClassFormData = ClassDraft;
+import React, { useState } from "react";
+import { X, AlertCircle, Check } from "lucide-react";
+import { usePencily } from "@/context/PencilyContext";
+import {
+  PROGRAM_LABELS,
+  type ClassCategory,
+  type ClassDraft,
+  type ProgramType,
+} from "@/lib/platform";
 
-interface Props {
+interface TutorClassStudioDrawerProps {
   isOpen: boolean;
   onClose: () => void;
   tutorName: string;
-  tutorSchool?: string;
-  initial?: PlatformClass;
+  tutorSchool: string;
   onSubmitCreate: (data: ClassDraft) => Promise<void>;
 }
 
-const localDate = (date: Date) => new Date(date.getTime() - date.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
-
-export function TutorClassStudioDrawer(props: Props) {
-  return props.isOpen ? <StudioForm key={props.initial?.id || "new"} {...props} /> : null;
+function defaultFutureDatetimeLocal(daysAhead: number, hour = 20): string {
+  const d = new Date();
+  d.setDate(d.getDate() + daysAhead);
+  d.setHours(hour, 0, 0, 0);
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
 }
 
-function StudioForm({ onClose, tutorName, initial, onSubmitCreate }: Props) {
-  const [draft, setDraft] = useState<ClassDraft>(() => ({
-    title: initial?.title || "",
-    category: initial?.category || "toan",
-    programType: initial?.program_type || "study_buddy",
-    objectives: initial?.objectives || "",
-    mainTopics: initial?.main_topics || "",
-    materialsUrl: initial?.materials_url || "",
-    interactiveActivities: initial?.interactive_activities || "",
-    practiceExercises: initial?.practice_exercises || "",
-    referenceSources: initial?.reference_sources || "",
-    platform: initial?.platform || "web",
-    meetUrl: initial?.platform === "web" ? "" : initial?.meet_url || "",
-    scheduledTime: initial?.scheduled_time || new Date(Date.now() + 4 * 86400000).toISOString(),
-    demoDate: initial?.demo_date || new Date(Date.now() + 86400000).toISOString(),
-    maxSeats: initial?.max_seats || 6,
-  }));
+export function TutorClassStudioDrawer({
+  isOpen,
+  onClose,
+  tutorName,
+  tutorSchool,
+  onSubmitCreate,
+}: TutorClassStudioDrawerProps) {
+  const { language } = usePencily();
+  const isVi = language === "vi";
 
-  const [error, setError] = useState("");
-  const [busy, setBusy] = useState(false);
-  const panel = useRef<HTMLElement>(null);
-  const errorRef = useRef<HTMLDivElement>(null);
+  const [title, setTitle] = useState("");
+  const [programType, setProgramType] = useState<ProgramType>("study_buddy");
+  const [category, setCategory] = useState<ClassCategory>("toan");
+  const [platform, setPlatform] = useState<ClassDraft["platform"]>("web");
+  const [meetUrl, setMeetUrl] = useState("");
+  const [maxSeats, setMaxSeats] = useState(6);
+  const [demoDate, setDemoDate] = useState(() => defaultFutureDatetimeLocal(3, 19));
+  const [scheduledTime, setScheduledTime] = useState(() => defaultFutureDatetimeLocal(6, 20));
+  const [objectives, setObjectives] = useState("");
+  const [mainTopics, setMainTopics] = useState("");
+  const [materialsUrl, setMaterialsUrl] = useState("");
+  const [interactiveActivities, setInteractiveActivities] = useState("");
+  const [practiceExercises, setPracticeExercises] = useState("");
+  const [referenceSources, setReferenceSources] = useState("");
+  const [error, setError] = useState<string | null>(null);
+  const [submitting, setSubmitting] = useState(false);
 
-  useEffect(() => {
-    const previous = document.activeElement;
-    panel.current?.focus();
-    const key = (event: KeyboardEvent) => {
-      if (event.key === "Escape") onClose();
-    };
-    window.addEventListener("keydown", key);
-    return () => {
-      window.removeEventListener("keydown", key);
-      if (previous instanceof HTMLElement) previous.focus();
-    };
-  }, [onClose]);
+  if (!isOpen) return null;
 
-  function change<K extends keyof ClassDraft>(key: K, value: ClassDraft[K]) {
-    setDraft((old) => ({ ...old, [key]: value }));
-    if (error) setError("");
-  }
-
-  function cleanHttps(url: string) {
-    if (!url) return "";
-    let clean = url.trim();
-    if (clean && !clean.startsWith("http://") && !clean.startsWith("https://")) {
-      clean = `https://${clean}`;
+  const handlePlatformChange = (nextPlatform: ClassDraft["platform"]) => {
+    setPlatform(nextPlatform);
+    if (nextPlatform === "web" && maxSeats > 6) {
+      setMaxSeats(6);
     }
-    return clean;
-  }
+  };
 
-  async function submit(event: React.FormEvent) {
-    event.preventDefault();
-    setBusy(true);
-    setError("");
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setError(null);
 
+    if (!title.trim()) {
+      setError(isVi ? "Vui lòng nhập tên buổi học." : "Please enter a session title.");
+      return;
+    }
+
+    const demoTs = new Date(demoDate).getTime();
+    const liveTs = new Date(scheduledTime).getTime();
+    if (!Number.isFinite(demoTs) || !Number.isFinite(liveTs) || liveTs - demoTs < 2 * 86400000) {
+      setError(
+        isVi
+          ? "Lịch dự giờ demo cần cách buổi học chính thức ít nhất 2 ngày."
+          : "The demo session must be at least 2 days before the live class."
+      );
+      return;
+    }
+
+    setSubmitting(true);
     try {
-      const sanitizedDraft: ClassDraft = {
-        ...draft,
-        title: draft.title.trim(),
-        objectives: draft.objectives.trim() || "Phòng học trực tiếp cùng bạn bè và Peer Tutor.",
-        mainTopics: draft.mainTopics.trim() || "Thảo luận và ôn tập kiến thức chuyên đề.",
-        materialsUrl: cleanHttps(draft.materialsUrl) || "https://drive.google.com",
-        interactiveActivities: draft.interactiveActivities.trim() || "Thảo luận mic, giải bài tập và chia sẻ màn hình.",
-        practiceExercises: draft.practiceExercises?.trim() || "",
-        referenceSources: draft.referenceSources.trim() || "Sách giáo khoa và tài liệu học tập The Pencily",
-        meetUrl: draft.platform === "web" ? "" : cleanHttps(draft.meetUrl) || "https://meet.google.com/new",
-      };
-
-      await onSubmitCreate(sanitizedDraft);
+      await onSubmitCreate({
+        title: title.trim(),
+        category,
+        programType,
+        objectives:
+          objectives.trim() ||
+          (isVi ? "Giúp học viên nắm chắc trọng tâm chuyên đề và luyện giải bài mẫu." : "Help peers master key concepts through guided examples."),
+        mainTopics:
+          mainTopics.trim() || title.trim(),
+        materialsUrl:
+          materialsUrl.trim() || "https://docs.google.com/presentation",
+        interactiveActivities:
+          interactiveActivities.trim() ||
+          (isVi ? "Thảo luận nhóm nhỏ và hỏi đáp trực tiếp trên bảng nháp." : "Small-group discussion and live problem solving."),
+        practiceExercises: practiceExercises.trim(),
+        referenceSources:
+          referenceSources.trim() ||
+          (isVi ? "Sách giáo khoa & tài liệu tự biên soạn" : "Standard curriculum & peer-curated notes"),
+        platform,
+        meetUrl: platform === "web" ? "" : meetUrl.trim(),
+        scheduledTime: new Date(scheduledTime).toISOString(),
+        demoDate: new Date(demoDate).toISOString(),
+        maxSeats,
+      });
       onClose();
-    } catch (reason) {
-      const message = reason instanceof Error ? reason.message : "Chưa hoàn tất tạo lớp. Vui lòng kiểm tra lại thông tin.";
-      setError(message);
-      setTimeout(() => {
-        errorRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
-      }, 50);
+    } catch (err) {
+      setError(
+        err instanceof Error
+          ? err.message
+          : isVi
+          ? "Không thể tạo lớp lúc này. Vui lòng kiểm tra lại thông tin."
+          : "Unable to create class right now."
+      );
     } finally {
-      setBusy(false);
+      setSubmitting(false);
     }
-  }
-
-  const field = "mt-1.5 block w-full border border-[#E6DEC8] rounded-2xl px-3.5 py-2.5 bg-white text-sm text-[#0F2747] focus:border-[#0F2747] focus:ring-2 focus:ring-[#0F2747]/10 outline-none transition";
+  };
 
   return (
-    <aside
-      ref={panel}
-      tabIndex={-1}
-      role="dialog"
-      aria-modal="false"
-      aria-label="Soạn giáo án và mở lớp học"
-      className="fixed inset-y-0 right-0 z-50 w-full max-w-2xl bg-[#FFFDF9] text-[#0F2747] border-l border-[#E6DEC8] shadow-2xl overflow-y-auto animate-drawer rounded-l-3xl"
-    >
-      <header className="sticky top-0 bg-white/95 backdrop-blur-md border-b border-[#E6DEC8] p-5 flex items-center justify-between z-10">
-        <div>
-          <h2 className="text-xl font-bold font-poppins text-[#0F2747]">Tutor Studio</h2>
-          <p className="text-xs text-slate-500 mt-0.5">{tutorName} · Soạn đề cương & Mở phòng học</p>
-        </div>
-        <button
-          aria-label="Đóng studio"
-          onClick={onClose}
-          className="p-2 rounded-sm border-2 border-transparent hover:border-slate-300 hover:bg-slate-100 transition cursor-pointer"
-        >
-          <X size={20} />
-        </button>
-      </header>
-
-      <form onSubmit={submit} className="p-5 sm:p-7 space-y-5">
-        <div className="border-2 border-blue-200 bg-blue-50/70 p-3.5 rounded-sm text-xs text-blue-900 leading-relaxed">
-          Phòng học sau khi tạo sẽ được kích hoạt ngay lập tức trên hệ thống để bạn và học sinh có thể tham gia vào học ngay!
+    <div className="fixed inset-0 z-50 flex justify-end bg-[#0F2747]/45 backdrop-blur-[2px]">
+      <div className="w-full max-w-xl bg-white h-full border-l border-[#E6E1D6] shadow-2xl flex flex-col animate-drawer">
+        {/* Drawer Header */}
+        <div className="px-6 py-4 border-b border-[#EFECE4] flex items-center justify-between gap-3 shrink-0 bg-[#FCFBF8]">
+          <div>
+            <h3 className="font-editorial text-xl font-semibold text-[#0F2747]">
+              {isVi ? "Soạn đề cương & mở phòng học" : "Draft & Schedule Study Room"}
+            </h3>
+            <p className="text-xs text-[#64748B] mt-0.5">
+              {tutorName} {tutorSchool ? `· ${tutorSchool}` : ""}
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={onClose}
+            className="p-2 rounded-lg text-[#64748B] hover:text-[#0F2747] hover:bg-[#F3EFE6] cursor-pointer"
+            aria-label="Đóng"
+          >
+            <X className="w-5 h-5" />
+          </button>
         </div>
 
-        {error && (
-          <div role="alert" className="border-2 border-red-300 bg-red-50 p-3.5 rounded-sm text-xs text-red-900 font-semibold flex items-center gap-2">
-            <AlertCircle className="w-4 h-4 shrink-0 text-red-600" />
-            <span>{error}</span>
-          </div>
-        )}
+        {/* Form Body */}
+        <form onSubmit={handleSubmit} className="flex-1 overflow-y-auto px-6 py-5 space-y-5">
+          {error && (
+            <div className="p-3.5 rounded-xl bg-rose-50 border border-rose-200 text-xs text-rose-800 flex items-start gap-2">
+              <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
+              <span>{error}</span>
+            </div>
+          )}
 
-        <div className="rounded-2xl border border-[#E6DEC8] bg-white p-4 space-y-3">
-          <div className="flex items-center justify-between gap-2">
-            <span className="text-xs font-bold text-[#0F2747] uppercase tracking-wider">Danh mục lớp học</span>
-            <span className="text-[11px] font-semibold text-[#64748B]">Chọn mô hình giảng dạy</span>
+          {/* Title */}
+          <div>
+            <label className="block text-xs font-medium text-[#334155] mb-1.5">
+              {isVi ? "Tên buổi học / Chuyên đề *" : "Session Title *"}
+            </label>
+            <input
+              type="text"
+              required
+              autoFocus
+              value={title}
+              onChange={(e) => setTitle(e.target.value)}
+              placeholder={
+                isVi
+                  ? "VD: Chữa đề Digital SAT Math — Hệ phương trình & Desmos"
+                  : "e.g. Digital SAT Math — Systems & Desmos Strategies"
+              }
+              className="w-full px-3.5 py-2.5 rounded-xl border border-[#D8D1C4] focus:border-[#0F2747] focus:outline-none text-sm text-[#0F2747]"
+            />
           </div>
-          <div className="grid grid-cols-2 gap-2.5">
-            <button
-              type="button"
-              onClick={() => change("programType", "flagship")}
-              className="rounded-2xl border border-[#0F2747] bg-[#0F2747] text-white shadow-sm px-3.5 py-2.5 text-left transition"
-            >
-              <div className="text-xs font-bold uppercase tracking-wider">Flagship</div>
-              <div className="text-[11px] mt-0.5 text-white/80">
-                SAT &amp; IELTS chuyên sâu
-              </div>
-            </button>
-            <button
-              type="button"
-              disabled
-              className="rounded-2xl border border-[#E6DEC8] bg-[#FAF6EC] px-3.5 py-2.5 text-left text-[#64748B] opacity-75 cursor-not-allowed"
-            >
-              <div className="text-xs font-bold uppercase tracking-wider">Peer</div>
-              <div className="text-[11px] mt-0.5">Chỉnh sửa sau</div>
-            </button>
-          </div>
-          <div className="pt-1">
-            <span className="block text-xs font-bold text-[#0F2747] uppercase tracking-wider mb-2">Loại lớp Flagship</span>
-            <div className="grid grid-cols-2 gap-2.5">
-              {(
-                [
-                  { id: "sat", label: "Lớp SAT", desc: "Digital SAT Reading, Writing & Math" },
-                  { id: "ielts", label: "Lớp IELTS", desc: "Academic 4 kỹ năng & Speaking" },
-                ] as const
-              ).map((item) => {
-                const active = draft.category === item.id;
+
+          {/* All 4 Program Types Cleanly Selectable (Fixes broken disabled Peer button) */}
+          <div>
+            <label className="block text-xs font-medium text-[#334155] mb-1.5">
+              {isVi ? "Nhóm chương trình *" : "Program Track *"}
+            </label>
+            <div className="grid grid-cols-2 gap-2">
+              {(Object.keys(PROGRAM_LABELS) as ProgramType[]).map((prog) => {
+                const active = programType === prog;
                 return (
                   <button
-                    key={item.id}
+                    key={prog}
                     type="button"
-                    onClick={() => {
-                      change("programType", "flagship");
-                      change("category", item.id);
-                    }}
-                    className={`rounded-2xl border px-3.5 py-2.5 text-left transition ${
+                    onClick={() => setProgramType(prog)}
+                    className={`px-3.5 py-2.5 rounded-xl border text-xs font-medium text-left flex items-center justify-between transition-colors cursor-pointer ${
                       active
-                        ? "border-[#D97706] bg-[#FFFBEB] text-[#0F2747] ring-2 ring-[#F59E0B]/25"
-                        : "border-[#E6DEC8] bg-white text-[#0F2747] hover:bg-[#FFFDF8]"
+                        ? "bg-[#0F2747] text-white border-[#0F2747]"
+                        : "bg-white text-[#475569] border-[#E6E1D6] hover:border-[#0F2747]"
                     }`}
                   >
-                    <div className="text-sm font-bold">{item.label}</div>
-                    <div className="text-[11px] text-[#64748B] mt-0.5">{item.desc}</div>
+                    <span>{PROGRAM_LABELS[prog]}</span>
+                    {active && <Check className="w-3.5 h-3.5 text-[#FFC83D]" />}
                   </button>
                 );
               })}
             </div>
           </div>
-        </div>
 
-        <label className="block text-xs font-bold text-[#0F2747] uppercase tracking-wider">
-          Tên lớp / Chuyên đề *
-          <input
-            className={field}
-            required
-            maxLength={255}
-            placeholder="Ví dụ: Ôn tập hàm số Toán 12, Giải đề SAT Math, Luyện IELTS Speaking..."
-            value={draft.title}
-            onChange={(e) => change("title", e.target.value)}
-          />
-        </label>
+          {/* Subject + Max Seats */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label className="block text-xs font-medium text-[#334155] mb-1.5">
+                {isVi ? "Môn học *" : "Subject *"}
+              </label>
+              <select
+                value={category}
+                onChange={(e) => setCategory(e.target.value as ClassCategory)}
+                className="w-full px-3.5 py-2.5 rounded-xl border border-[#D8D1C4] focus:border-[#0F2747] focus:outline-none text-sm text-[#0F2747] bg-white"
+              >
+                <option value="toan">{isVi ? "Toán học" : "Mathematics"}</option>
+                <option value="sat">Digital SAT</option>
+                <option value="ielts">IELTS / English</option>
+                <option value="ly">{isVi ? "Vật lý & KHTN" : "Physics & Science"}</option>
+                <option value="tin">{isVi ? "Tin học & Lập trình" : "Computer Science"}</option>
+                <option value="khac">{isVi ? "Chuyên đề khác" : "Other"}</option>
+              </select>
+            </div>
 
-        <label className="block text-xs font-bold text-[#0F2747] uppercase tracking-wider">
-          Môn học
-          <select
-            className={field}
-            value={draft.category}
-            onChange={(e) => change("category", e.target.value as ClassDraft["category"])}
-          >
-            {Object.entries({
-              toan: "Toán",
-              tin: "Tin học",
-              ielts: "Tiếng Anh / IELTS",
-              ly: "Vật lý",
-              sat: "SAT",
-              khac: "Khác",
-            }).map(([key, label]) => (
-              <option value={key} key={key}>
-                {label}
-              </option>
-            ))}
-          </select>
-        </label>
-
-        {([
-          ["objectives", "1. Mục tiêu buổi học"],
-          ["mainTopics", "2. Nội dung chính"],
-          ["materialsUrl", "3. Link tài liệu / slide (Google Drive, Docs, Canva...)"],
-          ["interactiveActivities", "4. Hoạt động tương tác"],
-          ["practiceExercises", "5. Bài tập rèn luyện (nếu có)"],
-          ["referenceSources", "6. Nguồn tham khảo"],
-        ] as const).map(([key, label]) => (
-          <label key={key} className="block text-xs font-bold text-[#0F2747] uppercase tracking-wider">
-            {label}
-            {key === "materialsUrl" ? (
+            <div>
+              <label className="block text-xs font-medium text-[#334155] mb-1.5">
+                {isVi
+                  ? `Sĩ số tối đa (${platform === "web" ? "2–6 bạn" : "2–50 bạn"})`
+                  : `Max Seats (${platform === "web" ? "2–6" : "2–50"})`}
+              </label>
               <input
-                type="text"
-                className={field}
-                placeholder="https://drive.google.com/... hoặc tài liệu đính kèm"
-                value={draft[key]}
-                onChange={(e) => change(key, e.target.value)}
+                type="number"
+                min={2}
+                max={platform === "web" ? 6 : 50}
+                value={maxSeats}
+                onChange={(e) => setMaxSeats(Number(e.target.value) || 6)}
+                className="w-full px-3.5 py-2.5 rounded-xl border border-[#D8D1C4] focus:border-[#0F2747] focus:outline-none text-sm font-mono tabular-nums text-[#0F2747]"
               />
-            ) : (
-              <textarea
-                className={field}
-                rows={key === "practiceExercises" ? 2 : 3}
-                maxLength={6000}
-                placeholder={`Nhập ${label.toLowerCase()}...`}
-                value={draft[key]}
-                onChange={(e) => change(key, e.target.value)}
+            </div>
+          </div>
+
+          {/* Platform Selector */}
+          <div>
+            <label className="block text-xs font-medium text-[#334155] mb-1.5">
+              {isVi ? "Nền tảng phòng học" : "Room Platform"}
+            </label>
+            <div className="grid grid-cols-3 gap-2">
+              {(
+                [
+                  { id: "web", label: isVi ? "Phòng Web" : "Web Room" },
+                  { id: "meet", label: "Google Meet" },
+                  { id: "discord", label: "Discord" },
+                ] as const
+              ).map((opt) => (
+                <button
+                  key={opt.id}
+                  type="button"
+                  onClick={() => handlePlatformChange(opt.id)}
+                  className={`py-2 px-3 rounded-xl border text-xs font-medium transition-colors cursor-pointer ${
+                    platform === opt.id
+                      ? "bg-[#FAF8F4] text-[#0F2747] border-[#0F2747] font-semibold"
+                      : "bg-white text-[#64748B] border-[#E6E1D6] hover:border-[#C9C1B0]"
+                  }`}
+                >
+                  {opt.label}
+                </button>
+              ))}
+            </div>
+            {platform !== "web" && (
+              <input
+                type="url"
+                required
+                value={meetUrl}
+                onChange={(e) => setMeetUrl(e.target.value)}
+                placeholder={
+                  platform === "meet"
+                    ? "https://meet.google.com/abc-defg-hij"
+                    : "https://discord.gg/..."
+                }
+                className="mt-2.5 w-full px-3.5 py-2 rounded-xl border border-[#D8D1C4] focus:border-[#0F2747] focus:outline-none text-xs font-mono text-[#0F2747]"
               />
             )}
-          </label>
-        ))}
-
-        <div className="grid sm:grid-cols-2 gap-4">
-          <label className="block text-xs font-bold text-[#0F2747] uppercase tracking-wider">
-            Nền tảng
-            <select
-              className={field}
-              value={draft.platform}
-              onChange={(e) =>
-                setDraft((old) => ({
-                  ...old,
-                  platform: e.target.value as ClassDraft["platform"],
-                  maxSeats: e.target.value === "web" ? Math.min(old.maxSeats, 6) : old.maxSeats,
-                }))
-              }
-            >
-              <option value="web">Web Pencily P2P (Bật cam, mic, bảng vẽ)</option>
-              <option value="meet">Google Meet</option>
-            </select>
-          </label>
-          <label className="block text-xs font-bold text-[#0F2747] uppercase tracking-wider">
-            Sĩ số (kể cả host)
-            <input
-              type="number"
-              min={2}
-              max={draft.platform === "web" ? 6 : 100}
-              required
-              className={field}
-              value={draft.maxSeats}
-              onChange={(e) => change("maxSeats", Number(e.target.value))}
-            />
-          </label>
-        </div>
-
-        {draft.platform !== "web" && (
-          <label className="block text-xs font-bold text-[#0F2747] uppercase tracking-wider">
-            Link phòng Google Meet *
-            <input
-              type="text"
-              required
-              placeholder="https://meet.google.com/abc-defg-hij"
-              className={field}
-              value={draft.meetUrl}
-              onChange={(e) => change("meetUrl", e.target.value)}
-            />
-          </label>
-        )}
-
-        <div className="grid sm:grid-cols-2 gap-4">
-          <label className="block text-xs font-bold text-[#0F2747] uppercase tracking-wider">
-            Lịch học chính thức
-            <input
-              type="datetime-local"
-              required
-              className={field}
-              value={localDate(new Date(draft.scheduledTime))}
-              onChange={(e) => {
-                if (e.target.value) change("scheduledTime", new Date(e.target.value).toISOString());
-              }}
-            />
-          </label>
-          <label className="block text-xs font-bold text-[#0F2747] uppercase tracking-wider">
-            Lịch demo / chuẩn bị
-            <input
-              type="datetime-local"
-              required
-              className={field}
-              value={localDate(new Date(draft.demoDate))}
-              onChange={(e) => {
-                if (e.target.value) change("demoDate", new Date(e.target.value).toISOString());
-              }}
-            />
-          </label>
-        </div>
-
-        <p className="text-xs text-slate-500 leading-relaxed">
-          * Phòng Web Pencily giới hạn tối đa 6 người để đảm bảo chất lượng đường truyền video âm thanh tốt nhất.
-        </p>
-
-        {/* Error notification right above the submit button */}
-        {error && (
-          <div ref={errorRef} role="alert" className="border-2 border-red-300 bg-red-50 p-3.5 rounded-sm text-xs text-red-900 font-semibold flex items-center gap-2">
-            <AlertCircle className="w-4 h-4 shrink-0 text-red-600" />
-            <span>{error}</span>
           </div>
-        )}
 
-        <button
-          disabled={busy}
-          type="submit"
-          className="w-full flex justify-center items-center gap-2 bg-[#0F2747] hover:bg-[#1A3E6D] text-white p-3.5 rounded-sm font-bold text-xs uppercase tracking-wider shadow-xs transition disabled:opacity-50 cursor-pointer active:scale-98"
-        >
-          <Save size={16} />
-          {busy ? "Đang xử lý tạo lớp…" : "Tạo & Mở lớp học ngay"}
-        </button>
-      </form>
-    </aside>
+          {/* Demo Date & Official Session Date */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label className="block text-xs font-medium text-[#334155] mb-1.5">
+                {isVi ? "Lịch dự giờ demo *" : "Demo Review Time *"}
+              </label>
+              <input
+                type="datetime-local"
+                required
+                value={demoDate}
+                onChange={(e) => setDemoDate(e.target.value)}
+                className="w-full px-3 py-2 rounded-xl border border-[#D8D1C4] focus:border-[#0F2747] focus:outline-none text-xs font-mono text-[#0F2747]"
+              />
+            </div>
+
+            <div>
+              <label className="block text-xs font-medium text-[#334155] mb-1.5">
+                {isVi ? "Lịch học chính thức *" : "Official Session Time *"}
+              </label>
+              <input
+                type="datetime-local"
+                required
+                value={scheduledTime}
+                onChange={(e) => setScheduledTime(e.target.value)}
+                className="w-full px-3 py-2 rounded-xl border border-[#D8D1C4] focus:border-[#0F2747] focus:outline-none text-xs font-mono text-[#0F2747]"
+              />
+            </div>
+          </div>
+
+          {/* Syllabus Details */}
+          <div className="space-y-4 pt-3 border-t border-[#EFECE4]">
+            <div>
+              <label className="block text-xs font-medium text-[#334155] mb-1.5">
+                {isVi ? "Mục tiêu buổi học *" : "Learning Objectives *"}
+              </label>
+              <textarea
+                rows={2}
+                required
+                value={objectives}
+                onChange={(e) => setObjectives(e.target.value)}
+                placeholder={isVi ? "Sau buổi học, học viên sẽ làm được gì?" : "What will peers walk away knowing?"}
+                className="w-full px-3.5 py-2 rounded-xl border border-[#D8D1C4] focus:border-[#0F2747] focus:outline-none text-sm text-[#0F2747] resize-none"
+              />
+            </div>
+
+            <div>
+              <label className="block text-xs font-medium text-[#334155] mb-1.5">
+                {isVi ? "Nội dung chính *" : "Main Topics *"}
+              </label>
+              <textarea
+                rows={2}
+                required
+                value={mainTopics}
+                onChange={(e) => setMainTopics(e.target.value)}
+                placeholder={isVi ? "Liệt kê 2–3 phần chính dự kiến trình bày..." : "List the 2–3 key sections..."}
+                className="w-full px-3.5 py-2 rounded-xl border border-[#D8D1C4] focus:border-[#0F2747] focus:outline-none text-sm text-[#0F2747] resize-none"
+              />
+            </div>
+
+            <div>
+              <label className="block text-xs font-medium text-[#334155] mb-1.5">
+                {isVi ? "Link slide / tài liệu (HTTPS) *" : "Slides / Materials URL (HTTPS) *"}
+              </label>
+              <input
+                type="url"
+                required
+                value={materialsUrl}
+                onChange={(e) => setMaterialsUrl(e.target.value)}
+                placeholder="https://docs.google.com/presentation/..."
+                className="w-full px-3.5 py-2 rounded-xl border border-[#D8D1C4] focus:border-[#0F2747] focus:outline-none text-sm text-[#0F2747]"
+              />
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label className="block text-xs font-medium text-[#334155] mb-1.5">
+                  {isVi ? "Hoạt động tương tác" : "Interactive Activity"}
+                </label>
+                <input
+                  type="text"
+                  value={interactiveActivities}
+                  onChange={(e) => setInteractiveActivities(e.target.value)}
+                  placeholder={isVi ? "Chữa bài trực tiếp, quiz ngắn..." : "Live problem walkthroughs..."}
+                  className="w-full px-3.5 py-2 rounded-xl border border-[#D8D1C4] focus:border-[#0F2747] focus:outline-none text-sm text-[#0F2747]"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-medium text-[#334155] mb-1.5">
+                  {isVi ? "Nguồn tham khảo" : "References"}
+                </label>
+                <input
+                  type="text"
+                  value={referenceSources}
+                  onChange={(e) => setReferenceSources(e.target.value)}
+                  placeholder={isVi ? "College Board, SGK 12..." : "College Board, textbook..."}
+                  className="w-full px-3.5 py-2 rounded-xl border border-[#D8D1C4] focus:border-[#0F2747] focus:outline-none text-sm text-[#0F2747]"
+                />
+              </div>
+            </div>
+
+            <div>
+              <label className="block text-xs font-medium text-[#334155] mb-1.5">
+                {isVi ? "Bài tập thực hành (tùy chọn)" : "Practice Exercises (optional)"}
+              </label>
+              <textarea
+                rows={2}
+                value={practiceExercises}
+                onChange={(e) => setPracticeExercises(e.target.value)}
+                className="w-full px-3.5 py-2 rounded-xl border border-[#D8D1C4] focus:border-[#0F2747] focus:outline-none text-sm text-[#0F2747] resize-none"
+              />
+            </div>
+          </div>
+
+          {/* Sticky Footer */}
+          <div className="pt-4 border-t border-[#EFECE4] flex items-center justify-end gap-3">
+            <button
+              type="button"
+              onClick={onClose}
+              className="px-4 py-2.5 rounded-xl bg-white hover:bg-[#FAF8F4] border border-[#E6E1D6] text-xs font-medium text-[#475569] cursor-pointer"
+            >
+              {isVi ? "Hủy" : "Cancel"}
+            </button>
+            <button
+              type="submit"
+              disabled={submitting}
+              className="px-5 py-2.5 rounded-xl bg-[#0F2747] hover:bg-[#1B3A63] text-white text-xs sm:text-sm font-semibold transition-colors cursor-pointer disabled:opacity-50"
+            >
+              {submitting
+                ? isVi
+                  ? "Đang gửi..."
+                  : "Submitting..."
+                : isVi
+                ? "Gửi đề cương & tạo lớp"
+                : "Submit Class"}
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
   );
 }

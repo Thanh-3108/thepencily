@@ -1,32 +1,12 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
-import {
-  User,
-  School,
-  Languages,
-  Shield,
-  Volume2,
-  Mic,
-  Camera,
-  Bell,
-  Download,
-  RotateCcw,
-  LogOut,
-  Save,
-  Check,
-  ExternalLink,
-  Sliders,
-  HelpCircle,
-  Eye,
-  Award,
-  Sparkles,
-} from "lucide-react";
+import React, { useState } from "react";
+import { useRouter } from "next/navigation";
+import { Edit3, LogOut, Compass, UserPlus, Bell } from "lucide-react";
 import { usePencily } from "@/context/PencilyContext";
-import { downloadPencilyCertificatePdf } from "@/lib/certificatePdf";
 
 interface DashboardSettingsProps {
-  onOpenEditProfile: () => void;
+  onOpenEditProfile?: () => void;
   onStartTour?: () => void;
   onOpenReferModal?: () => void;
 }
@@ -36,507 +16,203 @@ export function DashboardSettings({
   onStartTour,
   onOpenReferModal,
 }: DashboardSettingsProps) {
-  const { user, updateUser, language, setLanguage, logout } = usePencily();
+  const { user, language, setLanguage, logout, backendAuthenticated } = usePencily();
+  const router = useRouter();
   const isVi = language === "vi";
 
-  // Local settings state stored in localStorage
-  const [autoMuteMic, setAutoMuteMic] = useState(true);
-  const [autoMuteCam, setAutoMuteCam] = useState(false);
-  const [soundEffects, setSoundEffects] = useState(true);
-  const [notifSchedule, setNotifSchedule] = useState(true);
-  const [notifPoints, setNotifPoints] = useState(true);
-  const [notifDocs, setNotifDocs] = useState(true);
-  const [showOnLeaderboard, setShowOnLeaderboard] = useState(true);
-  const [hideSchoolPublic, setHideSchoolPublic] = useState(false);
-  const [saveToast, setSaveToast] = useState<string | null>(null);
+  const [emailReminders, setEmailReminders] = useState(true);
+  const [compactCalendar, setCompactCalendar] = useState(false);
 
-  // Load preferences from localStorage on mount
-  useEffect(() => {
-    if (typeof window !== "undefined") {
-      try {
-        const saved = localStorage.getItem("pencily_app_settings");
-        if (saved) {
-          const parsed = JSON.parse(saved);
-          if (parsed.autoMuteMic !== undefined) setAutoMuteMic(parsed.autoMuteMic);
-          if (parsed.autoMuteCam !== undefined) setAutoMuteCam(parsed.autoMuteCam);
-          if (parsed.soundEffects !== undefined) setSoundEffects(parsed.soundEffects);
-          if (parsed.notifSchedule !== undefined) setNotifSchedule(parsed.notifSchedule);
-          if (parsed.notifPoints !== undefined) setNotifPoints(parsed.notifPoints);
-          if (parsed.notifDocs !== undefined) setNotifDocs(parsed.notifDocs);
-          if (parsed.showOnLeaderboard !== undefined) setShowOnLeaderboard(parsed.showOnLeaderboard);
-          if (parsed.hideSchoolPublic !== undefined) setHideSchoolPublic(parsed.hideSchoolPublic);
-        }
-      } catch {
-        // Fallback to defaults
-      }
-    }
-  }, []);
-
-  const savePreferences = (overrides: Record<string, boolean>) => {
-    if (typeof window !== "undefined") {
-      const current = {
-        autoMuteMic,
-        autoMuteCam,
-        soundEffects,
-        notifSchedule,
-        notifPoints,
-        notifDocs,
-        showOnLeaderboard,
-        hideSchoolPublic,
-        ...overrides,
-      };
-      localStorage.setItem("pencily_app_settings", JSON.stringify(current));
-      setSaveToast(isVi ? "Đã lưu cài đặt hệ thống" : "Settings saved");
-      setTimeout(() => setSaveToast(null), 3000);
-    }
-  };
-
-  const handleResetTour = () => {
-    if (typeof window !== "undefined") {
-      localStorage.removeItem("pencily_has_seen_tour");
-    }
-    if (onStartTour) {
-      onStartTour();
-    } else {
-      setSaveToast(isVi ? "Đã đặt lại tour hướng dẫn!" : "Walkthrough reset!");
-      setTimeout(() => setSaveToast(null), 3000);
-    }
+  const handleSignOut = () => {
+    logout();
+    router.push("/");
   };
 
   return (
-    <div className="w-full space-y-6 animate-fadeIn pb-12">
-      {/* Settings Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b-2 border-slate-300">
-        <div>
-          <div className="text-xs font-bold uppercase tracking-wider text-[#4F7ECB] mb-1">
-            {isVi ? "Tùy Chỉnh Học Viện" : "Academy Preferences"}
-          </div>
-          <h2 className="font-poppins font-black text-2xl sm:text-3xl text-[#0F2747] tracking-tight">
-            {isVi ? "Cài Đặt Hệ Thống" : "Account & App Settings"}
-          </h2>
-          <p className="text-xs sm:text-sm text-[#475569] mt-1 font-medium">
-            {isVi
-              ? "Quản lý hồ sơ học sinh, ngôn ngữ hiển thị, âm thanh phòng học ảo và quyền riêng tư."
-              : "Manage student profile, interface language, virtual room audio, and privacy."}
-          </p>
-        </div>
-
-        {saveToast && (
-          <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-sm bg-emerald-100 border-2 border-emerald-600 text-emerald-900 text-xs font-bold shadow-2xs animate-fadeIn">
-            <Check className="w-3.5 h-3.5 text-emerald-700" />
-            <span>{saveToast}</span>
-          </div>
-        )}
+    <div className="space-y-6 max-w-3xl animate-fadeIn">
+      <div>
+        <h2 className="font-editorial text-2xl sm:text-3xl font-semibold text-[#0F2747]">
+          {isVi ? "Cài đặt tài khoản" : "Account Settings"}
+        </h2>
+        <p className="text-sm text-[#64748B] mt-1">
+          {isVi
+            ? "Tùy chỉnh ngôn ngữ, thông báo nhắc lịch và thông tin hiển thị của bạn."
+            : "Manage language preferences, session reminders, and display information."}
+        </p>
       </div>
 
-      {/* SECTION 1: PROFILE & IDENTITY */}
-      <section className="bg-white rounded-md border-2 border-[#0F2747] p-6 shadow-xs space-y-5">
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-3">
-            <div className="w-9 h-9 rounded-sm bg-[#FFF9EF] border-2 border-[#0F2747] flex items-center justify-center text-[#0F2747]">
-              <User className="w-5 h-5" />
-            </div>
-            <div>
-              <h3 className="font-poppins font-bold text-base text-[#0F2747]">
-                {isVi ? "Hồ Sơ & Danh Tính Học Sinh" : "Student Profile & Identity"}
-              </h3>
-              <p className="text-xs text-slate-500">
-                {isVi ? "Thông tin được chứng nhận trên hệ thống The Pencily" : "Verified credential information"}
-              </p>
-            </div>
-          </div>
-
-          <button
-            type="button"
-            onClick={onOpenEditProfile}
-            className="px-3.5 py-1.5 rounded-sm bg-[#0F2747] hover:bg-[#1A3E6D] text-white text-xs font-bold transition border-2 border-[#0F2747] shadow-2xs cursor-pointer active:scale-95"
-          >
-            {isVi ? "Chỉnh sửa hồ sơ" : "Edit Profile"}
-          </button>
-        </div>
-
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-3 border-t-2 border-slate-100">
-          <div className="p-3.5 rounded-sm bg-[#FAF7F2] border border-slate-200">
-            <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block mb-1">
-              {isVi ? "Họ và tên thật" : "Real Name"}
-            </span>
-            <span className="font-bold text-sm text-[#0F2747] block truncate">
-              {user.realName || user.name || "Chưa cập nhật"}
-            </span>
-          </div>
-
-          <div className="p-3.5 rounded-sm bg-[#FAF7F2] border border-slate-200">
-            <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block mb-1">
-              {isVi ? "Trường THPT" : "High School"}
-            </span>
-            <span className="font-bold text-sm text-[#0F2747] block truncate">
-              {user.school || "The Pencily Academy"}
-            </span>
-          </div>
-
-          <div className="p-3.5 rounded-sm bg-[#FAF7F2] border border-slate-200">
-            <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block mb-1">
-              {isVi ? "Khối lớp & Số dư PP" : "Grade & PP Balance"}
-            </span>
-            <span className="font-bold text-sm text-[#0F2747] block">
-              {user.grade || "Lớp 11"} • <strong className="text-amber-600">{user.points} PP</strong>
-            </span>
-          </div>
-        </div>
-      </section>
-
-      {/* SECTION 2: SYSTEM LANGUAGE (Clean Toggle, No Parentheses) */}
-      <section className="bg-white rounded-md border-2 border-slate-300 p-6 shadow-xs space-y-4">
-        <div className="flex items-center gap-3">
-          <div className="w-9 h-9 rounded-sm bg-blue-50 border-2 border-blue-300 flex items-center justify-center text-blue-700">
-            <Languages className="w-5 h-5" />
-          </div>
+      {/* Section 1: Display & Language Preferences */}
+      <section className="rounded-2xl bg-white border border-[#E6E1D6] divide-y divide-[#EFECE4]">
+        <div className="p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div>
-            <h3 className="font-poppins font-bold text-base text-[#0F2747]">
-              {isVi ? "Ngôn Ngữ Giao Diện" : "Display Language"}
+            <h3 className="text-sm font-semibold text-[#0F2747]">
+              {isVi ? "Ngôn ngữ giao diện" : "Interface Language"}
             </h3>
-            <p className="text-xs text-slate-500">
+            <p className="text-xs text-[#64748B] mt-0.5">
               {isVi
-                ? "Chuyển đổi toàn diện ngôn ngữ trên toàn bộ nền tảng"
-                : "Switch application language across the platform"}
+                ? "Chuyển đổi tức thì giữa Tiếng Việt và Tiếng Anh."
+                : "Switch immediately between Vietnamese and English."}
             </p>
           </div>
+
+          <div className="inline-flex p-1 rounded-xl bg-[#FAF8F4] border border-[#E6E1D6] self-start sm:self-auto">
+            <button
+              type="button"
+              onClick={() => setLanguage("vi")}
+              className={`px-3.5 py-1.5 rounded-lg text-xs font-medium transition-colors cursor-pointer ${
+                isVi
+                  ? "bg-white text-[#0F2747] shadow-2xs font-semibold"
+                  : "text-[#64748B] hover:text-[#0F2747]"
+              }`}
+            >
+              Tiếng Việt
+            </button>
+            <button
+              type="button"
+              onClick={() => setLanguage("en")}
+              className={`px-3.5 py-1.5 rounded-lg text-xs font-medium transition-colors cursor-pointer ${
+                !isVi
+                  ? "bg-white text-[#0F2747] shadow-2xs font-semibold"
+                  : "text-[#64748B] hover:text-[#0F2747]"
+              }`}
+            >
+              English
+            </button>
+          </div>
         </div>
 
-        <div className="grid grid-cols-2 gap-3 pt-2">
+        <div className="p-5 sm:p-6 flex items-center justify-between gap-4">
+          <div>
+            <h3 className="text-sm font-semibold text-[#0F2747] flex items-center gap-2">
+              <Bell className="w-4 h-4 text-[#64748B]" />
+              <span>{isVi ? "Nhắc lịch trước buổi học" : "Session Reminders"}</span>
+            </h3>
+            <p className="text-xs text-[#64748B] mt-0.5">
+              {isVi
+                ? "Hiển thị nhắc nhở 15 phút trước khi lớp học bạn đăng ký bắt đầu."
+                : "Show a reminder 15 minutes before your booked sessions begin."}
+            </p>
+          </div>
+
           <button
             type="button"
-            onClick={() => setLanguage("vi")}
-            className={`p-3 rounded-sm border-2 font-bold text-xs flex items-center justify-between transition cursor-pointer ${
-              language === "vi"
-                ? "bg-[#FFF9EF] border-[#0F2747] text-[#0F2747] shadow-xs"
-                : "bg-white border-slate-200 hover:border-slate-400 text-slate-600"
+            role="switch"
+            aria-checked={emailReminders}
+            onClick={() => setEmailReminders((v) => !v)}
+            className={`w-11 h-6 rounded-full transition-colors p-0.5 cursor-pointer shrink-0 ${
+              emailReminders ? "bg-[#0F2747]" : "bg-[#D5CEC0]"
             }`}
           >
-            <span>Tiếng Việt</span>
-            {language === "vi" && <Check className="w-4 h-4 text-[#0F2747]" />}
+            <span
+              className={`block w-5 h-5 rounded-full bg-white shadow-xs transition-transform ${
+                emailReminders ? "translate-x-5" : "translate-x-0"
+              }`}
+            />
           </button>
+        </div>
+
+        <div className="p-5 sm:p-6 flex items-center justify-between gap-4">
+          <div>
+            <h3 className="text-sm font-semibold text-[#0F2747]">
+              {isVi ? "Chế độ lịch gọn nhẹ" : "Compact Schedule View"}
+            </h3>
+            <p className="text-xs text-[#64748B] mt-0.5">
+              {isVi
+                ? "Ưu tiên hiển thị nhiều khung giờ hơn trên màn hình nhỏ."
+                : "Show denser time slots on smaller laptop screens."}
+            </p>
+          </div>
 
           <button
             type="button"
-            onClick={() => setLanguage("en")}
-            className={`p-3 rounded-sm border-2 font-bold text-xs flex items-center justify-between transition cursor-pointer ${
-              language === "en"
-                ? "bg-[#FFF9EF] border-[#0F2747] text-[#0F2747] shadow-xs"
-                : "bg-white border-slate-200 hover:border-slate-400 text-slate-600"
+            role="switch"
+            aria-checked={compactCalendar}
+            onClick={() => setCompactCalendar((v) => !v)}
+            className={`w-11 h-6 rounded-full transition-colors p-0.5 cursor-pointer shrink-0 ${
+              compactCalendar ? "bg-[#0F2747]" : "bg-[#D5CEC0]"
             }`}
           >
-            <span>English</span>
-            {language === "en" && <Check className="w-4 h-4 text-[#0F2747]" />}
+            <span
+              className={`block w-5 h-5 rounded-full bg-white shadow-xs transition-transform ${
+                compactCalendar ? "translate-x-5" : "translate-x-0"
+              }`}
+            />
           </button>
         </div>
       </section>
 
-      {/* SECTION 4: VIRTUAL CLASSROOM & AUDIO */}
-      <section className="bg-white rounded-md border-2 border-slate-300 p-6 shadow-xs space-y-4">
-        <div className="flex items-center gap-3">
-          <div className="w-9 h-9 rounded-sm bg-amber-50 border-2 border-amber-300 flex items-center justify-center text-amber-700">
-            <Volume2 className="w-5 h-5" />
-          </div>
+      {/* Section 2: Quick Account Actions */}
+      <section className="rounded-2xl bg-white border border-[#E6E1D6] divide-y divide-[#EFECE4]">
+        <div className="p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div>
-            <h3 className="font-poppins font-bold text-base text-[#0F2747]">
-              {isVi ? "Phòng Học Ảo & Thiết Bị" : "Virtual Classroom & Audio"}
+            <h3 className="text-sm font-semibold text-[#0F2747]">
+              {isVi ? "Thông tin học sinh" : "Student Identity"}
             </h3>
-            <p className="text-xs text-slate-500">
-              {isVi
-                ? "Tùy chọn mặc định khi tham gia phòng học trực tuyến"
-                : "Default preferences when joining a live session"}
+            <p className="text-xs text-[#64748B] mt-0.5">
+              {user.realName || user.name} · {user.school} ({user.grade})
             </p>
           </div>
-        </div>
 
-        <div className="space-y-3 pt-2">
-          {/* Toggle: Auto mute mic */}
-          <div className="flex items-center justify-between p-3.5 rounded-sm bg-[#FAF7F2] border border-slate-200">
-            <div className="space-y-0.5">
-              <span className="text-xs font-bold text-[#0F2747] block">
-                {isVi ? "Tự động tắt Micro khi vào phòng" : "Auto-mute microphone on join"}
-              </span>
-              <span className="text-[11px] text-slate-500 block">
-                {isVi ? "Tránh tạp âm bất ngờ làm phiền lớp học" : "Avoid sudden background noises"}
-              </span>
-            </div>
+          {onOpenEditProfile && (
             <button
               type="button"
-              onClick={() => {
-                const next = !autoMuteMic;
-                setAutoMuteMic(next);
-                savePreferences({ autoMuteMic: next });
-              }}
-              className={`w-12 h-6 rounded-sm border-2 transition-colors relative cursor-pointer ${
-                autoMuteMic ? "bg-[#0F2747] border-[#0F2747]" : "bg-slate-200 border-slate-300"
-              }`}
+              onClick={onOpenEditProfile}
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#FAF8F4] hover:bg-[#F3EFE6] border border-[#E6E1D6] text-xs font-semibold text-[#0F2747] cursor-pointer self-start sm:self-auto"
             >
-              <div
-                className={`w-4 h-4 bg-white rounded-xs border border-slate-300 transition-transform ${
-                  autoMuteMic ? "translate-x-6" : "translate-x-0.5"
-                }`}
-              />
-            </button>
-          </div>
-
-          {/* Toggle: Auto disable camera */}
-          <div className="flex items-center justify-between p-3.5 rounded-sm bg-[#FAF7F2] border border-slate-200">
-            <div className="space-y-0.5">
-              <span className="text-xs font-bold text-[#0F2747] block">
-                {isVi ? "Tự động tắt Camera khi vào phòng" : "Auto-disable camera on join"}
-              </span>
-              <span className="text-[11px] text-slate-500 block">
-                {isVi ? "Chủ động bật webcam khi bạn đã sẵn sàng" : "Only turn on camera when you are ready"}
-              </span>
-            </div>
-            <button
-              type="button"
-              onClick={() => {
-                const next = !autoMuteCam;
-                setAutoMuteCam(next);
-                savePreferences({ autoMuteCam: next });
-              }}
-              className={`w-12 h-6 rounded-sm border-2 transition-colors relative cursor-pointer ${
-                autoMuteCam ? "bg-[#0F2747] border-[#0F2747]" : "bg-slate-200 border-slate-300"
-              }`}
-            >
-              <div
-                className={`w-4 h-4 bg-white rounded-xs border border-slate-300 transition-transform ${
-                  autoMuteCam ? "translate-x-6" : "translate-x-0.5"
-                }`}
-              />
-            </button>
-          </div>
-
-          {/* Toggle: Sound effects */}
-          <div className="flex items-center justify-between p-3.5 rounded-sm bg-[#FAF7F2] border border-slate-200">
-            <div className="space-y-0.5">
-              <span className="text-xs font-bold text-[#0F2747] block">
-                {isVi ? "Âm thanh hiệu ứng & chuông tương tác" : "Sound effects & reactions"}
-              </span>
-              <span className="text-[11px] text-slate-500 block">
-                {isVi ? "Phát tiếng click vui nhộn và phản hồi giơ tay" : "Play subtle cues for hand raises and chat"}
-              </span>
-            </div>
-            <button
-              type="button"
-              onClick={() => {
-                const next = !soundEffects;
-                setSoundEffects(next);
-                savePreferences({ soundEffects: next });
-              }}
-              className={`w-12 h-6 rounded-sm border-2 transition-colors relative cursor-pointer ${
-                soundEffects ? "bg-[#0F2747] border-[#0F2747]" : "bg-slate-200 border-slate-300"
-              }`}
-            >
-              <div
-                className={`w-4 h-4 bg-white rounded-xs border border-slate-300 transition-transform ${
-                  soundEffects ? "translate-x-6" : "translate-x-0.5"
-                }`}
-              />
-            </button>
-          </div>
-        </div>
-      </section>
-
-      {/* SECTION 5: NOTIFICATIONS */}
-      <section className="bg-white rounded-md border-2 border-slate-300 p-6 shadow-xs space-y-4">
-        <div className="flex items-center gap-3">
-          <div className="w-9 h-9 rounded-sm bg-purple-50 border-2 border-purple-300 flex items-center justify-center text-purple-700">
-            <Bell className="w-5 h-5" />
-          </div>
-          <div>
-            <h3 className="font-poppins font-bold text-base text-[#0F2747]">
-              {isVi ? "Thông Báo & Nhắc Nhở Học Tập" : "Notifications & Study Alerts"}
-            </h3>
-            <p className="text-xs text-slate-500">
-              {isVi ? "Lựa chọn các nội dung bạn muốn nhận thông báo" : "Choose which updates notify you"}
-            </p>
-          </div>
-        </div>
-
-        <div className="space-y-3 pt-2">
-          <div className="flex items-center justify-between p-3.5 rounded-sm bg-[#FAF7F2] border border-slate-200">
-            <span className="text-xs font-bold text-[#0F2747]">
-              {isVi ? "Nhắc lịch học trước 15 phút" : "Remind 15 minutes before session"}
-            </span>
-            <button
-              type="button"
-              onClick={() => {
-                const next = !notifSchedule;
-                setNotifSchedule(next);
-                savePreferences({ notifSchedule: next });
-              }}
-              className={`w-12 h-6 rounded-sm border-2 transition-colors relative cursor-pointer ${
-                notifSchedule ? "bg-[#0F2747] border-[#0F2747]" : "bg-slate-200 border-slate-300"
-              }`}
-            >
-              <div
-                className={`w-4 h-4 bg-white rounded-xs border border-slate-300 transition-transform ${
-                  notifSchedule ? "translate-x-6" : "translate-x-0.5"
-                }`}
-              />
-            </button>
-          </div>
-
-          <div className="flex items-center justify-between p-3.5 rounded-sm bg-[#FAF7F2] border border-slate-200">
-            <span className="text-xs font-bold text-[#0F2747]">
-              {isVi ? "Thông báo thưởng điểm Pencily Points (PP)" : "Pencily Points (PP) reward alerts"}
-            </span>
-            <button
-              type="button"
-              onClick={() => {
-                const next = !notifPoints;
-                setNotifPoints(next);
-                savePreferences({ notifPoints: next });
-              }}
-              className={`w-12 h-6 rounded-sm border-2 transition-colors relative cursor-pointer ${
-                notifPoints ? "bg-[#0F2747] border-[#0F2747]" : "bg-slate-200 border-slate-300"
-              }`}
-            >
-              <div
-                className={`w-4 h-4 bg-white rounded-xs border border-slate-300 transition-transform ${
-                  notifPoints ? "translate-x-6" : "translate-x-0.5"
-                }`}
-              />
-            </button>
-          </div>
-
-          <div className="flex items-center justify-between p-3.5 rounded-sm bg-[#FAF7F2] border border-slate-200">
-            <span className="text-xs font-bold text-[#0F2747]">
-              {isVi ? "Thông báo mở lớp học mới theo môn đã lưu" : "New class alerts for followed subjects"}
-            </span>
-            <button
-              type="button"
-              onClick={() => {
-                const next = !notifDocs;
-                setNotifDocs(next);
-                savePreferences({ notifDocs: next });
-              }}
-              className={`w-12 h-6 rounded-sm border-2 transition-colors relative cursor-pointer ${
-                notifDocs ? "bg-[#0F2747] border-[#0F2747]" : "bg-slate-200 border-slate-300"
-              }`}
-            >
-              <div
-                className={`w-4 h-4 bg-white rounded-xs border border-slate-300 transition-transform ${
-                  notifDocs ? "translate-x-6" : "translate-x-0.5"
-                }`}
-              />
-            </button>
-          </div>
-        </div>
-      </section>
-
-      {/* SECTION 6: PRIVACY & CREDENTIALS */}
-      <section className="bg-white rounded-md border-2 border-slate-300 p-6 shadow-xs space-y-4">
-        <div className="flex items-center gap-3">
-          <div className="w-9 h-9 rounded-sm bg-emerald-50 border-2 border-emerald-300 flex items-center justify-center text-emerald-700">
-            <Shield className="w-5 h-5" />
-          </div>
-          <div>
-            <h3 className="font-poppins font-bold text-base text-[#0F2747]">
-              {isVi ? "Quyền Riêng Tư & Dữ Liệu Hoạt Động" : "Privacy & Credentials"}
-            </h3>
-            <p className="text-xs text-slate-500">
-              {isVi
-                ? "Bảo vệ thông tin học đường và xuất chứng chỉ hoạt động ngoại khóa"
-                : "Protect your personal information and export activity credentials"}
-            </p>
-          </div>
-        </div>
-
-        <div className="space-y-3 pt-2">
-          <div className="flex items-center justify-between p-3.5 rounded-sm bg-[#FAF7F2] border border-slate-200">
-            <div className="space-y-0.5">
-              <span className="text-xs font-bold text-[#0F2747] block">
-                {isVi ? "Hiển thị trên Bảng xếp hạng học tập" : "Public profile on Leaderboard"}
-              </span>
-              <span className="text-[11px] text-slate-500 block">
-                {isVi ? "Cho phép bạn bè nhìn thấy số phút học và rank của bạn" : "Allow peers to see your learning minutes"}
-              </span>
-            </div>
-            <button
-              type="button"
-              onClick={() => {
-                const next = !showOnLeaderboard;
-                setShowOnLeaderboard(next);
-                savePreferences({ showOnLeaderboard: next });
-              }}
-              className={`w-12 h-6 rounded-sm border-2 transition-colors relative cursor-pointer ${
-                showOnLeaderboard ? "bg-[#0F2747] border-[#0F2747]" : "bg-slate-200 border-slate-300"
-              }`}
-            >
-              <div
-                className={`w-4 h-4 bg-white rounded-xs border border-slate-300 transition-transform ${
-                  showOnLeaderboard ? "translate-x-6" : "translate-x-0.5"
-                }`}
-              />
-            </button>
-          </div>
-
-          {/* Export Certificate action */}
-          <div className="p-4 rounded-sm bg-emerald-50/70 border-2 border-emerald-300 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <div className="space-y-0.5">
-              <span className="text-xs font-black text-emerald-950 block">
-                {isVi ? "Chứng Nhận Hoạt Động Ngoại Khóa" : "Official Extracurricular Certificate"}
-              </span>
-              <span className="text-[11px] text-emerald-800 block">
-                {isVi
-                  ? "Tải về chứng chỉ đính kèm hồ sơ du học & xét tuyển đại học"
-                  : "Download verified PDF certificate for college application"}
-              </span>
-            </div>
-
-            <button
-              type="button"
-              onClick={() => {
-                downloadPencilyCertificatePdf(user, language);
-              }}
-              className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-sm bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold transition border border-emerald-900 shadow-2xs cursor-pointer active:scale-95 whitespace-nowrap"
-            >
-              <Download className="w-3.5 h-3.5" />
-              <span>{isVi ? "Tải chứng chỉ PDF" : "Download PDF"}</span>
-            </button>
-          </div>
-        </div>
-      </section>
-
-      {/* SECTION 7: SYSTEM CONTROLS & LOGOUT */}
-      <section className="bg-white rounded-md border-2 border-slate-300 p-6 shadow-xs space-y-4">
-        <h3 className="font-poppins font-bold text-base text-[#0F2747]">
-          {isVi ? "Tác Vụ Hệ Thống" : "System Actions"}
-        </h3>
-
-        <div className="flex flex-wrap items-center gap-3 pt-2">
-          <button
-            type="button"
-            onClick={handleResetTour}
-            className="inline-flex items-center gap-2 px-3.5 py-2 rounded-sm bg-[#FFF9EF] hover:bg-[#FFF2D8] text-[#0F2747] border-2 border-amber-400 text-xs font-bold transition cursor-pointer active:scale-95 shadow-2xs"
-          >
-            <RotateCcw className="w-3.5 h-3.5 text-amber-600" />
-            <span>{isVi ? "Xem lại Tour Nhập Môn Tân Thủ" : "Replay Walkthrough Tour"}</span>
-          </button>
-
-          {onOpenReferModal && (
-            <button
-              type="button"
-              onClick={onOpenReferModal}
-              className="inline-flex items-center gap-2 px-3.5 py-2 rounded-sm bg-blue-50 hover:bg-blue-100 text-[#0F2747] border-2 border-blue-300 text-xs font-bold transition cursor-pointer active:scale-95 shadow-2xs"
-            >
-              <span>{isVi ? "Mời Bạn Học (+10 PP)" : "Refer a Friend (+10 PP)"}</span>
+              <Edit3 className="w-3.5 h-3.5 text-[#64748B]" />
+              <span>{isVi ? "Cập nhật thông tin" : "Update Info"}</span>
             </button>
           )}
-
-          <button
-            type="button"
-            onClick={logout}
-            className="inline-flex items-center gap-2 px-3.5 py-2 rounded-sm bg-red-50 hover:bg-red-100 text-red-700 border-2 border-red-300 text-xs font-bold transition cursor-pointer active:scale-95 shadow-2xs ml-auto"
-          >
-            <LogOut className="w-3.5 h-3.5 text-red-600" />
-            <span>{isVi ? "Đăng Xuất Tài Khoản" : "Sign Out"}</span>
-          </button>
         </div>
+
+        {(onStartTour || onOpenReferModal) && (
+          <div className="p-5 sm:p-6 flex flex-wrap items-center gap-3">
+            {onStartTour && (
+              <button
+                type="button"
+                onClick={onStartTour}
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white hover:bg-[#FAF8F4] border border-[#E6E1D6] text-xs font-medium text-[#0F2747] cursor-pointer"
+              >
+                <Compass className="w-3.5 h-3.5 text-[#64748B]" />
+                <span>{isVi ? "Xem lại hướng dẫn tân thủ" : "Replay Guided Tour"}</span>
+              </button>
+            )}
+            {onOpenReferModal && (
+              <button
+                type="button"
+                onClick={onOpenReferModal}
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white hover:bg-[#FAF8F4] border border-[#E6E1D6] text-xs font-medium text-[#0F2747] cursor-pointer"
+              >
+                <UserPlus className="w-3.5 h-3.5 text-[#64748B]" />
+                <span>{isVi ? "Lấy mã mời bạn bè (+10 PP)" : "Get Referral Code (+10 PP)"}</span>
+              </button>
+            )}
+          </div>
+        )}
+
+        {backendAuthenticated && (
+          <div className="p-5 sm:p-6 flex items-center justify-between gap-4">
+            <div>
+              <h3 className="text-sm font-semibold text-rose-700">
+                {isVi ? "Đăng xuất khỏi thiết bị này" : "Sign out of this device"}
+              </h3>
+              <p className="text-xs text-[#64748B] mt-0.5">
+                {isVi
+                  ? "Dữ liệu hồ sơ và điểm PP của bạn vẫn được lưu an toàn."
+                  : "Your profile and Pencily Points remain safely stored."}
+              </p>
+            </div>
+
+            <button
+              type="button"
+              onClick={handleSignOut}
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 border border-rose-200 text-xs font-semibold text-rose-700 cursor-pointer shrink-0"
+            >
+              <LogOut className="w-3.5 h-3.5" />
+              <span>{isVi ? "Đăng xuất" : "Sign Out"}</span>
+            </button>
+          </div>
+        )}
       </section>
     </div>
   );

@@ -1,24 +1,42 @@
 import type { Metadata } from "next";
-import { Lora } from "next/font/google";
+import { Plus_Jakarta_Sans, Lora, JetBrains_Mono } from "next/font/google";
 import "./globals.css";
+import { PencilyProvider } from "@/context/PencilyContext";
+import { PencilyMascotCompanion } from "@/components/PencilyMascotCompanion";
+
+const plusJakartaSans = Plus_Jakarta_Sans({
+  variable: "--font-sans",
+  subsets: ["latin", "vietnamese"],
+  weight: ["400", "500", "600", "700", "800"],
+  display: "swap",
+});
 
 const lora = Lora({
-  variable: "--font-lora",
+  variable: "--font-serif",
   subsets: ["latin", "vietnamese"],
+  weight: ["500", "600", "700"],
+  style: ["normal", "italic"],
+  display: "swap",
+});
+
+const jetbrainsMono = JetBrains_Mono({
+  variable: "--font-mono",
+  subsets: ["latin", "vietnamese"],
+  weight: ["400", "500", "600", "700"],
   display: "swap",
 });
 
 export const metadata: Metadata = {
-  title: "The Pencily",
+  title: "The Pencily — Cộng đồng học tập đồng đẳng cho học sinh THPT",
   description:
-    "A student-led peer-learning community built by students, for students. Nền tảng học tập đồng đẳng do học sinh khởi xướng.",
+    "A student-led peer-learning community built by students, for students. Nền tảng học tập đồng đẳng 100% phi lợi nhuận do học sinh khởi xướng.",
   keywords: [
     "The Pencily",
     "Peer Learning",
     "Học sinh",
     "Tutor",
     "Study Group",
-    "Schoolhouse",
+    "Digital SAT",
     "Cộng đồng học tập",
   ],
   icons: {
@@ -34,9 +52,6 @@ export const metadata: Metadata = {
   },
 };
 
-import { PencilyProvider } from "@/context/PencilyContext";
-import { PencilyMascotCompanion } from "@/components/PencilyMascotCompanion";
-
 export default function RootLayout({
   children,
 }: Readonly<{
@@ -45,9 +60,9 @@ export default function RootLayout({
   return (
     <html
       lang="vi"
-      className={`${lora.variable} h-full antialiased`}
+      className={`${plusJakartaSans.variable} ${lora.variable} ${jetbrainsMono.variable} h-full antialiased`}
     >
-      <body className="min-h-full flex flex-col bg-[#FAF7EE] text-[#0F2747]">
+      <body className="min-h-full flex flex-col bg-[#FAF8F4] text-[#0F2747] font-sans">
         <PencilyProvider>
           {children}
           <PencilyMascotCompanion />
@@ -56,4 +71,3 @@ export default function RootLayout({
     </html>
   );
 }
-

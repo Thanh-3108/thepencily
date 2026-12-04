@@ -6,11 +6,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { Logo } from "@/components/Logo";
 import { usePencily } from "@/context/PencilyContext";
 import { supabase } from "@/lib/supabaseClient";
-import {
-  ArrowLeft,
-  CheckCircle2,
-  AlertCircle,
-} from "lucide-react";
+import { ArrowLeft, CheckCircle2, AlertCircle, ArrowRight } from "lucide-react";
 
 function GoogleIcon() {
   return (
@@ -42,37 +38,40 @@ function SignInContent() {
   const isVi = language === "vi";
 
   const redirectParam = searchParams.get("redirect");
-
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   if (isLoggedIn) {
     return (
-      <div className="h-[100dvh] bg-[#FFF9EF] flex flex-col items-center justify-center p-4 text-center">
-        <div className="max-w-md w-full bg-white rounded-3xl p-7 sm:p-9 border border-[#E6DEC8] shadow-pencily-soft space-y-4 animate-fade-quick">
-          <div className="w-12 h-12 mx-auto rounded-2xl bg-emerald-100 text-emerald-700 flex items-center justify-center">
-            <CheckCircle2 className="w-7 h-7" />
+      <div className="min-h-[100dvh] bg-[#FAF8F4] flex flex-col items-center justify-center p-4 text-center">
+        <div className="max-w-md w-full bg-white rounded-2xl p-8 border border-[#E6E1D6] shadow-pencily-soft space-y-5 animate-fadeIn">
+          <div className="w-12 h-12 mx-auto rounded-2xl bg-emerald-50 border border-emerald-200 text-[#15803D] flex items-center justify-center">
+            <CheckCircle2 className="w-6 h-6" />
           </div>
-          <h2 className="text-xl font-bold text-[#0F2747]">
-            {isVi ? "Bạn đã đăng nhập!" : "Already Signed In!"}
-          </h2>
-          <p className="text-xs sm:text-sm text-[#526277]">
-            {isVi
-              ? "Tài khoản The Pencily của bạn hiện đang hoạt động."
-              : "Your The Pencily account is active."}
-          </p>
-          <div className="pt-2 flex flex-col gap-2.5">
+          <div className="space-y-1.5">
+            <h2 className="font-editorial text-2xl font-semibold text-[#0F2747]">
+              {isVi ? "Bạn đã đăng nhập" : "You are signed in"}
+            </h2>
+            <p className="text-sm text-[#64748B]">
+              {isVi
+                ? "Tài khoản The Pencily của bạn hiện đang hoạt động."
+                : "Your The Pencily account is active."}
+            </p>
+          </div>
+          <div className="pt-1 flex flex-col gap-2.5">
             <button
+              type="button"
               onClick={() => router.push(redirectParam || "/dashboard")}
-              className="w-full py-3 px-5 rounded-full bg-[#0F2747] hover:bg-[#193B6B] text-white font-semibold text-xs sm:text-sm shadow-tactile-navy transition cursor-pointer"
+              className="w-full inline-flex items-center justify-center gap-2 py-3 px-5 rounded-xl bg-[#0F2747] hover:bg-[#1B3A63] text-white font-semibold text-sm transition-colors cursor-pointer"
             >
-              {isVi ? "Vào Dashboard ngay →" : "Go to Dashboard →"}
+              <span>{isVi ? "Vào Dashboard" : "Open Dashboard"}</span>
+              <ArrowRight className="w-4 h-4 text-[#FFC83D]" />
             </button>
             <Link
               href="/"
-              className="w-full py-2.5 px-5 rounded-full border border-[#E6DEC8] text-[#0F2747] hover:bg-[#FAF7EE] font-semibold text-xs sm:text-sm transition cursor-pointer"
+              className="w-full py-2.5 px-5 rounded-xl border border-[#E6E1D6] text-[#475569] hover:text-[#0F2747] hover:bg-[#FAF8F4] font-medium text-sm transition-colors"
             >
-              {isVi ? "Về Trang chủ" : "Back to Home"}
+              {isVi ? "Về trang chủ" : "Back to Home"}
             </Link>
           </div>
         </div>
@@ -94,7 +93,9 @@ function SignInContent() {
     setIsSubmitting(true);
     try {
       const nextTarget = redirectParam || "/onboarding";
-      const callbackUrl = `${window.location.origin}/auth/callback?next=${encodeURIComponent(nextTarget)}`;
+      const callbackUrl = `${window.location.origin}/auth/callback?next=${encodeURIComponent(
+        nextTarget
+      )}`;
       const { error } = await supabase.auth.signInWithOAuth({
         provider: "google",
         options: {
@@ -121,71 +122,86 @@ function SignInContent() {
   };
 
   return (
-    <div className="h-[100dvh] max-h-[100dvh] bg-[#FFF9EF] flex flex-col justify-between overflow-y-auto selection:bg-[#FFC83D] selection:text-[#0F2747]">
-      {/* Top Header */}
-      <header className="w-full py-3 px-4 sm:px-8 max-w-6xl mx-auto flex items-center justify-between shrink-0">
+    <div className="min-h-[100dvh] bg-[#FAF8F4] flex flex-col justify-between text-[#0F2747]">
+      <header className="w-full py-5 px-5 sm:px-8 max-w-6xl mx-auto flex items-center justify-between">
         <Link
           href="/"
-          className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#0F2747] hover:text-[#4F7ECB] transition group cursor-pointer"
+          className="inline-flex items-center gap-1.5 text-sm font-medium text-[#475569] hover:text-[#0F2747] transition-colors"
         >
-          <ArrowLeft className="w-3.5 h-3.5 transition-transform group-hover:-translate-x-1" />
+          <ArrowLeft className="w-4 h-4" />
           <span>{isVi ? "Trang chủ" : "Home"}</span>
         </Link>
-        <Link href="/" title="The Pencily">
+        <Link href="/" aria-label="The Pencily">
           <Logo variant="nav" size="sm" />
         </Link>
       </header>
 
-      {/* Main Card */}
-      <main className="flex-1 flex items-center justify-center p-4 sm:p-6">
-        <div className="w-full max-w-[460px] bg-white rounded-3xl border border-[#E6DEC8] shadow-pencily-soft p-6 sm:p-8 space-y-5">
-          {/* Header titles */}
-          <div className="text-center space-y-2">
-            <div className="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-[#FFF6DC] text-amber-800 text-[11px] font-semibold">
-              <span>{isVi ? "Cổng Học Sinh The Pencily" : "The Pencily Portal"}</span>
-            </div>
-            <h1 className="text-2xl sm:text-[26px] font-bold text-[#0F2747] tracking-tight">
-              {isVi ? "Tham gia The Pencily" : "Continue to The Pencily"}
+      <main className="flex-1 flex items-center justify-center px-5 py-8">
+        <div className="w-full max-w-[440px] bg-white rounded-2xl border border-[#E6E1D6] shadow-pencily-soft p-7 sm:p-9 space-y-6">
+          <div className="space-y-2">
+            <p className="text-xs font-semibold text-[#2563EB]">
+              {isVi ? "Cổng học sinh The Pencily" : "The Pencily Student Portal"}
+            </p>
+            <h1 className="font-editorial text-2xl sm:text-3xl font-semibold text-[#0F2747]">
+              {isVi ? "Đăng nhập để bắt đầu học" : "Sign in to start learning"}
             </h1>
-            <p className="text-xs sm:text-sm text-[#526277] leading-relaxed">
+            <p className="text-sm text-[#64748B] leading-relaxed">
               {isVi
-                ? "Đăng nhập hoặc tạo tài khoản chỉ với 1 chạm bằng Google — không cần mật khẩu."
-                : "Sign in or create your account in one tap with Google — no password needed."}
+                ? "Một chạm với tài khoản Google để lưu lịch học, tích lũy Pencily Points và xuất chứng nhận — hoàn toàn miễn phí."
+                : "One tap with Google to save bookings, earn Pencily Points, and export certificates — always free."}
             </p>
           </div>
 
-          {/* Error alert */}
           {errorMessage && (
-            <div className="p-3 rounded-2xl bg-rose-50 border border-rose-200 text-rose-700 text-xs flex items-start gap-2 animate-fade-quick">
+            <div className="p-3.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-xs flex items-start gap-2">
               <AlertCircle className="w-4 h-4 text-rose-600 shrink-0 mt-0.5" />
-              <div>{errorMessage}</div>
+              <span>{errorMessage}</span>
             </div>
           )}
 
-          {/* Google OAuth Button */}
-          <button
-            type="button"
-            onClick={() => void handleGoogleAuth()}
-            disabled={isSubmitting}
-            className="w-full py-3.5 px-5 rounded-full bg-white hover:bg-[#FAF7EE] text-[#0F2747] font-bold text-sm border-2 border-[#0F2747]/15 hover:border-[#0F2747] shadow-pencily-soft transition-all cursor-pointer disabled:opacity-60 flex items-center justify-center gap-3 active:scale-[0.99]"
-          >
-            <GoogleIcon />
-            <span>
-              {isSubmitting
-                ? isVi
-                  ? "Đang chuyển hướng tới Google..."
-                  : "Redirecting to Google..."
-                : isVi
-                ? "Tiếp tục với Google"
-                : "Continue with Google"}
-            </span>
-          </button>
+          <div className="space-y-3">
+            <button
+              type="button"
+              onClick={() => void handleGoogleAuth()}
+              disabled={isSubmitting}
+              className="w-full py-3.5 px-5 rounded-xl bg-white hover:bg-[#FAF8F4] text-[#0F2747] font-semibold text-sm border border-[#D8D1C4] hover:border-[#0F2747] transition-colors cursor-pointer disabled:opacity-60 flex items-center justify-center gap-3 shadow-2xs"
+            >
+              <GoogleIcon />
+              <span>
+                {isSubmitting
+                  ? isVi
+                    ? "Đang chuyển hướng tới Google..."
+                    : "Redirecting to Google..."
+                  : isVi
+                  ? "Tiếp tục với Google"
+                  : "Continue with Google"}
+              </span>
+            </button>
+
+            <Link
+              href="/dashboard"
+              className="block text-center text-xs font-medium text-[#64748B] hover:text-[#0F2747] py-1.5 transition-colors"
+            >
+              {isVi ? "Hoặc xem trước Dashboard ở chế độ khách" : "Or preview the Dashboard as a guest"}
+            </Link>
+          </div>
+
+          <p className="text-[11px] text-[#94A3B8] leading-relaxed pt-4 border-t border-[#EFECE4]">
+            {isVi ? "Bằng việc tiếp tục, bạn đồng ý với " : "By continuing, you agree to our "}
+            <Link href="/terms" className="text-[#475569] hover:underline">
+              {isVi ? "Điều khoản" : "Terms"}
+            </Link>
+            {isVi ? " và " : " and "}
+            <Link href="/privacy" className="text-[#475569] hover:underline">
+              {isVi ? "Chính sách bảo mật" : "Privacy Policy"}
+            </Link>
+            .
+          </p>
         </div>
       </main>
 
-      {/* Footer */}
-      <footer className="w-full py-2.5 text-center text-[11px] text-[#687280] shrink-0">
-        The Pencily: Built by Students, For Students.
+      <footer className="w-full py-4 text-center text-xs text-[#94A3B8]">
+        The Pencily · 100% phi lợi nhuận
       </footer>
     </div>
   );
@@ -195,8 +211,8 @@ export default function SignInPage() {
   return (
     <Suspense
       fallback={
-        <div className="h-[100dvh] bg-[#FFF9EF] flex items-center justify-center p-4 text-[#0F2747]">
-          <div className="text-xs font-bold font-mono">Loading The Pencily Portal...</div>
+        <div className="min-h-[100dvh] bg-[#FAF8F4] flex items-center justify-center p-4 text-sm text-[#64748B]">
+          Đang tải...
         </div>
       }
     >

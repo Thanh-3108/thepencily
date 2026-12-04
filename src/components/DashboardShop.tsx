@@ -1,162 +1,92 @@
 "use client";
 
-import React, { useState, useMemo } from "react";
-import {
-  Search,
-  Check,
-  CheckCircle2,
-  Lock,
-  ArrowRight,
-  Download,
-  Calendar,
-  ExternalLink,
-  HelpCircle,
-  X,
-  Award,
-  ShoppingBag,
-  SlidersHorizontal,
-  ChevronDown,
-} from "lucide-react";
-import { useEffect } from "react";
-import { api } from "@/lib/api";
+import React, { useState } from "react";
+import { Check, Gift, X, Sparkles, ArrowRight } from "lucide-react";
 import { usePencily } from "@/context/PencilyContext";
-import { DashboardTab } from "@/components/DashboardSidebar";
+import type { DashboardTab } from "./DashboardSidebar";
 
 export interface ShopItem {
   id: string;
-  category: "materials" | "privilege" | "exams" | "profile";
+  category: "materials" | "mentoring" | "community";
   categoryLabelVi: string;
   categoryLabelEn: string;
   titleVi: string;
   titleEn: string;
+  descVi: string;
+  descEn: string;
   cost: number;
-  descriptionVi: string;
-  descriptionEn: string;
-  badgeTextVi: string;
-  badgeTextEn: string;
-  badgeStyle: "hot" | "flagship" | "limited" | "exclusive" | "standard";
-  fulfillmentType: "download" | "booking" | "badge";
-  fulfillmentTextVi: string;
-  fulfillmentTextEn: string;
-  previewNoteVi: string;
-  previewNoteEn: string;
-  actionUrl?: string;
-  accentBg: string;
-  accentColor: string;
-  isFeatured?: boolean;
+  deliveryVi: string;
+  deliveryEn: string;
 }
 
+type RewardItem = ShopItem;
+
+// IDs and costs strictly aligned with backend REWARD_COSTS in src/lib/platform.ts
 export const SHOP_ITEMS: ShopItem[] = [
   {
-    id: "item-placeholder-mentoring",
-    category: "privilege",
-    categoryLabelVi: "Vé kèm 1-1 & Flagship",
-    categoryLabelEn: "1-on-1 & Flagship",
-    titleVi: "Suất Kèm 1-1 & Tham Vấn Chuyên Sâu Cùng Peer Tutor",
-    titleEn: "1-on-1 Peer Mentorship & Strategy Pass",
-    cost: 50,
-    descriptionVi: "Buổi đồng hành 60 phút cùng các Peer Tutor đạt IELTS 8.0+, SAT 1500+ hoặc thủ khoa trường chuyên để giải đáp bài khó, sửa bài luận hoặc tư vấn chiến lược học tập.",
-    descriptionEn: "A 60-minute private consultation with top student mentors (IELTS 8.0+, SAT 1500+, or gifted school toppers) for deep essay reviews and exam strategies.",
-    badgeTextVi: "ĐẶC QUYỀN HOT",
-    badgeTextEn: "TOP PRIVILEGE",
-    badgeStyle: "exclusive",
-    fulfillmentType: "booking",
-    fulfillmentTextVi: "Đặt lịch học trực tuyến",
-    fulfillmentTextEn: "Book online session",
-    previewNoteVi: "Xếp lịch theo yêu cầu trong vòng 48h",
-    previewNoteEn: "Scheduled on demand within 48h",
-    actionUrl: "/dashboard?tab=classes",
-    accentBg: "bg-blue-50",
-    accentColor: "text-blue-600",
-    isFeatured: true,
+    id: "item-placeholder-avatar-frame",
+    category: "community",
+    categoryLabelVi: "Hồ sơ cộng đồng",
+    categoryLabelEn: "Profile Perk",
+    titleVi: "Huy hiệu & Khung học viên tiêu biểu",
+    titleEn: "Featured Student Profile Frame",
+    descVi: "Ghi nhận sự kiên trì học tập của bạn bằng huy hiệu hiển thị trên hồ sơ và bảng xếp hạng The Pencily.",
+    descEn: "Highlight your consistent study streak with a verified badge on your profile and community leaderboard.",
+    cost: 20,
+    deliveryVi: "Kích hoạt tức thì",
+    deliveryEn: "Instant unlock",
+  },
+  {
+    id: "item-placeholder-discord-role",
+    category: "community",
+    categoryLabelVi: "Cộng đồng",
+    categoryLabelEn: "Community",
+    titleVi: "Danh hiệu Thành viên Tích cực",
+    titleEn: "Active Scholar Community Role",
+    descVi: "Mở quyền ưu tiên đề xuất chuyên đề học mới và tham gia sớm các đợt tuyển Peer Tutor.",
+    descEn: "Priority topic voting and early access to upcoming Peer Tutor cohorts and study sprints.",
+    cost: 25,
+    deliveryVi: "Kích hoạt tức thì",
+    deliveryEn: "Instant unlock",
   },
   {
     id: "item-placeholder-materials",
     category: "materials",
-    categoryLabelVi: "Tài liệu & Mindmap",
-    categoryLabelEn: "Study Materials",
-    titleVi: "Sổ Tay Toàn Diện: Tổng Hợp Công Thức & Dạng Bài Lớp 12",
-    titleEn: "Ultimate STEM Handbook: Grade 12 High-Yield Formula Vault",
+    categoryLabelVi: "Tài liệu chọn lọc",
+    categoryLabelEn: "Study Vault",
+    titleVi: "Sổ tay công thức & Ghi chú trọng tâm",
+    titleEn: "Curated Formula & Concept Handbook",
+    descVi: "Bộ ghi chú cô đọng Toán, Khoa học và Tiếng Anh do các Peer Tutor khóa trước biên soạn.",
+    descEn: "Concise Math, Science, and English revision sheets compiled by senior Peer Tutors.",
     cost: 30,
-    descriptionVi: "Bộ cẩm nang tóm tắt cô đọng 100% công thức Toán, Lý, Hóa, Sinh lớp 12 do Ban Học thuật The Pencily biên soạn và kiểm duyệt, kèm ví dụ mẫu minh họa trực quan.",
-    descriptionEn: "Condensed formula cheat sheets covering 100% core Grade 12 STEM topics, curated and verified by The Pencily Academic Board with step-by-step illustrations.",
-    badgeTextVi: "TÀI LIỆU VÀNG",
-    badgeTextEn: "GOLDEN GUIDE",
-    badgeStyle: "flagship",
-    fulfillmentType: "download",
-    fulfillmentTextVi: "Tải file PDF trọn bộ",
-    fulfillmentTextEn: "Download Full PDF",
-    previewNoteVi: "Bản quyền The Pencily • Cập nhật 2026",
-    previewNoteEn: "Official Pencily Edition • 2026",
-    actionUrl: "https://drive.google.com",
-    accentBg: "bg-amber-50",
-    accentColor: "text-amber-600",
-    isFeatured: true,
+    deliveryVi: "Tải PDF tức thì",
+    deliveryEn: "Instant PDF",
   },
   {
     id: "item-placeholder-exams",
-    category: "exams",
-    categoryLabelVi: "Kho Đề Chuyên & Forecast",
-    categoryLabelEn: "Exam Vault",
-    titleVi: "Kho Tuyển Tập Đề Thi Thử & Barem Chấm Các Trường Chuyên",
-    titleEn: "Gifted Schools Mock Exam Bank & Step-by-Step Solutions",
+    category: "materials",
+    categoryLabelVi: "Tài liệu chọn lọc",
+    categoryLabelEn: "Exam Prep",
+    titleVi: "Bộ đề ôn tập có phân tích lời giải",
+    titleEn: "Annotated Practice Exam Pack",
+    descVi: "Tuyển tập đề thi mẫu kèm giải thích bẫy thường gặp và hướng dẫn phân bổ thời gian.",
+    descEn: "Curated mock exam sets with step-by-step error breakdowns and pacing tips.",
     cost: 40,
-    descriptionVi: "Bộ đề thi thử tuyển chọn từ Phổ Thông Năng Khiếu, Chuyên Lê Hồng Phong, Chuyên Hà Nội - Amsterdam có đáp án và phân tích lỗi sai từng bước.",
-    descriptionEn: "Selected mock exams from Vietnam's leading gifted high schools with detailed rubrics and common pitfall explanations.",
-    badgeTextVi: "NGÂN HÀNG ĐỀ",
-    badgeTextEn: "EXAM VAULT",
-    badgeStyle: "standard",
-    fulfillmentType: "download",
-    fulfillmentTextVi: "Mở kho đề trực tuyến",
-    fulfillmentTextEn: "Open Exam Vault",
-    previewNoteVi: "Hơn 50 bộ đề kèm barem chấm chi tiết",
-    previewNoteEn: "Over 50 curated mock tests with keys",
-    actionUrl: "https://drive.google.com",
-    accentBg: "bg-indigo-50",
-    accentColor: "text-indigo-600",
+    deliveryVi: "Tải PDF tức thì",
+    deliveryEn: "Instant PDF",
   },
   {
-    id: "item-placeholder-discord-role",
-    category: "profile",
-    categoryLabelVi: "Hồ sơ & Danh hiệu VIP",
-    categoryLabelEn: "Profile & Badges",
-    titleVi: "Huy Hiệu Học Bá VIP & Khung Hồ Sơ Đặc Biệt",
-    titleEn: "VIP Scholar Badge & Special Profile Recognition",
-    cost: 25,
-    descriptionVi: "Kích hoạt danh hiệu VIP trên nền tảng The Pencily, mở khóa quyền ưu tiên tham vấn chuyên đề cùng gia sư và hiển thị nổi bật trên bảng xếp hạng.",
-    descriptionEn: "Unlocks the distinguished VIP badge on The Pencily platform, priority access to study lounges, and recognition on community leaderboards.",
-    badgeTextVi: "DANH HIỆU VIP",
-    badgeTextEn: "VIP BADGE",
-    badgeStyle: "hot",
-    fulfillmentType: "badge",
-    fulfillmentTextVi: "Kích hoạt trên tài khoản",
-    fulfillmentTextEn: "Equip on Profile",
-    previewNoteVi: "Hiển thị vĩnh viễn trên hồ sơ The Pencily",
-    previewNoteEn: "Permanently linked to your account",
-    actionUrl: "/dashboard?tab=profile",
-    accentBg: "bg-purple-50",
-    accentColor: "text-purple-600",
-  },
-  {
-    id: "item-placeholder-avatar-frame",
-    category: "profile",
-    categoryLabelVi: "Hồ sơ & Danh hiệu VIP",
-    categoryLabelEn: "Profile & Badges",
-    titleVi: "Khung Avatar Danh Dự: Học Giả Tinh Hoa The Pencily",
-    titleEn: "Elite Scholar Profile Frame & Honor Badge",
-    cost: 20,
-    descriptionVi: "Khung trang trí avatar phong cách sổ tay thủ công danh dự hiển thị trên hồ sơ cá nhân và danh sách thành viên trong các phòng học trực tuyến.",
-    descriptionEn: "Exclusive handcrafted stationery avatar border displayed on your profile and live classroom rosters.",
-    badgeTextVi: "KHUNG HỒ SƠ",
-    badgeTextEn: "PROFILE FRAME",
-    badgeStyle: "standard",
-    fulfillmentType: "badge",
-    fulfillmentTextVi: "Kích hoạt trên hồ sơ web",
-    fulfillmentTextEn: "Equip on Web Profile",
-    previewNoteVi: "Hiển thị vĩnh viễn trên tài khoản",
-    previewNoteEn: "Permanently linked to your account",
-    accentBg: "bg-emerald-50",
-    accentColor: "text-emerald-600",
+    id: "item-placeholder-mentoring",
+    category: "mentoring",
+    categoryLabelVi: "Cố vấn 1-1",
+    categoryLabelEn: "1-on-1 Review",
+    titleVi: "Buổi cố vấn 1-1 hoặc góp ý bài luận",
+    titleEn: "1-on-1 Mentoring or Essay Review",
+    descVi: "Gặp trực tiếp Peer Tutor 30 phút để tháo gỡ bài khó, luyện IELTS Speaking hoặc nhận góp ý bài luận.",
+    descEn: "Book a 30-minute 1-on-1 session for tough homework, IELTS Speaking drills, or essay feedback.",
+    cost: 50,
+    deliveryVi: "Phòng học trực tuyến",
+    deliveryEn: "Live Web Room",
   },
 ];
 
@@ -165,640 +95,251 @@ interface DashboardShopProps {
 }
 
 export function DashboardShop({ onSelectTab }: DashboardShopProps) {
-  const { user, redeemReward, backendAuthenticated, language } = usePencily();
+  const { user, language, redeemReward, backendAuthenticated } = usePencily();
   const isVi = language === "vi";
 
-  // Filter & Search states
-  const [activeCategory, setActiveCategory] = useState<string>("all");
-  const [activePriceRange, setActivePriceRange] = useState<"all" | "under50" | "50to100" | "over100">("all");
-  const [onlyAffordable, setOnlyAffordable] = useState<boolean>(false);
-  const [searchQuery, setSearchQuery] = useState<string>("");
-  const [sortBy, setSortBy] = useState<"featured" | "price-asc" | "price-desc" | "title">("featured");
+  const [category, setCategory] = useState<"all" | "materials" | "mentoring" | "community">("all");
+  const [selectedReward, setSelectedReward] = useState<RewardItem | null>(null);
+  const [redeeming, setRedeeming] = useState(false);
+  const [redeemFeedback, setRedeemFeedback] = useState<string | null>(null);
 
-  // Redeemed items tracking
-  const [redemptions, setRedemptions] = useState<{userId:string;ids:string[]}>({userId:"",ids:[]});
-  const redeemedIds = redemptions.userId === user.id ? redemptions.ids : [];
-  const [selectedReward, setSelectedReward] = useState<ShopItem | null>(null);
-  const [isSuccessModalOpen, setIsSuccessModalOpen] = useState(false);
-  const [isHowToEarnOpen, setIsHowToEarnOpen] = useState(false);
-  const [isRedeemedHistoryOpen, setIsRedeemedHistoryOpen] = useState(false);
+  const visibleRewards =
+    category === "all" ? SHOP_ITEMS : SHOP_ITEMS.filter((r) => r.category === category);
 
-  useEffect(() => {
-    if (!backendAuthenticated) return;
-    let active = true;
-    void api<{ids:string[]}>("/api/rewards").then((result) => {if(active)setRedemptions({userId:user.id,ids:result.ids});}).catch(() => {});
-    return () => {active=false;};
-  }, [backendAuthenticated, user.id]);
-
-  const handleRedeem = async (item: ShopItem) => {
-    if (user.points < item.cost || redeemedIds.includes(item.id)) return;
-
-    // Deduct points
-    if (!(await redeemReward(item.id))) return;
-
-    // Save redemption
-    const next = Array.from(new Set([...redeemedIds, item.id]));
-    setRedemptions({userId:user.id,ids:next});
-
-
-    // Open success modal
-    setSelectedReward(item);
-    setIsSuccessModalOpen(true);
+  const handleConfirmRedeem = async () => {
+    if (!selectedReward) return;
+    if (!backendAuthenticated) {
+      setRedeemFeedback(
+        isVi
+          ? "Vui lòng đăng nhập tài khoản học sinh để đổi đặc quyền bằng Pencily Points."
+          : "Please sign in to redeem rewards with your Pencily Points."
+      );
+      return;
+    }
+    setRedeeming(true);
+    try {
+      const ok = await redeemReward(selectedReward.id);
+      if (ok) {
+        setRedeemFeedback(
+          isVi
+            ? `Đã đổi "${selectedReward.titleVi}" thành công!`
+            : `Redeemed "${selectedReward.titleEn}" successfully!`
+        );
+        setSelectedReward(null);
+      } else {
+        setRedeemFeedback(
+          isVi
+            ? "Số dư PP chưa đủ hoặc không thể hoàn tất lúc này."
+            : "Insufficient PP balance or unable to complete redemption."
+        );
+      }
+    } finally {
+      setRedeeming(false);
+    }
   };
 
-  // Filtered & Sorted items
-  const filteredItems = useMemo(() => {
-    return SHOP_ITEMS.filter((item) => {
-      // Category filter
-      if (activeCategory !== "all" && item.category !== activeCategory) {
-        return false;
-      }
-      // Price range
-      if (activePriceRange === "under50" && item.cost >= 50) return false;
-      if (activePriceRange === "50to100" && (item.cost < 50 || item.cost > 100)) return false;
-      if (activePriceRange === "over100" && item.cost <= 100) return false;
-
-      // Only affordable
-      if (onlyAffordable && user.points < item.cost) return false;
-
-      // Search query
-      if (searchQuery.trim()) {
-        const query = searchQuery.toLowerCase().trim();
-        const matchTitle = item.titleVi.toLowerCase().includes(query) || item.titleEn.toLowerCase().includes(query);
-        const matchDesc = item.descriptionVi.toLowerCase().includes(query) || item.descriptionEn.toLowerCase().includes(query);
-        const matchBadge = item.badgeTextVi.toLowerCase().includes(query) || item.badgeTextEn.toLowerCase().includes(query);
-        if (!matchTitle && !matchDesc && !matchBadge) return false;
-      }
-
-      return true;
-    }).sort((a, b) => {
-      if (sortBy === "price-asc") return a.cost - b.cost;
-      if (sortBy === "price-desc") return b.cost - a.cost;
-      if (sortBy === "title") return a.titleVi.localeCompare(b.titleVi);
-      // "featured" default
-      if (a.isFeatured && !b.isFeatured) return -1;
-      if (!a.isFeatured && b.isFeatured) return 1;
-      return 0;
-    });
-  }, [activeCategory, activePriceRange, onlyAffordable, searchQuery, sortBy, user.points]);
-
-  const categories = [
-    { id: "all", labelVi: "Tất cả", labelEn: "All", count: SHOP_ITEMS.length },
-    { id: "materials", labelVi: "Tài liệu & Mindmap", labelEn: "Study Materials", count: SHOP_ITEMS.filter((i) => i.category === "materials").length },
-    { id: "privilege", labelVi: "Vé kèm 1-1 & Flagship", labelEn: "1-on-1 & Flagship", count: SHOP_ITEMS.filter((i) => i.category === "privilege").length },
-    { id: "exams", labelVi: "Kho Đề Chuyên & Forecast", labelEn: "Exam Vault", count: SHOP_ITEMS.filter((i) => i.category === "exams").length },
-    { id: "profile", labelVi: "Hồ sơ & Danh hiệu VIP", labelEn: "Profile & Badges", count: SHOP_ITEMS.filter((i) => i.category === "profile").length },
-  ];
-
   return (
-    <div className="w-full space-y-6 animate-fadeIn">
-      {/* Standard Tab Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-5 border-b border-[#E6DEC8]">
+    <div className="space-y-6 animate-fadeIn">
+      <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
         <div>
-          <h2 className="font-poppins font-bold text-2xl sm:text-3xl text-[#0F2747] tracking-tight">
-            {isVi ? "Cửa hàng Pencily Points" : "Pencily Points Shop"}
+          <h2 className="font-editorial text-2xl sm:text-3xl font-semibold text-[#0F2747]">
+            {isVi ? "Cửa hàng đặc quyền PP" : "Pencily Points Shop"}
           </h2>
-          <p className="text-xs sm:text-sm text-[#526277] mt-1">
+          <p className="text-sm text-[#64748B] mt-1">
             {isVi
-              ? "Đổi điểm tích lũy học tập thành tài liệu chuyên sâu, đề thi và buổi kèm 1-1"
-              : "Redeem study points for curated handbooks, mock exams, and 1-on-1 passes"}
+              ? "Dùng điểm tích lũy từ các buổi học để mở khóa tài liệu ôn tập và buổi cố vấn 1-1."
+              : "Redeem points earned from study sessions for guides, practice packs, and 1-on-1 mentoring."}
           </p>
         </div>
-        <div className="flex items-center gap-2">
-          <div className="px-4 py-2 rounded-full bg-white border border-[#E6DEC8] text-xs font-semibold text-[#0F2747] flex items-center gap-2 shadow-2xs">
-            <span className="text-[#6B7A90]">{isVi ? "Số dư:" : "Balance:"}</span>
-            <span className="font-bold text-amber-600">{user.points} PP</span>
-          </div>
-        </div>
-      </div>
 
-      {/* 1. HERO BANNER (Clean, Warm Navy & Sunlit Glow — NO Proofcheck Slop) */}
-      <div className="relative bg-[#0F2747] text-white rounded-3xl p-6 sm:p-8 overflow-hidden shadow-pencily-soft">
-        <div className="absolute top-0 right-0 w-80 h-80 bg-[#FFC83D]/15 rounded-full blur-3xl pointer-events-none" />
-        <div className="absolute -bottom-16 -left-16 w-64 h-64 bg-[#4F7ECB]/20 rounded-full blur-3xl pointer-events-none" />
-
-        <div className="relative z-10 flex flex-col lg:flex-row items-start lg:items-center justify-between gap-6">
-          <div className="space-y-3 max-w-2xl">
-            <div className="inline-flex items-center px-3 py-1 rounded-full bg-[#FFC83D] text-[#0F2747] text-[11px] font-bold">
-              {isVi ? "Đặc quyền học thuật" : "Academic Rewards"}
-            </div>
-
-            <h2 className="font-poppins font-bold text-xl sm:text-2xl lg:text-3xl text-white tracking-tight leading-tight">
-              {isVi ? "Cửa hàng Pencily Points" : "The Pencily Points Shop"}
-              <span className="block text-[#FFC83D] text-base sm:text-lg lg:text-xl mt-1 font-medium">
-                {isVi ? "Đổi nỗ lực học tập thành đặc quyền học thuật" : "Turn study effort into academic rewards"}
-              </span>
-            </h2>
-
-            <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">
-              {isVi
-                ? "Tích lũy điểm PP qua các buổi học, chia sẻ ghi chú và tương tác cộng đồng để mở khóa sổ tay học tập, bộ đề trường chuyên và buổi kèm 1-1."
-                : "Earn PP by joining study pods, sharing notes, and mentoring peers to unlock curated handbooks, exams, and 1-on-1 passes."}
-            </p>
-
-            <div className="flex flex-wrap items-center gap-2.5 pt-1">
-              <button
-                type="button"
-                onClick={() => setIsHowToEarnOpen(true)}
-                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-white/10 hover:bg-white/20 text-white font-semibold text-xs transition cursor-pointer"
-              >
-                <HelpCircle className="w-3.5 h-3.5 text-[#FFC83D]" />
-                <span>{isVi ? "Cách kiếm thêm PP" : "How to Earn PP"}</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => setIsRedeemedHistoryOpen(true)}
-                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#FFC83D] hover:bg-[#f3bd30] text-[#0F2747] font-semibold text-xs transition cursor-pointer"
-              >
-                <ShoppingBag className="w-3.5 h-3.5" />
-                <span>{isVi ? `Đã đổi (${redeemedIds.length})` : `Redeemed (${redeemedIds.length})`}</span>
-              </button>
-            </div>
-          </div>
-
-          {/* Right: Balance Card */}
-          <div className="w-full lg:w-auto shrink-0 bg-white text-[#0F2747] rounded-2xl border border-[#F5D67B] p-5 shadow-md min-w-[235px]">
-            <div className="text-xs font-medium text-[#6B7A90] mb-1">
-              {isVi ? "Số dư khả dụng" : "Your Available Balance"}
-            </div>
-            <div className="flex items-baseline gap-2">
-              <span className="font-poppins font-bold text-3xl text-[#0F2747]">
-                {user.points.toLocaleString(isVi ? "vi-VN" : "en-US")}
-              </span>
-              <span className="font-bold text-sm text-amber-600">PP</span>
-            </div>
-            <div className="mt-3 pt-3 border-t border-[#ECE4CE] flex items-center justify-between text-xs">
-              <span className="text-[#6B7A90]">{isVi ? "Vật phẩm đã đổi:" : "Items Redeemed:"}</span>
-              <span className="font-bold text-[#0F2747]">{redeemedIds.length}</span>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      {/* 2. PP COMMUNITY VALUE BANNER */}
-      <div className="p-4 bg-[#FFF6DC]/80 border border-[#F5D67B]/80 rounded-2xl text-xs sm:text-sm text-amber-950 flex items-start gap-3">
-        <Award className="w-4.5 h-4.5 text-amber-600 shrink-0 mt-0.5" />
-        <div className="leading-relaxed">
-          <span className="font-semibold">
-            {isVi ? "Cơ chế Pencily Points (PP):" : "Pencily Points (PP) System:"}
-          </span>{" "}
-          {isVi
-            ? "PP ghi nhận đóng góp học tập phi lợi nhuận của bạn qua mỗi buổi tham gia hoặc giảng dạy để đổi đặc quyền, tài liệu và đề thi chọn lọc."
-            : "PP recognizes your active learning and tutoring contributions to unlock curated handbooks and academic privileges."}
-        </div>
-      </div>
-
-      {/* 3. CONTROL & SEARCH BAR */}
-      <div className="bg-white rounded-2xl border border-[#E6DEC8] p-4 shadow-2xs space-y-3">
-        <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
-          {/* Search Box */}
-          <div className="relative flex-1">
-            <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
-            <input
-              type="text"
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder={isVi ? "Tìm tài liệu, đề thi, vé kèm 1-1..." : "Search materials, exams, passes..."}
-              className="w-full pl-10 pr-8 py-2.5 bg-[#FAF7EE] border border-[#E6DEC8] focus:border-[#4F7ECB] focus:bg-white rounded-full text-xs text-[#0F2747] placeholder:text-slate-400 focus:outline-none transition"
-            />
-            {searchQuery && (
-              <button
-                type="button"
-                onClick={() => setSearchQuery("")}
-                className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 cursor-pointer"
-              >
-                <X className="w-3.5 h-3.5" />
-              </button>
-            )}
-          </div>
-
-          {/* Quick Filters */}
-          <div className="flex items-center gap-2 shrink-0">
-            <button
-              type="button"
-              onClick={() => setOnlyAffordable(!onlyAffordable)}
-              className={`px-4 py-2 rounded-full border text-xs font-semibold transition flex items-center gap-1.5 shrink-0 cursor-pointer ${
-                onlyAffordable
-                  ? "bg-[#0F2747] text-white border-[#0F2747]"
-                  : "bg-white text-[#526277] border-[#E6DEC8] hover:border-[#0F2747]/40"
-              }`}
-            >
-              <Check className="w-3.5 h-3.5" />
-              <span>{isVi ? "Đủ điểm đổi" : "Affordable"}</span>
-            </button>
-
-            <div className="relative">
-              <select
-                value={sortBy}
-                onChange={(e) => setSortBy(e.target.value as typeof sortBy)}
-                className="appearance-none pl-4 pr-8 py-2 bg-white border border-[#E6DEC8] focus:border-[#4F7ECB] rounded-full text-xs font-semibold text-[#0F2747] focus:outline-none cursor-pointer"
-              >
-                <option value="featured">{isVi ? "Nổi bật" : "Featured"}</option>
-                <option value="price-asc">{isVi ? "PP: Thấp → Cao" : "PP: Low to High"}</option>
-                <option value="price-desc">{isVi ? "PP: Cao → Thấp" : "PP: High to Low"}</option>
-                <option value="title">{isVi ? "Tên A-Z" : "Name A-Z"}</option>
-              </select>
-              <ChevronDown className="w-3.5 h-3.5 text-slate-500 absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" />
-            </div>
-          </div>
-        </div>
-
-        {/* Category Pills */}
-        <div className="flex flex-wrap items-center gap-2 pt-1 pb-0.5">
-          {categories.map((cat) => {
-            const isSelected = activeCategory === cat.id;
+        <div className="inline-flex p-1 rounded-xl bg-white border border-[#E6E1D6] self-start md:self-auto">
+          {(
+            [
+              { id: "all", vi: "Tất cả", en: "All" },
+              { id: "materials", vi: "Tài liệu", en: "Guides" },
+              { id: "mentoring", vi: "Cố vấn 1-1", en: "1-on-1" },
+              { id: "community", vi: "Cộng đồng", en: "Community" },
+            ] as const
+          ).map((tab) => {
+            const active = category === tab.id;
             return (
               <button
-                key={cat.id}
+                key={tab.id}
                 type="button"
-                onClick={() => setActiveCategory(cat.id)}
-                className={`px-3.5 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap transition cursor-pointer ${
-                  isSelected
-                    ? "bg-[#0F2747] text-white shadow-2xs"
-                    : "bg-[#FAF7EE] text-[#526277] hover:bg-[#FFF6DC] hover:text-[#0F2747]"
+                onClick={() => setCategory(tab.id)}
+                className={`px-3 py-1.5 rounded-lg text-xs font-medium whitespace-nowrap transition-colors cursor-pointer ${
+                  active
+                    ? "bg-[#0F2747] text-white"
+                    : "text-[#475569] hover:text-[#0F2747]"
                 }`}
               >
-                <span>{isVi ? cat.labelVi : cat.labelEn}</span>
-                <span
-                  className={`ml-1.5 text-[10px] px-1.5 py-0.5 rounded-full ${
-                    isSelected ? "bg-white/20 text-white" : "bg-white text-[#526277]"
-                  }`}
-                >
-                  {cat.count}
-                </span>
+                {isVi ? tab.vi : tab.en}
               </button>
             );
           })}
         </div>
       </div>
 
-      {/* 4. ITEMS GRID */}
-      {filteredItems.length === 0 ? (
-        <div className="text-center py-16 bg-white rounded-3xl border border-[#E6DEC8] p-6 space-y-3 shadow-2xs">
-          <div className="w-12 h-12 mx-auto rounded-2xl bg-[#FFF6DC] text-amber-700 flex items-center justify-center font-bold text-base">
-            PP
-          </div>
-          <h3 className="font-poppins font-bold text-base text-[#0F2747]">
-            {isVi ? "Không tìm thấy vật phẩm phù hợp" : "No Matching Items Found"}
-          </h3>
-          <p className="text-xs text-[#6B7A90] max-w-sm mx-auto">
-            {isVi
-              ? "Hãy thử thay đổi từ khóa tìm kiếm hoặc chọn danh mục khác để xem thêm vật phẩm."
-              : "Try adjusting your search query or selecting a different category."}
-          </p>
+      {redeemFeedback && (
+        <div
+          role="status"
+          className="flex items-center justify-between gap-3 px-4 py-3 rounded-xl bg-white border border-[#D5CEC0] text-sm text-[#0F2747]"
+        >
+          <span>{redeemFeedback}</span>
           <button
             type="button"
-            onClick={() => {
-              setActiveCategory("all");
-              setSearchQuery("");
-              setOnlyAffordable(false);
-            }}
-            className="px-5 py-2 rounded-full bg-[#0F2747] text-white font-semibold text-xs transition cursor-pointer"
+            onClick={() => setRedeemFeedback(null)}
+            className="text-[#64748B] hover:text-[#0F2747] cursor-pointer"
+            aria-label="Đóng"
           >
-            {isVi ? "Đặt lại bộ lọc" : "Reset Filters"}
+            <X className="w-4 h-4" />
           </button>
         </div>
-      ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
-          {filteredItems.map((item) => {
-            const isRedeemed = redeemedIds.includes(item.id);
-            const canAfford = user.points >= item.cost;
-            const diff = item.cost - user.points;
-
-            return (
-              <div
-                key={item.id}
-                className="bg-white rounded-3xl border border-[#E6DEC8] hover:border-[#4F7ECB]/40 shadow-pencily-soft shadow-pencily-hover transition-all flex flex-col justify-between overflow-hidden group hover:-translate-y-1"
-              >
-                <div className="p-5 sm:p-6 space-y-3 flex-1 flex flex-col">
-                  {/* Card Top: Category & Badge */}
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <span className="text-xs font-semibold text-[#3B6FD8] whitespace-nowrap">
-                      {isVi ? item.categoryLabelVi : item.categoryLabelEn}
-                    </span>
-                    <span className="text-[11px] font-semibold text-amber-800 bg-[#FFF6DC] px-2.5 py-0.5 rounded-full whitespace-nowrap shrink-0">
-                      {isVi ? item.badgeTextVi : item.badgeTextEn}
-                    </span>
-                  </div>
-
-                  {/* Title */}
-                  <h3 className="font-poppins font-bold text-base text-[#0F2747] leading-snug line-clamp-2">
-                    {isVi ? item.titleVi : item.titleEn}
-                  </h3>
-
-                  {/* Description */}
-                  <p className="text-xs text-[#526277] leading-relaxed line-clamp-3 flex-1">
-                    {isVi ? item.descriptionVi : item.descriptionEn}
-                  </p>
-
-                  {/* Fulfillment Type */}
-                  <div className="pt-2.5 border-t border-[#F0EAE0] flex items-center gap-1.5 text-xs font-medium text-[#6B7A90]">
-                    {item.fulfillmentType === "download" && <Download className="w-3.5 h-3.5 text-[#3B6FD8] shrink-0" />}
-                    {item.fulfillmentType === "booking" && <Calendar className="w-3.5 h-3.5 text-amber-600 shrink-0" />}
-                    {item.fulfillmentType === "badge" && <Award className="w-3.5 h-3.5 text-emerald-600 shrink-0" />}
-                    <span className="truncate">{isVi ? item.fulfillmentTextVi : item.fulfillmentTextEn}</span>
-                  </div>
-                </div>
-
-                {/* Card Footer: Cost & Action */}
-                <div className="px-5 py-4 bg-[#FAF7EE] border-t border-[#ECE4CE] flex items-center justify-between gap-3">
-                  <div className="flex items-center gap-2">
-                    <span className="w-6 h-6 rounded-full bg-[#FFC83D] text-[#0F2747] font-bold text-[10px] flex items-center justify-center">
-                      PP
-                    </span>
-                    <span className="font-poppins font-bold text-base text-[#0F2747]">
-                      {item.cost}
-                    </span>
-                  </div>
-
-                  {isRedeemed ? (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setSelectedReward(item);
-                        setIsSuccessModalOpen(true);
-                      }}
-                      className="px-4 py-2 rounded-full bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-xs shadow-2xs transition flex items-center gap-1.5 cursor-pointer"
-                    >
-                      <CheckCircle2 className="w-3.5 h-3.5" />
-                      <span>{isVi ? "Đã đổi (Mở)" : "Redeemed"}</span>
-                    </button>
-                  ) : canAfford ? (
-                    <button
-                      type="button"
-                      onClick={() => handleRedeem(item)}
-                      className="px-4 py-2 rounded-full bg-[#0F2747] hover:bg-[#193B6B] text-white font-semibold text-xs shadow-2xs transition cursor-pointer"
-                    >
-                      {isVi ? "Đổi ngay" : "Redeem"}
-                    </button>
-                  ) : (
-                    <div
-                      className="px-3.5 py-1.5 rounded-full bg-white text-slate-400 font-medium text-[11px] border border-[#E6DEC8] flex items-center gap-1 cursor-not-allowed"
-                      title={isVi ? `Bạn còn thiếu ${diff} PP` : `Need ${diff} more PP`}
-                    >
-                      <Lock className="w-3 h-3" />
-                      <span>{isVi ? `Thiếu ${diff} PP` : `Need ${diff} PP`}</span>
-                    </div>
-                  )}
-                </div>
-              </div>
-            );
-          })}
-        </div>
       )}
 
-      {/* 5. SUCCESS MODAL */}
-      {isSuccessModalOpen && selectedReward && (
-        <div className="pencily-side-panel">
-          <div className="bg-white rounded-md border-2 border-[#0F2747] max-w-lg w-full p-6 space-y-4 shadow-2xl relative">
-            <button
-              type="button"
-              onClick={() => setIsSuccessModalOpen(false)}
-              className="absolute top-4 right-4 p-1 rounded-sm text-slate-400 hover:text-slate-700 hover:bg-slate-100 cursor-pointer"
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+        {visibleRewards.map((item) => {
+          const canAfford = user.points >= item.cost;
+          return (
+            <article
+              key={item.id}
+              className="rounded-2xl bg-white border border-[#E6E1D6] hover:border-[#C9C1B0] p-6 flex flex-col justify-between gap-5 transition-colors"
             >
-              <X className="w-5 h-5" />
-            </button>
+              <div className="space-y-3">
+                <p className="text-xs font-medium text-[#64748B]">
+                  <span className="text-[#2563EB] font-semibold">
+                    {isVi ? item.categoryLabelVi : item.categoryLabelEn}
+                  </span>
+                  <span className="mx-1.5">·</span>
+                  <span>{isVi ? item.deliveryVi : item.deliveryEn}</span>
+                </p>
 
-            <div className="flex items-center gap-3">
-              <div className="w-11 h-11 rounded-sm bg-emerald-50 border-2 border-emerald-300 text-emerald-600 flex items-center justify-center shrink-0">
-                <CheckCircle2 className="w-6 h-6" />
-              </div>
-              <div>
-                <span className="text-[10px] font-black uppercase tracking-wider text-emerald-700 bg-emerald-100 px-2 py-0.5 rounded-xs">
-                  {isVi ? "Đổi Thưởng Thành Công" : "Redemption Successful"}
-                </span>
-                <h3 className="font-poppins font-black text-base sm:text-lg text-[#0F2747] mt-0.5">
-                  {isVi ? selectedReward.titleVi : selectedReward.titleEn}
+                <h3 className="text-base font-semibold text-[#0F2747] leading-snug">
+                  {isVi ? item.titleVi : item.titleEn}
                 </h3>
-              </div>
-            </div>
 
-            <div className="p-3.5 rounded-sm bg-[#FAF7F2] border-2 border-slate-200 space-y-2 text-xs">
-              <div className="font-bold text-[#0F2747]">
-                {isVi ? "Hướng dẫn nhận phần thưởng:" : "How to claim your reward:"}
+                <p className="text-sm text-[#475569] leading-relaxed">
+                  {isVi ? item.descVi : item.descEn}
+                </p>
               </div>
-              <p className="text-slate-600 leading-relaxed">
-                {isVi ? selectedReward.previewNoteVi : selectedReward.previewNoteEn}
-              </p>
-              <div className="pt-2 border-t border-slate-200 flex items-center justify-between text-[11px] text-slate-500 font-semibold">
-                <span>{isVi ? "Chi phí quy đổi:" : "Points Deducted:"} {selectedReward.cost} PP</span>
-                <span>{isVi ? "Số dư hiện tại:" : "Current Balance:"} {user.points} PP</span>
-              </div>
-            </div>
 
-            <div className="flex flex-col sm:flex-row items-center gap-2.5 pt-2">
-              {selectedReward.actionUrl ? (
-                <a
-                  href={selectedReward.actionUrl}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="w-full sm:flex-1 inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-sm bg-[#0F2747] hover:bg-slate-800 text-white font-bold text-xs shadow-xs transition"
-                >
-                  <span>{isVi ? "Mở đường dẫn nhận thưởng" : "Open Reward Link"}</span>
-                  <ExternalLink className="w-3.5 h-3.5" />
-                </a>
-              ) : (
+              <div className="pt-4 border-t border-[#EFECE4] flex items-center justify-between gap-3">
+                <div className="font-mono text-base font-semibold text-[#0F2747] tabular-nums">
+                  {item.cost} <span className="text-xs text-[#B45309]">PP</span>
+                </div>
+
                 <button
                   type="button"
-                  onClick={() => setIsSuccessModalOpen(false)}
-                  className="w-full sm:flex-1 inline-flex items-center justify-center px-4 py-2.5 rounded-sm bg-[#0F2747] text-white font-bold text-xs"
+                  onClick={() => setSelectedReward(item)}
+                  disabled={!canAfford}
+                  className={`px-4 py-2 rounded-xl text-xs font-semibold transition-colors ${
+                    canAfford
+                      ? "bg-[#0F2747] hover:bg-[#1B3A63] text-white cursor-pointer"
+                      : "bg-[#FAF8F4] text-[#94A3B8] border border-[#E6E1D6] cursor-not-allowed"
+                  }`}
                 >
-                  {isVi ? "Đã kích hoạt vào hồ sơ" : "Equipped to Profile"}
+                  {canAfford
+                    ? isVi
+                      ? "Đổi ngay"
+                      : "Redeem"
+                    : isVi
+                    ? `Cần thêm ${item.cost - user.points} PP`
+                    : `Need ${item.cost - user.points} more PP`}
                 </button>
-              )}
+              </div>
+            </article>
+          );
+        })}
+      </div>
 
-              <button
-                type="button"
-                onClick={() => setIsSuccessModalOpen(false)}
-                className="w-full sm:w-auto px-4 py-2.5 rounded-sm bg-white border-2 border-slate-300 hover:border-[#0F2747] text-[#0F2747] font-bold text-xs cursor-pointer"
-              >
-                {isVi ? "Đóng" : "Close"}
-              </button>
-            </div>
+      {onSelectTab && (
+        <div className="rounded-2xl bg-[#FCFBF8] border border-[#E6E1D6] px-5 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="flex items-center gap-2.5 text-sm text-[#475569]">
+            <Sparkles className="w-4 h-4 text-[#B45309] shrink-0" />
+            <span>
+              {isVi
+                ? "Muốn tích thêm PP? Tham gia lớp học nhóm (+10 PP) hoặc đăng ký đứng lớp Peer Tutor (+30 PP/giờ)."
+                : "Need more PP? Join a study room (+10 PP) or host a session as a Peer Tutor (+30 PP/hr)."}
+            </span>
           </div>
+          <button
+            type="button"
+            onClick={() => onSelectTab("classes")}
+            className="inline-flex items-center gap-1 text-xs font-semibold text-[#2563EB] hover:underline whitespace-nowrap shrink-0 cursor-pointer"
+          >
+            <span>{isVi ? "Xem lớp học" : "Browse classes"}</span>
+            <ArrowRight className="w-3.5 h-3.5" />
+          </button>
         </div>
       )}
 
-      {/* 6. HOW TO EARN MODAL */}
-      {isHowToEarnOpen && (
-        <div className="pencily-side-panel">
-          <div className="bg-white rounded-md border-2 border-[#0F2747] max-w-xl w-full p-6 sm:p-7 space-y-5 shadow-2xl relative">
-            <button
-              type="button"
-              onClick={() => setIsHowToEarnOpen(false)}
-              className="absolute top-4 right-4 p-1 rounded-sm text-slate-400 hover:text-slate-700 hover:bg-slate-100 cursor-pointer"
-            >
-              <X className="w-5 h-5" />
-            </button>
-
-            <div>
-              <div className="flex items-center gap-2 mb-1">
-                <span className="w-6 h-6 rounded-xs bg-amber-100 border border-amber-300 text-amber-900 font-black text-[10px] flex items-center justify-center">
-                  PP
-                </span>
-                <span className="text-xs font-bold uppercase tracking-wider text-[#4F7ECB]">
-                  {isVi ? "Cẩm nang học tập" : "Learning Guide"}
-                </span>
+      {selectedReward && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#0F2747]/50 backdrop-blur-xs animate-fadeIn">
+          <div className="w-full max-w-md rounded-2xl bg-white border border-[#E6E1D6] shadow-2xl p-6 space-y-5">
+            <div className="flex items-start justify-between gap-3">
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 rounded-xl bg-[#FAF8F4] border border-[#E6E1D6] flex items-center justify-center text-[#B45309]">
+                  <Gift className="w-5 h-5" />
+                </div>
+                <div>
+                  <h3 className="text-base font-semibold text-[#0F2747]">
+                    {isVi ? "Xác nhận đổi đặc quyền" : "Confirm Redemption"}
+                  </h3>
+                  <p className="text-xs text-[#64748B]">
+                    {isVi ? selectedReward.deliveryVi : selectedReward.deliveryEn}
+                  </p>
+                </div>
               </div>
-              <h3 className="font-poppins font-black text-xl text-[#0F2747]">
-                {isVi ? "Cách Tích Lũy Pencily Points (PP)" : "How to Earn Pencily Points"}
-              </h3>
-              <p className="text-xs text-slate-500 mt-1">
-                {isVi
-                  ? "Điểm PP là minh chứng cho tinh thần học tập chủ động và đóng góp cho cộng đồng."
-                  : "PP reflects active learning dedication and mutual contribution to fellow peers."}
+
+              <button
+                type="button"
+                onClick={() => setSelectedReward(null)}
+                className="p-1.5 rounded-lg text-[#64748B] hover:text-[#0F2747] hover:bg-[#FAF8F4] cursor-pointer"
+                aria-label="Đóng"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="p-4 rounded-xl bg-[#FAF8F4] border border-[#E6E1D6] space-y-1.5">
+              <p className="text-sm font-semibold text-[#0F2747]">
+                {isVi ? selectedReward.titleVi : selectedReward.titleEn}
               </p>
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <div className="p-3.5 rounded-sm border-2 border-slate-200 bg-[#FAF7F2] space-y-1">
-                <div className="flex items-center justify-between">
-                  <span className="font-bold text-xs text-[#0F2747]">
-                    {isVi ? "Tham gia lớp học" : "Attend Study Pods"}
-                  </span>
-                  <span className="text-[11px] font-black text-amber-800 bg-amber-100 px-2 py-0.5 rounded-xs">
-                    1 PP / 12 phút
-                  </span>
-                </div>
-                <p className="text-[11px] text-slate-600 leading-relaxed">
-                  {isVi
-                    ? "Thời gian học trong phòng web được server xác nhận qua heartbeat hai phía."
-                    : "Web room attendance is verified by the server through a two-sided heartbeat."}
-                </p>
-              </div>
-
-              <div className="p-3.5 rounded-sm border-2 border-slate-200 bg-[#FAF7F2] space-y-1">
-                <div className="flex items-center justify-between">
-                  <span className="font-bold text-xs text-[#0F2747]">
-                    {isVi ? "Chia sẻ tài liệu hay" : "Share Study Guides"}
-                  </span>
-                  <span className="text-[11px] font-black text-blue-800 bg-blue-100 px-2 py-0.5 rounded-xs">
-                    Xem thử · 0 PP
-                  </span>
-                </div>
-                <p className="text-[11px] text-slate-600 leading-relaxed">
-                  {isVi
-                    ? "Đóng góp sơ đồ mindmap, đề cương ôn tập có ích cho các bạn học sinh."
-                    : "Share helpful mindmaps or study guides with fellow students."}
-                </p>
-              </div>
-
-              <div className="p-3.5 rounded-sm border-2 border-slate-200 bg-[#FAF7F2] space-y-1">
-                <div className="flex items-center justify-between">
-                  <span className="font-bold text-xs text-[#0F2747]">
-                    {isVi ? "Hỏi đáp & Thảo luận" : "Ask & Discuss"}
-                  </span>
-                  <span className="text-[11px] font-black text-emerald-800 bg-emerald-100 px-2 py-0.5 rounded-xs">
-                    Xem thử · 0 PP
-                  </span>
-                </div>
-                <p className="text-[11px] text-slate-600 leading-relaxed">
-                  {isVi
-                    ? "Gỡ rối bài tập cho bạn cùng lứa hoặc thảo luận chủ đề ôn thi."
-                    : "Help peers solve difficult questions or start constructive discussions."}
-                </p>
-              </div>
-
-              <div className="p-3.5 rounded-sm border-2 border-slate-200 bg-[#FAF7F2] space-y-1">
-                <div className="flex items-center justify-between">
-                  <span className="font-bold text-xs text-[#0F2747]">
-                    {isVi ? "Host lớp Peer Tutor" : "Host as Peer Tutor"}
-                  </span>
-                  <span className="text-[11px] font-black text-purple-800 bg-purple-100 px-2 py-0.5 rounded-xs">
-                    1 PP / 2 phút
-                  </span>
-                </div>
-                <p className="text-[11px] text-slate-600 leading-relaxed">
-                  {isVi
-                    ? "Đăng ký làm Peer Tutor, hướng dẫn các bạn khóa dưới và tích lũy portfolio."
-                    : "Apply as a Peer Tutor, mentor junior students, and earn verified hours."}
-                </p>
+              <p className="text-xs text-[#475569] leading-relaxed">
+                {isVi ? selectedReward.descVi : selectedReward.descEn}
+              </p>
+              <div className="pt-2 flex items-center justify-between text-xs border-t border-[#E6E1D6] mt-2">
+                <span className="text-[#64748B]">{isVi ? "Điểm cần trừ" : "Cost"}</span>
+                <span className="font-mono font-semibold text-[#0F2747] tabular-nums">
+                  {selectedReward.cost} PP
+                </span>
               </div>
             </div>
 
-            <div className="pt-2 flex justify-end">
+            <div className="flex items-center justify-end gap-2.5">
               <button
                 type="button"
-                onClick={() => setIsHowToEarnOpen(false)}
-                className="px-5 py-2 rounded-sm bg-[#0F2747] hover:bg-slate-800 text-white font-bold text-xs transition cursor-pointer"
+                onClick={() => setSelectedReward(null)}
+                className="px-4 py-2 rounded-xl bg-white hover:bg-[#FAF8F4] border border-[#E6E1D6] text-xs font-medium text-[#475569] cursor-pointer"
               >
-                {isVi ? "Đã hiểu, quay lại cửa hàng" : "Got it, back to Shop"}
+                {isVi ? "Hủy" : "Cancel"}
               </button>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* 7. REDEEMED ITEMS HISTORY MODAL */}
-      {isRedeemedHistoryOpen && (
-        <div className="pencily-side-panel">
-          <div className="bg-white rounded-md border-2 border-[#0F2747] max-w-xl w-full p-6 space-y-4 shadow-2xl relative max-h-[85vh] flex flex-col">
-            <button
-              type="button"
-              onClick={() => setIsRedeemedHistoryOpen(false)}
-              className="absolute top-4 right-4 p-1 rounded-sm text-slate-400 hover:text-slate-700 hover:bg-slate-100 cursor-pointer"
-            >
-              <X className="w-5 h-5" />
-            </button>
-
-            <div className="shrink-0">
-              <div className="text-xs font-bold uppercase tracking-wider text-[#4F7ECB]">
-                {isVi ? "Kho phần thưởng của bạn" : "Your Reward Vault"}
-              </div>
-              <h3 className="font-poppins font-black text-lg sm:text-xl text-[#0F2747]">
-                {isVi ? `Vật phẩm đã đổi (${redeemedIds.length})` : `Redeemed Items (${redeemedIds.length})`}
-              </h3>
-            </div>
-
-            <div className="flex-1 overflow-y-auto space-y-2.5 pr-1">
-              {redeemedIds.length === 0 ? (
-                <div className="text-center py-10 text-slate-500 text-xs">
-                  {isVi ? "Bạn chưa đổi phần thưởng nào. Hãy tích lũy thêm PP nhé!" : "No rewards redeemed yet. Start earning PP!"}
-                </div>
-              ) : (
-                redeemedIds.map((id) => {
-                  const item = SHOP_ITEMS.find((i) => i.id === id);
-                  if (!item) return null;
-
-                  return (
-                    <div
-                      key={id}
-                      className="p-3.5 rounded-sm border-2 border-slate-200 bg-[#FAF7F2] flex items-center justify-between gap-4"
-                    >
-                      <div className="space-y-0.5">
-                        <div className="font-bold text-xs text-[#0F2747]">
-                          {isVi ? item.titleVi : item.titleEn}
-                        </div>
-                        <div className="text-[11px] text-slate-500">
-                          {isVi ? item.fulfillmentTextVi : item.fulfillmentTextEn} · {item.cost} PP
-                        </div>
-                      </div>
-
-                      {item.actionUrl && (
-                        <a
-                          href={item.actionUrl}
-                          target="_blank"
-                          rel="noreferrer"
-                          className="px-3 py-1.5 rounded-sm bg-[#0F2747] hover:bg-slate-800 text-white font-bold text-xs flex items-center gap-1 shrink-0"
-                        >
-                          <span>{isVi ? "Truy cập" : "Access"}</span>
-                          <ExternalLink className="w-3 h-3" />
-                        </a>
-                      )}
-                    </div>
-                  );
-                })
-              )}
-            </div>
-
-            <div className="pt-2 shrink-0 flex justify-end">
               <button
                 type="button"
-                onClick={() => setIsRedeemedHistoryOpen(false)}
-                className="px-4 py-2 rounded-sm bg-white border-2 border-slate-300 hover:border-[#0F2747] text-[#0F2747] font-bold text-xs cursor-pointer"
+                disabled={redeeming}
+                onClick={handleConfirmRedeem}
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#0F2747] hover:bg-[#1B3A63] text-white text-xs font-semibold cursor-pointer disabled:opacity-50"
               >
-                {isVi ? "Đóng" : "Close"}
+                <Check className="w-3.5 h-3.5 text-[#FFC83D]" />
+                <span>
+                  {redeeming
+                    ? isVi
+                      ? "Đang xử lý..."
+                      : "Redeeming..."
+                    : isVi
+                    ? "Xác nhận đổi"
+                    : "Confirm"}
+                </span>
               </button>
             </div>
           </div>

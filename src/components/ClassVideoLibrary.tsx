@@ -136,7 +136,7 @@ export function getDefaultLessons(isVi: boolean): VideoLesson[] {
       gradeLevel: isVi ? "Hóa học 11 • Chuẩn H5P Interactive Video" : "Chemistry 11 • H5P Interactive Video",
       tutor: {
         name: isVi ? "Tổ Hóa học Trường PTNK" : "PTNK Chemistry Dept",
-        avatar: "https://images.unsplash.com/photo-1532094349884-543bc11b234d?auto=format&fit=crop&w=256&q=80",
+        avatar: "/brand/mascot-owl.png",
         school: isVi ? "Trường Phổ Thông Năng Khiếu - ĐHQG TP.HCM" : "High School for the Gifted - VNU-HCM",
         grade: isVi ? "Học liệu Số Quốc Gia" : "National Digital Material",
         bio: isVi
@@ -306,7 +306,7 @@ export function getDefaultLessons(isVi: boolean): VideoLesson[] {
       gradeLevel: isVi ? "Bài giảng Tương tác Mẫu The Pencily" : "The Pencily Interactive Masterclass",
       tutor: {
         name: "Rick Astley",
-        avatar: "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=256&q=80",
+        avatar: "/founder.png",
         school: isVi ? "Học Viện Âm Nhạc & Cố Vấn Tinh Thần The Pencily" : "The Pencily Music Academy & Senior Mentor",
         grade: isVi ? "Cố Vấn Truyền Cảm Hứng Danh Dự" : "Honorary Inspirational Mentor",
         bio: isVi
@@ -2641,7 +2641,7 @@ export function ClassVideoLibrary({
                     gradeLevel: isVi ? "Chuẩn H5P Interactive Video" : "H5P Standard Interactive Video",
                     tutor: {
                       name: newLessonTutor.trim() || (isVi ? "Giáo viên The Pencily" : "The Pencily Tutor"),
-                      avatar: `https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=256&q=80`,
+                      avatar: "/brand/mascot-owl.png",
                       school: isVi ? "The Pencily H5P Digital Academy" : "The Pencily H5P Digital Academy",
                       grade: isVi ? "Tác giả H5P" : "H5P Author",
                       bio: isVi ? "Bài giảng tương tác chuẩn H5P được tạo tự động từ YouTube." : "Interactive H5P video created via YouTube.",

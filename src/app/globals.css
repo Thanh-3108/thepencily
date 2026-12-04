@@ -2,80 +2,115 @@
 
 :root {
   --navy: #0F2747;
-  --yellow: #FFC83D;
-  --cream: #FAF7EE;
-  --blue: #4F7ECB;
-  --gray: #687280;
-  --font-lora: "Lora", Georgia, Cambria, "Times New Roman", Times, serif;
-  --font-poppins: var(--font-lora);
-  --font-inter: var(--font-lora);
+  --navy-soft: #1B3A63;
+  --gold: #EAB308;
+  --gold-bright: #FFC83D;
+  --canvas: #FAF8F4;
+  --workspace: #F7F5F0;
+  --surface: #FFFFFF;
+  --hairline: #E6E1D6;
+  --hairline-strong: #D5CEC0;
+  --ink: #0F2747;
+  --ink-secondary: #475569;
+  --ink-muted: #64748B;
+  --blue: #2563EB;
 }
 
 @theme {
-  --font-heading: var(--font-lora), "Lora", Georgia, serif;
-  --font-sans: var(--font-lora), "Lora", Georgia, serif;
-  --font-serif: var(--font-lora), "Lora", Georgia, serif;
-  --font-lora: var(--font-lora), "Lora", Georgia, serif;
-  --font-poppins: var(--font-lora), "Lora", Georgia, serif;
-  --font-inter: var(--font-lora), "Lora", Georgia, serif;
+  --font-sans: var(--font-sans), "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-serif: var(--font-serif), "Lora", Georgia, Cambria, serif;
+  --font-mono: var(--font-mono), "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+  --font-heading: var(--font-sans), "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-poppins: var(--font-sans), "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-inter: var(--font-sans), "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-lora: var(--font-serif), "Lora", Georgia, serif;
 
   --color-navy: #0F2747;
   --color-navy-dark: #091A30;
   --color-yellow: #FFC83D;
   --color-yellow-hover: #EAB308;
-  --color-cream: #FAF7EE;
-  --color-blue: #4F7ECB;
-  --color-brand-gray: #687280;
+  --color-cream: #FAF8F4;
+  --color-blue: #2563EB;
+  --color-brand-gray: #64748B;
 }
 
 html {
   scroll-behavior: smooth;
   scroll-padding-top: 5rem;
-  font-size: 17px;
-  font-family: var(--font-lora), "Lora", Georgia, serif;
+  font-size: 16px;
+  font-family: var(--font-sans), "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, sans-serif;
   scrollbar-gutter: stable;
 }
 
 body {
-  background-color: #FAF7EE;
+  background-color: #FAF8F4;
   color: #0F2747;
-  font-family: var(--font-lora), "Lora", Georgia, serif;
+  font-family: var(--font-sans), "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, sans-serif;
   overflow-x: clip;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
 
-/* Headings & Brand Titles: Lora Editorial Serif */
-h1, h2, h3, h4, h5, h6, .font-heading, .font-poppins, .font-lora, .font-serif {
-  font-family: var(--font-lora), "Lora", Georgia, serif;
-  letter-spacing: -0.015em;
+/* Editorial serif strictly for display headlines and quotes */
+.font-editorial {
+  font-family: var(--font-serif), "Lora", Georgia, serif;
+  letter-spacing: -0.02em;
   font-feature-settings: "kern" 1, "liga" 1;
 }
 
-/* Body Text, UI Elements, Inputs & Buttons: Lora Editorial Serif */
-p, span, li, button, input, textarea, select, .font-inter, .font-sans {
-  font-family: var(--font-lora), "Lora", Georgia, serif;
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
 }
 
-/* Minimalist scrollbar */
+/* Clean focus rings */
+:focus-visible {
+  outline: 2px solid #2563EB;
+  outline-offset: 2px;
+}
+
+/* Refined scrollbar */
 ::-webkit-scrollbar {
   width: 6px;
+  height: 6px;
 }
 ::-webkit-scrollbar-track {
-  background: #FFF9EF;
+  background: transparent;
 }
 ::-webkit-scrollbar-thumb {
-  background: #E2D9C8;
+  background: #D9D2C5;
   border-radius: 9999px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: #C4B59D;
+  background: #BDB4A3;
+}
+
+/* Subtle surface grid for hero sketchbook framing only */
+.bg-stationery-grid {
+  background-color: #FAF8F4;
+  background-image:
+    linear-gradient(to right, rgba(15, 39, 71, 0.032) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(15, 39, 71, 0.032) 1px, transparent 1px);
+  background-size: 32px 32px;
+}
+
+/* Quiet paper canvas for dashboard workspaces (replaces noisy wallpaper) */
+.bg-pencil-pattern {
+  background-color: #F7F5F0;
+}
+
+/* Restrained editorial elevation */
+.shadow-pencily-soft {
+  box-shadow: 0 1px 2px rgba(15, 39, 71, 0.04), 0 8px 24px -12px rgba(15, 39, 71, 0.07);
+}
+
+.shadow-pencily-hover:hover {
+  box-shadow: 0 4px 12px -4px rgba(15, 39, 71, 0.08), 0 16px 32px -16px rgba(15, 39, 71, 0.12);
 }
 
 @keyframes drawerSlideIn {
   from {
     transform: translateX(100%);
-    opacity: 0.6;
+    opacity: 0.7;
   }
   to {
     transform: translateX(0);
@@ -95,284 +130,26 @@ p, span, li, button, input, textarea, select, .font-inter, .font-sans {
 }
 
 .animate-drawer {
-  animation: drawerSlideIn 0.32s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  animation: drawerSlideIn 0.28s cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
 
-.animate-fade-quick {
+.animate-fade-quick,
+.animate-fadeIn {
   animation: fadeInQuick 0.2s cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
 
-/* Signature The Pencily brand notebook repeating wallpaper */
-.bg-pencil-pattern {
-  background-color: #FAF7EE;
-  background-image: url('/brand/pencil-pattern.png');
-  background-repeat: repeat;
-  background-size: 196px 132px;
-}
-
-/* Subtle stationery drafting grid background (NO DOTS) */
-.bg-stationery-grid {
-  background-color: #FAF7EE;
-  background-image: 
-    linear-gradient(to right, rgba(15, 39, 71, 0.038) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(15, 39, 71, 0.038) 1px, transparent 1px);
-  background-size: 32px 32px;
-}
-
-/* Hero atmospheric drafting canvas: warm sunlit study desk glow + soft paper grid */
-.pencily-hero-canvas {
-  background-color: #FAF7EE;
-  background-image:
-    radial-gradient(ellipse 80% 60% at 75% 18%, rgba(255, 200, 61, 0.20), transparent 65%),
-    radial-gradient(ellipse 65% 55% at 15% 85%, rgba(79, 126, 203, 0.10), transparent 65%),
-    linear-gradient(to right, rgba(15, 39, 71, 0.028) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(15, 39, 71, 0.028) 1px, transparent 1px);
-  background-size: 100% 100%, 100% 100%, 38px 38px, 38px 38px;
-}
-
-/* Ruled notebook paper lines */
-.bg-ruled-paper {
-  background-image: repeating-linear-gradient(
-    to bottom,
-    transparent,
-    transparent 27px,
-    rgba(15, 39, 71, 0.04) 27px,
-    rgba(15, 39, 71, 0.04) 28px
-  );
-}
-
-/* Warm Soft Organic Shadows & Tactile Interactive Pills */
-.shadow-pencily-soft {
-  box-shadow: 0 10px 32px -10px rgba(15, 39, 71, 0.08), 0 2px 8px -2px rgba(15, 39, 71, 0.04);
-}
-.shadow-pencily-hover:hover {
-  box-shadow: 0 18px 42px -12px rgba(15, 39, 71, 0.13), 0 6px 14px -4px rgba(255, 200, 61, 0.22);
-}
-
-/* Tactile Pill Shadows (Friendly bounce without brutalist outlines) */
-.shadow-tactile-navy {
-  box-shadow: 0 6px 18px -4px rgba(15, 39, 71, 0.28);
-}
-.shadow-tactile-navy:hover {
-  box-shadow: 0 10px 24px -4px rgba(15, 39, 71, 0.34);
-  transform: translateY(-2px);
-}
-.shadow-tactile-navy:active {
-  box-shadow: 0 2px 6px -2px rgba(15, 39, 71, 0.24);
-  transform: translateY(1px);
-}
-
-.shadow-tactile-slate {
-  box-shadow: 0 4px 14px -4px rgba(15, 39, 71, 0.09);
-}
-.shadow-tactile-slate:hover {
-  box-shadow: 0 8px 20px -4px rgba(15, 39, 71, 0.14);
-  transform: translateY(-2px);
-}
-.shadow-tactile-slate:active {
-  box-shadow: 0 1px 4px -1px rgba(15, 39, 71, 0.08);
-  transform: translateY(1px);
-}
-
-/* ====================================================
-   The Pencily Playful Scroll Keyframes & Sticky Reveal
-   ==================================================== */
-@keyframes pencilyBounceUp {
-  0% {
-    opacity: 0;
-    transform: translateY(34px) scale(0.95);
-  }
-  65% {
-    opacity: 1;
-    transform: translateY(-5px) scale(1.018);
-  }
-  100% {
-    opacity: 1;
-    transform: translateY(0) scale(1);
-  }
-}
-
-@keyframes pencilyTiltLeft {
-  0% {
-    opacity: 0;
-    transform: translateY(34px) rotate(-3deg) scale(0.96);
-  }
-  60% {
-    opacity: 1;
-    transform: translateY(-3px) rotate(0.8deg) scale(1.01);
-  }
-  85% {
-    opacity: 1;
-    transform: translateY(1px) rotate(-0.2deg) scale(1);
-  }
-  100% {
-    opacity: 1;
-    transform: translateY(0) rotate(0deg) scale(1);
-  }
-}
-
-@keyframes pencilyTiltRight {
-  0% {
-    opacity: 0;
-    transform: translateY(34px) rotate(3deg) scale(0.96);
-  }
-  60% {
-    opacity: 1;
-    transform: translateY(-3px) rotate(-0.8deg) scale(1.01);
-  }
-  85% {
-    opacity: 1;
-    transform: translateY(1px) rotate(0.2deg) scale(1);
-  }
-  100% {
-    opacity: 1;
-    transform: translateY(0) rotate(0deg) scale(1);
-  }
-}
-
-@keyframes pencilyStamp {
-  0% {
-    opacity: 0;
-    transform: scale(1.18) rotate(-4deg);
-  }
-  65% {
-    opacity: 1;
-    transform: scale(0.98) rotate(0.6deg);
-  }
-  100% {
-    opacity: 1;
-    transform: scale(1) rotate(0deg);
-  }
-}
-
-@keyframes pencilySlideRight {
-  0% {
-    opacity: 0;
-    transform: translateX(-32px) scale(0.97);
-  }
-  70% {
-    opacity: 1;
-    transform: translateX(4px) scale(1.01);
-  }
-  100% {
-    opacity: 1;
-    transform: translateX(0) scale(1);
-  }
-}
-
-@keyframes pencilySlideLeft {
-  0% {
-    opacity: 0;
-    transform: translateX(32px) scale(0.97);
-  }
-  70% {
-    opacity: 1;
-    transform: translateX(-4px) scale(1.01);
-  }
-  100% {
-    opacity: 1;
-    transform: translateX(0) scale(1);
-  }
-}
-
-@keyframes pencilyFloatSketch {
-  0%, 100% {
-    transform: translateY(0) rotate(0deg);
-  }
-  50% {
-    transform: translateY(-4px) rotate(0.6deg);
-  }
-}
-
-.animate-pencily-float {
-  animation: pencilyFloatSketch 4s ease-in-out infinite;
-}
-
-/* Floating Soap / Crystal Bubble Animations for The Pencily Bubble Interface */
-@keyframes pencilyBubbleFloatA {
-  0%, 100% {
-    transform: translateY(0px) rotate(0deg);
-  }
-  33% {
-    transform: translateY(-16px) rotate(1.2deg);
-  }
-  66% {
-    transform: translateY(8px) rotate(-0.8deg);
-  }
-}
-
-@keyframes pencilyBubbleFloatB {
-  0%, 100% {
-    transform: translateY(0px) rotate(0deg);
-  }
-  40% {
-    transform: translateY(-22px) rotate(-1.5deg);
-  }
-  75% {
-    transform: translateY(10px) rotate(1deg);
-  }
-}
-
-@keyframes pencilyBubbleFloatC {
-  0%, 100% {
-    transform: translateY(0px) rotate(0deg);
-  }
-  50% {
-    transform: translateY(-26px) rotate(1.8deg);
-  }
-}
-
-@keyframes pencilyBubbleFloatD {
-  0%, 100% {
-    transform: translateY(0px) rotate(0deg);
-  }
-  30% {
-    transform: translateY(12px) rotate(-1deg);
-  }
-  70% {
-    transform: translateY(-14px) rotate(1.4deg);
-  }
-}
-
-@keyframes pencilyBubbleFloatE {
-  0%, 100% {
-    transform: translateY(0px) rotate(0deg);
-  }
-  45% {
-    transform: translateY(-18px) rotate(-1.2deg);
-  }
-  80% {
-    transform: translateY(9px) rotate(0.8deg);
-  }
-}
-
-.animate-bubble-float-a {
-  animation: pencilyBubbleFloatA 6.8s ease-in-out infinite;
-}
-
-.animate-bubble-float-b {
-  animation: pencilyBubbleFloatB 8.2s ease-in-out infinite;
-}
-
-.animate-bubble-float-c {
-  animation: pencilyBubbleFloatC 9.4s ease-in-out infinite;
-}
-
-.animate-bubble-float-d {
-  animation: pencilyBubbleFloatD 7.2s ease-in-out infinite;
-}
-
-.animate-bubble-float-e {
-  animation: pencilyBubbleFloatE 8.8s ease-in-out infinite;
+.animate-scaleUp {
+  animation: fadeInQuick 0.22s cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .animate-bubble-float-a,
-  .animate-bubble-float-b,
-  .animate-bubble-float-c,
-  .animate-bubble-float-d,
-  .animate-bubble-float-e {
+  html {
+    scroll-behavior: auto;
+  }
+  .animate-drawer,
+  .animate-fade-quick,
+  .animate-fadeIn,
+  .animate-scaleUp {
     animation: none !important;
   }
 }
-

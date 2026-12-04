@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect, Suspense } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import {
@@ -14,7 +14,6 @@ import {
   EditProfileModal,
 } from "@/components/Modals";
 import { TutorClassStudioDrawer } from "@/components/TutorClassStudioDrawer";
-import { CreatePostModal } from "@/components/CreatePostModal";
 import { ClassVideoLibrary } from "@/components/ClassVideoLibrary";
 import { DashboardLeaderboard } from "@/components/DashboardLeaderboard";
 import { DashboardShop } from "@/components/DashboardShop";
@@ -23,25 +22,72 @@ import { OnboardingTourModal } from "@/components/OnboardingTourModal";
 import { DashboardSettings } from "@/components/DashboardSettings";
 import { TutorWorkspace } from "./TutorWorkspace";
 import { AcademicWorkspace } from "./AcademicWorkspace";
-import { isSupabaseConfigured } from "@/lib/supabaseClient";
 import {
   ReferFriendModal,
   ReportBugModal,
   HelpCenterModal,
   SafetyReportModal,
 } from "@/components/SupportModals";
-import { Calendar, Volume2, Clock, Trophy, Award, CheckCircle2, ExternalLink, BookOpen, ArrowRight, Hash, Plus, Users, Search, Heart, MessageSquare, Download, ShieldCheck, Layers, Edit3, ThumbsUp, Bot, X, ChevronDown, Gift, Languages } from "lucide-react";
-
+import {
+  Menu,
+  Search,
+  Plus,
+  Users,
+  Clock,
+  ExternalLink,
+  Award,
+  Download,
+  Edit3,
+  ThumbsUp,
+  Trash2,
+  Gift,
+  ChevronDown,
+  X,
+  CheckCircle2,
+  ShieldCheck,
+  BookOpen,
+  ArrowUpRight,
+} from "lucide-react";
 import { usePencily } from "@/context/PencilyContext";
-import { Logo, PencilMascot, OwlMascot } from "@/components/Logo";
-import { PencilyProfileIcon } from "./icons/PencilyIcons";
 import { SchoolhouseHeaderMenu } from "./SchoolhouseHeaderMenu";
 import { downloadPencilyCertificatePdf } from "@/lib/certificatePdf";
 
-export function DashboardContent({ defaultTab = "classes" }: { defaultTab?: DashboardTab }) {
+const VALID_TABS: DashboardTab[] = [
+  "calendar",
+  "classes",
+  "videos",
+  "leaderboard",
+  "shop",
+  "become-tutor",
+  "tutor-hub",
+  "academic",
+  "profile",
+  "settings",
+];
+
+function normalizeTab(raw: string | null, fallback: DashboardTab): DashboardTab {
+  if (!raw) return fallback;
+  if (raw === "resources") return "videos";
+  if (raw === "tutor") return "become-tutor";
+  if (raw === "schedule") return "calendar";
+  if ((VALID_TABS as string[]).includes(raw)) return raw as DashboardTab;
+  return fallback;
+}
+
+const CLASS_CATEGORIES = [
+  { id: "all", vi: "Tất cả", en: "All" },
+  { id: "sat", vi: "Digital SAT", en: "Digital SAT" },
+  { id: "ielts", vi: "IELTS", en: "IELTS" },
+  { id: "toan", vi: "Toán học", en: "Math" },
+  { id: "ly", vi: "Vật lý", en: "Physics" },
+  { id: "tin", vi: "Tin học", en: "CS" },
+  { id: "khac", vi: "Khác", en: "Other" },
+] as const;
+
+export function DashboardContent({ defaultTab = "calendar" }: { defaultTab?: DashboardTab }) {
   const searchParams = useSearchParams();
-  const queryTab = searchParams.get("tab") as DashboardTab | null;
-  const initialTab = queryTab || defaultTab;
+  const rawQueryTab = searchParams.get("tab");
+  const resolvedQueryTab = normalizeTab(rawQueryTab, defaultTab);
 
   const {
     user,
@@ -52,32 +98,25 @@ export function DashboardContent({ defaultTab = "classes" }: { defaultTab?: Dash
     classes,
     addClass,
     deleteClass,
-    registeredClassIds,
     registerClass,
     cancelClassRegistration,
     isRegistered,
     classRequests,
     requestClass,
     voteClassRequest,
-    posts,
-    createPost,
-    toggleLikePost,
-    addCommentToPost,
-    addLearningMinutes,
-    advanceTutorStep,
-    onlineStudentsCount,
-    activeVoiceRoomsCount,
     language,
-    setLanguage,
   } = usePencily();
 
-  const [activeTab, setActiveTab] = useState<DashboardTab>(initialTab);
+  const isVi = language === "vi";
+
+  const [activeTab, setActiveTab] = useState<DashboardTab>(resolvedQueryTab);
   const [isCollapsed, setIsCollapsed] = useState(false);
+  const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState(false);
+
+  // Modals & Popovers
   const [isRequestClassOpen, setIsRequestClassOpen] = useState(false);
   const [isCreateClassOpen, setIsCreateClassOpen] = useState(false);
   const [isEditProfileOpen, setIsEditProfileOpen] = useState(false);
-  const [activeCommentPostId, setActiveCommentPostId] = useState<string | null>(null);
-  const [commentInputs, setCommentInputs] = useState<Record<string, string>>({});
   const [isPointsMenuOpen, setIsPointsMenuOpen] = useState(false);
   const [isExchangeShopOpen, setIsExchangeShopOpen] = useState(false);
   const [isTourOpen, setIsTourOpen] = useState(false);
@@ -85,6 +124,33 @@ export function DashboardContent({ defaultTab = "classes" }: { defaultTab?: Dash
   const [isBugModalOpen, setIsBugModalOpen] = useState(false);
   const [isHelpModalOpen, setIsHelpModalOpen] = useState(false);
   const [isSafetyModalOpen, setIsSafetyModalOpen] = useState(false);
+  const [isApplyTutorOpen, setIsApplyTutorOpen] = useState(false);
+
+  // Classes tab search, filter & inline delete confirmation (zero window.confirm)
+  const [classSearch, setClassSearch] = useState("");
+  const [classCategory, setClassCategory] = useState<string>("all");
+  const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
+  const [toastMessage, setToastMessage] = useState<string | null>(null);
+  const [dismissedGuestNotice, setDismissedGuestNotice] = useState(false);
+
+  const pointsMenuRef = useRef<HTMLDivElement>(null);
+
+  const showToast = (msg: string) => {
+    setToastMessage(msg);
+    setTimeout(() => {
+      setToastMessage((curr) => (curr === msg ? null : curr));
+    }, 4000);
+  };
+
+  useEffect(() => {
+    const handleOutside = (e: MouseEvent) => {
+      if (pointsMenuRef.current && !pointsMenuRef.current.contains(e.target as Node)) {
+        setIsPointsMenuOpen(false);
+      }
+    };
+    document.addEventListener("mousedown", handleOutside);
+    return () => document.removeEventListener("mousedown", handleOutside);
+  }, []);
 
   const handleSelectTab = (tab: DashboardTab) => {
     setActiveTab(tab);
@@ -95,1001 +161,841 @@ export function DashboardContent({ defaultTab = "classes" }: { defaultTab?: Dash
     }
   };
 
-  // Synchronize tab when query changes
   useEffect(() => {
-    if (queryTab && queryTab !== activeTab) {
-      setActiveTab(queryTab);
+    if (rawQueryTab) {
+      const next = normalizeTab(rawQueryTab, defaultTab);
+      if (next !== activeTab) {
+        setActiveTab(next);
+      }
     }
-  }, [queryTab]);
-
-  const [isApplyTutorOpen, setIsApplyTutorOpen] = useState(false);
-  const [isCreatePostOpen, setIsCreatePostOpen] = useState(false);
-
-  // Search & Filter state for Classes tab
-  const [classSearch, setClassSearch] = useState("");
-  const [classCategory, setClassCategory] = useState("all");
-  const [bookingToast, setBookingToast] = useState<string | null>(null);
-
-  // Filter state for Community tab
-  const [communityCategory, setCommunityCategory] = useState("all");
-  const [postToast, setPostToast] = useState<string | null>(null);
-
+  }, [rawQueryTab, defaultTab]);
 
   const handleBooking = (classId: string, classTitle: string) => {
     if (!backendAuthenticated) {
-      setBookingToast(language === "vi"
-        ? "Vui lòng đăng nhập hoặc tạo tài khoản để ghi danh lớp học và tích lũy điểm PP!"
-        : "Please sign in or create an account to enroll and earn PP!");
-      setTimeout(() => {
-        window.location.href = "/signin";
-      }, 1500);
+      showToast(
+        isVi
+          ? "Vui lòng đăng nhập để giữ chỗ lớp học và tích lũy điểm PP."
+          : "Please sign in to enroll and earn Pencily Points."
+      );
       return;
     }
 
     if (isRegistered(classId)) {
       cancelClassRegistration(classId);
-      setBookingToast(`Đã hủy đăng ký: ${classTitle}`);
+      showToast(isVi ? `Đã hủy đăng ký: ${classTitle}` : `Canceled booking: ${classTitle}`);
     } else {
       registerClass(classId);
-      setBookingToast(`Đã giữ chỗ thành công (+10 PP)! Lớp học đã được đồng bộ vào Lịch của tôi.`);
+      showToast(
+        isVi
+          ? `Đã giữ chỗ thành công (+10 PP): ${classTitle}`
+          : `Seat reserved (+10 PP): ${classTitle}`
+      );
     }
-
-    setTimeout(() => {
-      setBookingToast(null);
-    }, 4000);
   };
 
-  const handleCreateNewPost = (data: {
-    title: string;
-    content: string;
-    category: "docs" | "doubt" | "announcement" | "tips";
-    subworld: string;
-    discordChannel: string;
-    authorName: string;
-    authorSchool: string;
-  }) => {
-    if (!backendAuthenticated) {
-      setPostToast(language === "vi"
-        ? "Vui lòng đăng nhập hoặc tạo tài khoản để đăng bài thảo luận lên cộng đồng!"
-        : "Please sign in or create an account to post discussions!");
-      setTimeout(() => {
-        window.location.href = "/signin";
-      }, 1500);
-      return;
-    }
-
-    createPost(data);
-    setPostToast("Bài đăng đã được xuất bản (+5 PP)!");
-    setTimeout(() => {
-      setPostToast(null);
-    }, 4000);
-  };
-
-  const filteredClasses = classes.filter((item) => {
-    const matchesCat = classCategory === "all" || item.category === classCategory;
-    const q = classSearch.toLowerCase().trim();
-    const matchesQuery =
+  const filteredClasses = classes.filter((cls) => {
+    const matchesCat = classCategory === "all" || cls.category === classCategory;
+    const q = classSearch.trim().toLowerCase();
+    const matchesSearch =
       !q ||
-      item.title.toLowerCase().includes(q) ||
-      item.tutorName.toLowerCase().includes(q) ||
-      (item.tutorSchool ? item.tutorSchool.toLowerCase().includes(q) : false) ||
-      (item.categoryLabel ? item.categoryLabel.toLowerCase().includes(q) : false);
-    return matchesCat && matchesQuery;
+      cls.title.toLowerCase().includes(q) ||
+      cls.tutorName.toLowerCase().includes(q) ||
+      (cls.description || "").toLowerCase().includes(q) ||
+      (cls.categoryLabel || "").toLowerCase().includes(q);
+    return matchesCat && matchesSearch;
   });
 
-  const filteredPosts =
-    communityCategory === "all"
-      ? posts
-      : posts.filter((p) => p.category === communityCategory);
-
-  const tabTitlesVi: Record<DashboardTab, string> = {
-    calendar: "Lớp của tôi",
-    classes: "Tìm lớp",
-    videos: "Thư viện",
-    leaderboard: "Xếp hạng",
-    shop: "Cửa hàng PP",
-    profile: "Hồ sơ",
-    "become-tutor": "Tutor",
-    settings: "Cài đặt",
-    academic: "Academic",
+  const canDeleteRoom = (tutorId?: string | null, tutorName?: string) => {
+    if (!backendAuthenticated) return false;
+    if (user.platformRole === "admin" || user.platformRole === "academic") return true;
+    if (tutorId && user.id && tutorId === user.id) return true;
+    if (tutorName && (tutorName === user.name || tutorName === user.realName)) return true;
+    return false;
   };
 
-  const tabTitlesEn: Record<DashboardTab, string> = {
-    calendar: "Schedule",
-    classes: "Classes",
-    videos: "Library",
-    leaderboard: "Leaderboard",
-    shop: "PP Shop",
-    profile: "Profile",
-    "become-tutor": "Tutor",
-    settings: "Settings",
-    academic: "Academic",
+  const tabHeadingMap: Record<DashboardTab, { vi: string; en: string }> = {
+    calendar: { vi: "Lịch học tuần", en: "Weekly Schedule" },
+    classes: { vi: "Phòng học trực tuyến", en: "Live Study Rooms" },
+    videos: { vi: "Thư viện video", en: "Video Library" },
+    leaderboard: { vi: "Bảng xếp hạng", en: "Leaderboard" },
+    shop: { vi: "Cửa hàng PP", en: "PP Shop" },
+    "become-tutor": { vi: "Đăng ký Peer Tutor", en: "Apply as Peer Tutor" },
+    "tutor-hub": { vi: "Kênh Peer Tutor", en: "Tutor Studio" },
+    academic: { vi: "Thẩm định Academic", en: "Academic Review" },
+    profile: { vi: "Hồ sơ học tập", en: "Student Profile" },
+    settings: { vi: "Cài đặt", en: "Settings" },
   };
 
-  const currentTabTitle = language === "vi" ? tabTitlesVi[activeTab] : tabTitlesEn[activeTab];
+  const displayName = user.realName || user.name || (isVi ? "Học viên Pencily" : "Pencily Student");
+  const nameParts = displayName.split(/\s+/).filter(Boolean);
+  const avatarInitials =
+    (nameParts.length > 1
+      ? `${nameParts[0][0]}${nameParts[nameParts.length - 1][0]}`
+      : nameParts[0]?.slice(0, 2) || "TP"
+    ).toUpperCase();
 
   return (
-    <div className="h-screen flex bg-pencil-pattern text-[#0F2747] overflow-hidden">
-      {/* 1. IMMERSIVE LEFT SIDEBAR (The anchor of the whole platform) */}
+    <div className="min-h-screen flex bg-[#F7F5F0] text-[#0F2747]">
       <DashboardSidebar
         activeTab={activeTab}
         onSelectTab={handleSelectTab}
         isCollapsed={isCollapsed}
-        onToggleCollapse={() => setIsCollapsed(!isCollapsed)}
-        onStartTour={() => setIsTourOpen(true)}
+        onToggleCollapse={() => setIsCollapsed((prev) => !prev)}
+        isMobileOpen={isMobileSidebarOpen}
+        onCloseMobile={() => setIsMobileSidebarOpen(false)}
       />
 
-      {/* 2. UNIFIED MAIN WORKSPACE */}
-      <div className="flex-1 flex flex-col min-w-0 overflow-y-scroll overflow-x-hidden [scrollbar-gutter:stable] bg-pencil-pattern">
-        {/* Clean, Warm Workspace Header */}
-        <header className="sticky top-0 z-30 backdrop-blur-md h-15 sm:h-16 border-b bg-[#FAF7EE]/90 border-[#E6DEC8] text-[#0F2747] shrink-0">
-          <div className="max-w-6xl mx-auto px-4 sm:px-8 lg:px-10 h-full flex items-center justify-between gap-4">
-            {/* Left: Clean Breadcrumb title */}
-            <div className="flex items-center gap-2">
-              <span className="text-xs font-semibold text-[#3B6FD8]">
-                Dashboard
-              </span>
-              <span className="text-[#C7BEAA]">/</span>
-              <h1 className="font-poppins font-bold text-base sm:text-lg text-[#0F2747] tracking-tight">
-                {currentTabTitle}
-              </h1>
-            </div>
+      {/* Main Content Area */}
+      <div className="flex-1 min-w-0 flex flex-col">
+        {/* Clean Single-Row Top Header */}
+        <header className="sticky top-0 z-30 h-16 bg-white/95 backdrop-blur-md border-b border-[#E6E1D6] px-4 sm:px-6 lg:px-8 flex items-center justify-between gap-3">
+          <div className="flex items-center gap-3 min-w-0">
+            <button
+              type="button"
+              onClick={() => setIsMobileSidebarOpen(true)}
+              className="lg:hidden p-2 -ml-1.5 rounded-lg text-[#0F2747] hover:bg-[#F3EFE6] cursor-pointer"
+              aria-label={isVi ? "Mở menu điều hướng" : "Open sidebar"}
+            >
+              <Menu className="w-5 h-5" />
+            </button>
+            <h1 className="text-base sm:text-lg font-semibold text-[#0F2747] truncate">
+              {isVi ? tabHeadingMap[activeTab].vi : tabHeadingMap[activeTab].en}
+            </h1>
+          </div>
 
-            {/* Right: Unified action group */}
-            <div className="flex items-center gap-2 sm:gap-2.5">
-              {/* Language Switcher Pill */}
+          <div className="flex items-center gap-2 shrink-0">
+            {/* Single Clean PP Balance Trigger (Unified hairline style) */}
+            <div ref={pointsMenuRef} className="relative" id="tour-points-pill">
               <button
                 type="button"
-                onClick={() => setLanguage(language === "vi" ? "en" : "vi")}
-                className="h-9 flex items-center gap-1.5 px-3.5 rounded-full bg-white hover:bg-[#FFF6DC] text-xs font-semibold text-[#0F2747] border border-[#E6DEC8] cursor-pointer transition shadow-2xs shrink-0"
-                title="Đổi ngôn ngữ / Change language"
+                onClick={() => setIsPointsMenuOpen((prev) => !prev)}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#FAF8F4] hover:bg-[#F3EFE6] border border-[#E6E1D6] text-xs font-semibold text-[#0F2747] transition-colors cursor-pointer"
+                aria-expanded={isPointsMenuOpen}
               >
-                <Languages className="w-3.5 h-3.5 text-[#3B6FD8]" />
-                <span>{language === "vi" ? "EN" : "VI"}</span>
+                <span className="font-mono tabular-nums text-[#0F2747]">{user.points}</span>
+                <span className="text-[#B45309] font-semibold">PP</span>
+                <ChevronDown className="w-3.5 h-3.5 text-[#64748B]" />
               </button>
 
-              {/* PP pill & popover */}
-              <div id="tour-points-pill" className="relative shrink-0">
-                <button
-                  type="button"
-                  onClick={() => setIsPointsMenuOpen(!isPointsMenuOpen)}
-                  className={`h-9 flex items-center gap-2 px-3.5 rounded-full border transition cursor-pointer text-xs font-semibold shadow-2xs ${
-                    isPointsMenuOpen
-                      ? "bg-[#FFF6DC] border-[#F5D67B] text-[#0F2747] ring-2 ring-[#FFC83D]/25"
-                      : "bg-white border-[#E6DEC8] hover:border-[#F5D67B] hover:bg-[#FFF6DC]/60 text-[#0F2747]"
-                  }`}
-                  aria-expanded={isPointsMenuOpen}
-                  aria-label="Xem quy chế và số dư Pencily Points"
-                >
-                  <div className="w-5 h-5 rounded-full bg-[#FFC83D] text-[#0F2747] flex items-center justify-center text-[10px] font-bold shrink-0">
-                    P
-                  </div>
-                  <span>{user.points} PP</span>
-                  <ChevronDown
-                    className={`w-3.5 h-3.5 text-slate-500 transition-transform duration-200 ${
-                      isPointsMenuOpen ? "rotate-180 text-amber-600" : ""
-                    }`}
-                  />
-                </button>
-
-                {isPointsMenuOpen && (
-                  <>
-                    {/* Click-away backdrop */}
-                    <div
-                      className="fixed inset-0 z-40"
-                      onClick={() => setIsPointsMenuOpen(false)}
-                      aria-hidden="true"
-                    />
-
-                    {/* PP Popover */}
-                    <div className="absolute right-0 mt-2.5 w-80 sm:w-96 rounded-md bg-[#FFFDF9] border-2 border-[#0F2747] shadow-xl z-50 overflow-hidden animate-in fade-in slide-in-from-top-2 duration-200">
-                      {/* Popover Header */}
-                      <div className="p-4 bg-white border-b-2 border-slate-200 flex items-center justify-between">
-                        <div className="flex items-center gap-2.5">
-                          <div className="w-8 h-8 rounded-sm bg-gradient-to-br from-[#F59E0B] to-[#D97706] border-2 border-amber-500 flex items-center justify-center font-black text-slate-950 text-base shadow-xs">
-                            P
-                          </div>
-                          <div>
-                            <div className="text-[11px] uppercase tracking-wider text-amber-800 font-bold">
-                              Pencily Points (PP)
-                            </div>
-                            <div className="text-lg font-black text-[#0F2747] leading-tight">
-                              {user.points.toLocaleString("vi-VN")} PP
-                            </div>
-                          </div>
-                        </div>
-                        <button
-                          type="button"
-                          onClick={() => setIsPointsMenuOpen(false)}
-                          className="w-7 h-7 rounded-sm hover:bg-slate-100 border border-slate-300 flex items-center justify-center text-slate-500 hover:text-slate-800 transition cursor-pointer"
-                          aria-label="Đóng"
-                        >
-                          <X className="w-4 h-4" />
-                        </button>
-                      </div>
-
-                      {/* Popover Body */}
-                      <div className="p-4 max-h-[70vh] overflow-y-auto space-y-4 text-xs text-[#0F2747]">
-                        <div>
-                          <div className="font-bold text-xs uppercase tracking-wider text-slate-500 mb-2">
-                            <span>{language === "vi" ? "Quy chế tích luỹ điểm thưởng" : "PP Earning Structure"}</span>
-                          </div>
-                          <div className="space-y-1.5 bg-white p-3 rounded-sm border-2 border-slate-300 shadow-2xs">
-                            <div className="flex items-center justify-between py-1 border-b border-slate-100 last:border-0">
-                              <span className="text-slate-700 font-medium">{language === "vi" ? "Tham gia phòng học tương tác" : "Join live study pod"}</span>
-                              <span className="font-black text-emerald-700 font-mono">+10 PP</span>
-                            </div>
-                            <div className="flex items-center justify-between py-1 border-b border-slate-100 last:border-0">
-                              <span className="text-slate-700 font-medium">{language === "vi" ? "Xem video bài học & tài liệu" : "Watch lesson video"}</span>
-                              <span className="font-black text-emerald-700 font-mono">+5 PP</span>
-                            </div>
-                            <div className="flex items-center justify-between py-1 border-b border-slate-100 last:border-0">
-                              <span className="text-slate-700 font-medium">{language === "vi" ? "Đăng bài chia sẻ thảo luận" : "Post study discussion"}</span>
-                              <span className="font-black text-emerald-700 font-mono">+5 PP</span>
-                            </div>
-                            <div className="flex items-center justify-between py-1 border-b border-slate-100 last:border-0">
-                              <span className="text-slate-700 font-medium">{language === "vi" ? "Bình luận giải đáp hữu ích" : "Helpful reply"}</span>
-                              <span className="font-black text-emerald-700 font-mono">+2 PP</span>
-                            </div>
-                            <div className="flex items-center justify-between py-1 border-b border-slate-100 last:border-0">
-                              <span className="text-slate-700 font-medium">{language === "vi" ? "Nhận lượt thích từ bạn học" : "Received upvote"}</span>
-                              <span className="font-black text-emerald-700 font-mono">+1 PP</span>
-                            </div>
-                            <div className="flex items-center justify-between py-1 border-b border-slate-100 last:border-0">
-                              <span className="text-slate-700 font-medium">{language === "vi" ? "Giảng dạy & Hướng dẫn Pod" : "Host peer tutoring"}</span>
-                              <span className="font-black text-emerald-700 font-mono">+30 PP</span>
-                            </div>
-                          </div>
-                        </div>
-
-                        <div>
-                          <div className="font-bold text-xs uppercase tracking-wider text-slate-500 mb-2 flex items-center gap-1.5">
-                            <Trophy className="w-3.5 h-3.5 text-amber-600" />
-                            <span>{language === "vi" ? "Quyền lợi điểm thưởng" : "Points Benefits"}</span>
-                          </div>
-                          <ul className="space-y-1.5 bg-white p-3 rounded-sm border-2 border-slate-300 text-slate-700 text-xs shadow-2xs">
-                            <li className="flex items-start gap-2 py-0.5">
-                              <span className="font-bold text-[#0F2747] font-mono">1.</span>
-                              <span>{language === "vi" ? "Đổi tài liệu đề thi và đặc quyền tại PP Shop." : "Redeem exclusive notes & mock exams at PP Shop."}</span>
-                            </li>
-                            <li className="flex items-start gap-2 py-0.5">
-                              <span className="font-bold text-[#0F2747] font-mono">2.</span>
-                              <span>{language === "vi" ? "Ghi danh bảng xếp hạng vinh danh tháng và kỳ thi." : "Climb monthly and exam leaderboards."}</span>
-                            </li>
-                            <li className="flex items-start gap-2 py-0.5">
-                              <span className="font-bold text-[#0F2747] font-mono">3.</span>
-                              <span>{language === "vi" ? "Mở khóa chứng nhận Peer Tutor chính thức." : "Unlock certified Peer Tutor credentials."}</span>
-                            </li>
-                          </ul>
-                        </div>
-                      </div>
-
-                      {/* Popover Footer Shortcuts with Exchange Shop */}
-                      <div className="p-3 bg-slate-50 border-t-2 border-slate-200 space-y-2">
-                        <button
-                          type="button"
-                          onClick={() => {
-                            handleSelectTab("shop");
-                            setIsPointsMenuOpen(false);
-                          }}
-                          className="w-full py-2.5 px-3 rounded-sm bg-[#0F2747] hover:bg-slate-800 text-white font-bold text-xs transition cursor-pointer text-center flex items-center justify-center gap-1.5 shadow-2xs active:scale-98 border-2 border-[#0F2747]"
-                        >
-                          <Gift className="w-3.5 h-3.5 text-[#FFC83D]" />
-                          <span>{language === "vi" ? "Mở Cửa Hàng Đổi Đặc Quyền PP →" : "Open PP Rewards Shop →"}</span>
-                        </button>
-
-                        <div className="flex items-center gap-2">
-                          <button
-                            type="button"
-                            onClick={() => {
-                              handleSelectTab("videos");
-                              setIsPointsMenuOpen(false);
-                            }}
-                            className="flex-1 py-2 px-3 rounded-sm bg-[#FFF9EF] hover:bg-amber-100 text-[#0F2747] border-2 border-amber-300 font-bold text-xs transition cursor-pointer text-center"
-                          >
-                            {language === "vi" ? "Thư viện (+5 PP)" : "Library (+5 PP)"}
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => {
-                              handleSelectTab("leaderboard");
-                              setIsPointsMenuOpen(false);
-                            }}
-                            className="flex-1 py-2 px-3 rounded-sm bg-[#0F2747] hover:bg-[#1E3A8A] text-white font-bold text-xs transition cursor-pointer text-center border-2 border-slate-700"
-                          >
-                            {language === "vi" ? "Bảng Xếp Hạng" : "Leaderboard"}
-                          </button>
-                        </div>
-                      </div>
+              {isPointsMenuOpen && (
+                <div className="absolute right-0 mt-2 w-72 rounded-2xl bg-white border border-[#E6E1D6] shadow-xl p-4 space-y-3.5 z-50 animate-fadeIn">
+                  <div className="flex items-baseline justify-between pb-3 border-b border-[#EFECE4]">
+                    <div>
+                      <p className="text-xs text-[#64748B]">
+                        {isVi ? "Số dư hiện tại" : "Current balance"}
+                      </p>
+                      <p className="font-mono text-2xl font-semibold text-[#0F2747] tabular-nums mt-0.5">
+                        {user.points} <span className="text-sm text-[#B45309]">PP</span>
+                      </p>
                     </div>
-                  </>
-                )}
-              </div>
+                    <Gift className="w-5 h-5 text-[#B45309]" />
+                  </div>
 
-              {/* Dedicated Vertical Divider */}
-              <div className="h-6 w-[2px] bg-slate-300 mx-0.5 shrink-0" aria-hidden="true" />
+                  <div className="space-y-1.5 text-xs text-[#475569]">
+                    <div className="flex justify-between">
+                      <span>{isVi ? "Tham dự 1 buổi học" : "Attend a session"}</span>
+                      <span className="font-mono font-semibold text-[#15803D]">+10 PP</span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span>{isVi ? "Đề xuất chủ đề mới" : "Request a topic"}</span>
+                      <span className="font-mono font-semibold text-[#15803D]">+5 PP</span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span>{isVi ? "Đứng lớp Peer Tutor" : "Host as Peer Tutor"}</span>
+                      <span className="font-mono font-semibold text-[#15803D]">+30 PP</span>
+                    </div>
+                  </div>
 
-              {/* Schoolhouse Workspace Menu (Chat, Bell, User Profile Dropdown) */}
-              <div id="tour-header-menu" className="shrink-0">
-                <SchoolhouseHeaderMenu
-                  onOpenTutorModal={() => handleSelectTab("become-tutor")}
-                  onOpenSettingsTab={() => handleSelectTab("settings")}
-                  onOpenReferModal={() => setIsReferModalOpen(true)}
-                  onOpenBugModal={() => setIsBugModalOpen(true)}
-                  onOpenHelpModal={() => setIsHelpModalOpen(true)}
-                  onOpenSafetyModal={() => setIsSafetyModalOpen(true)}
-                />
-              </div>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setIsPointsMenuOpen(false);
+                      handleSelectTab("shop");
+                    }}
+                    className="w-full py-2 rounded-xl bg-[#0F2747] hover:bg-[#1B3A63] text-white text-xs font-semibold transition-colors cursor-pointer"
+                  >
+                    {isVi ? "Mở Cửa hàng đổi đặc quyền" : "Open PP Rewards Shop"}
+                  </button>
+                </div>
+              )}
             </div>
+
+            <SchoolhouseHeaderMenu
+              onOpenTour={() => setIsTourOpen(true)}
+              onOpenReferModal={() => setIsReferModalOpen(true)}
+              onOpenBugModal={() => setIsBugModalOpen(true)}
+              onOpenHelpModal={() => setIsHelpModalOpen(true)}
+              onOpenSafetyModal={() => setIsSafetyModalOpen(true)}
+            />
           </div>
         </header>
 
-        {/* Content Container (Pristine grid alignment with header above) */}
-        <main className={`flex-1 ${activeTab === "calendar" ? "py-3 sm:py-4" : "py-6 sm:py-8"}`}>
-          <div className={`max-w-6xl mx-auto px-4 sm:px-8 lg:px-10 ${activeTab === "calendar" ? "space-y-3" : "space-y-6"}`}>
-          {!isSupabaseConfigured && <p role="status" className="border-2 border-amber-300 bg-amber-50 p-4 text-sm">Đang xem giao diện. Backend chưa cấu hình Supabase; chưa thể tạo lớp, duyệt hồ sơ hoặc tính điểm thật. Xem BACKEND_SETUP.md.</p>}
-          {isSupabaseConfigured && !backendAuthenticated && <p className="border-2 border-slate-300 bg-white p-4 text-sm">Hãy <Link href="/signin" className="underline font-bold">đăng nhập</Link> để ghi danh và lưu hoạt động học tập.</p>}
-          {apiNotice && <div role="status" className="bg-blue-50 border-2 border-blue-200 p-4 flex justify-between gap-3"><p>{apiNotice}</p><button aria-label="Đóng thông báo" onClick={clearNotice}><X size={16}/></button></div>}
-          {/* Toast notifications */}
-          {bookingToast && (
-            <div className="p-4 rounded-md bg-[#0F2747] text-white flex items-center justify-between gap-4 animate-slideDown shadow-lg border-2 border-amber-400">
-              <div className="flex items-center gap-3">
-                <span className="w-8 h-8 rounded-sm bg-[#FFC83D] text-[#0F2747] flex items-center justify-center font-black text-sm shrink-0 border-2 border-slate-300">
-                  ✓
-                </span>
-                <p className="text-sm font-medium">{bookingToast}</p>
-              </div>
-              <button
-                onClick={() => handleSelectTab("calendar")}
-                className="px-4 py-2 rounded-sm bg-white/10 hover:bg-white/20 text-[#FFC83D] text-xs sm:text-sm font-bold whitespace-nowrap transition cursor-pointer border-2 border-amber-400/40"
+        {/* Main Workspace Container */}
+        <main id="tour-workspace" className="flex-1 px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
+          <div className="max-w-6xl mx-auto space-y-5">
+            {/* Inline Feedback Toasts & API Notice */}
+            {toastMessage && (
+              <div
+                role="status"
+                className="flex items-center justify-between gap-3 px-4 py-3 rounded-xl bg-white border border-[#D5CEC0] shadow-xs text-sm text-[#0F2747] animate-fadeIn"
               >
-                {language === "vi" ? "Mở Lịch của tôi →" : "Open My Schedule →"}
-              </button>
-            </div>
-          )}
-
-          {postToast && (
-            <div className="p-4 rounded-md bg-[#0F2747] text-white flex items-center justify-between gap-4 animate-slideDown shadow-lg border-2 border-amber-400">
-              <div className="flex items-center gap-3">
-                <span className="w-8 h-8 rounded-sm bg-[#FFC83D] text-[#0F2747] flex items-center justify-center font-black text-sm shrink-0 border-2 border-slate-300">
-                  
-                </span>
-                <p className="text-sm font-medium">{postToast}</p>
-              </div>
-              <span className="text-[#FFC83D] text-xs sm:text-sm font-bold whitespace-nowrap">
-                {language === "vi" ? "+5 PP đã cộng vào tài khoản" : "+5 PP added to account"}
-              </span>
-            </div>
-          )}
-
-
-
-          {/* ============================================================== */}
-          {/* TOUR WORKSPACE WRAPPER (Targeted by Onboarding Tour Step 2) */}
-          {/* ============================================================== */}
-          <div id="tour-workspace" className="w-full">
-          {/* TAB 1: CALENDAR (Lịch & Phiên học của tôi - Streamlined) */}
-          {/* ============================================================== */}
-          {activeTab === "calendar" && (
-            <div className="w-full animate-fadeIn">
-              <SchoolhouseDashboard
-                onOpenApplyTutor={() => setIsApplyTutorOpen(true)}
-                onNavigateClasses={() => handleSelectTab("classes")}
-                onOpenCreateClass={() => setIsCreateClassOpen(true)}
-              />
-            </div>
-          )}
-
-          {/* ============================================================== */}
-          {/* TAB: PHÒNG HỌC TRỰC TUYẾN (Clean MVP Room Hub) */}
-          {/* ============================================================== */}
-          {activeTab === "classes" && (
-            <div className="w-full space-y-6 animate-fade-quick">
-              {/* Header & Main Create Button */}
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-5 border-b border-[#E6DEC8]">
-                <div>
-                  <h2 className="font-poppins font-bold text-2xl sm:text-3xl text-[#0F2747] tracking-tight">
-                    {language === "vi" ? "Phòng học trực tuyến" : "Live Study Rooms"}
-                  </h2>
-                  <p className="text-xs sm:text-sm text-[#526277] mt-1">
-                    {language === "vi"
-                      ? "Danh sách các buổi học kèm nhóm và phòng tự học tương tác"
-                      : "Live study pods, peer mentoring sessions, and open study rooms"}
-                  </p>
-                </div>
-
-                <button
-                  onClick={() => setIsCreateClassOpen(true)}
-                  className="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-full bg-[#0F2747] hover:bg-[#193B6B] text-white text-xs sm:text-sm font-semibold shadow-tactile-navy transition cursor-pointer shrink-0"
-                >
-                  <Plus className="w-4 h-4 text-[#FFC83D]" />
-                  <span>{language === "vi" ? "Mở phòng học mới" : "Create Study Room"}</span>
-                </button>
-              </div>
-
-              {/* Rooms Grid or Clean Minimalist Empty State */}
-              {classes.length === 0 ? (
-                <div className="bg-white rounded-3xl p-10 sm:p-14 border border-[#E6DEC8] text-center space-y-5 shadow-pencily-soft">
-                  <OwlMascot size="lg" className="mx-auto" />
-                  <div className="max-w-2xl mx-auto space-y-2">
-                    <h3 className="font-poppins font-bold text-xl sm:text-2xl text-[#0F2747]">
-                      {language === "vi" ? "Cú Pencily chưa thấy phòng học nào đang mở" : "No live study rooms available right now"}
-                    </h3>
-                    <p className="text-sm text-[#526277] leading-relaxed max-w-lg mx-auto">
-                      {language === "vi"
-                        ? "Hãy tạo phòng học đầu tiên để cùng bạn bè trao đổi bài tập và học tập trực tuyến ngay!"
-                        : "Be the first to open a study room and collaborate with peers online!"}
-                    </p>
-                  </div>
-                  <div className="pt-2">
-                    <button
-                      onClick={() => setIsCreateClassOpen(true)}
-                      className="inline-flex items-center gap-2 px-6 py-3 rounded-full bg-[#0F2747] hover:bg-[#193B6B] text-white text-xs sm:text-sm font-semibold shadow-tactile-navy transition cursor-pointer"
-                    >
-                      <Plus className="w-4 h-4 text-[#FFC83D]" />
-                      <span>{language === "vi" ? "Mở phòng học ngay" : "Create Study Room"}</span>
-                    </button>
-                  </div>
-                </div>
-              ) : (
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                  {classes.map((item) => (
-                    <div
-                      key={item.id}
-                      className="bg-white rounded-3xl p-6 border border-[#E6DEC8] hover:border-[#4F7ECB]/40 shadow-pencily-soft shadow-pencily-hover transition-all flex flex-col justify-between hover:-translate-y-1"
-                    >
-                      <div>
-                        {/* Status bar */}
-                        <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
-                          <span className="inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold bg-emerald-100/80 text-emerald-800 shrink-0">
-                            <span>
-                              {item.meetUrl?.startsWith("/room/")
-                                ? language === "vi" ? "Phòng Web trực tiếp" : "Web Live Room"
-                                : language === "vi" ? "Đang mở" : "Active"}
-                            </span>
-                          </span>
-
-                          <span className="text-xs text-[#6B7A90] font-medium whitespace-normal flex items-center gap-1.5 ml-auto text-right">
-                            <Clock className="w-3.5 h-3.5 text-[#6B7A90] shrink-0" />
-                            <span>{item.schedule}</span>
-                          </span>
-                        </div>
-
-                        {/* Title */}
-                        <h3 className="font-poppins font-bold text-lg text-[#0F2747] leading-snug mb-2">
-                          {item.title}
-                        </h3>
-
-                        {/* Description */}
-                        <p className="text-xs text-[#526277] line-clamp-2 leading-relaxed mb-4">
-                          {item.description || (language === "vi" ? "Phòng học trao đổi kiến thức trực tiếp." : "Peer learning live room.")}
-                        </p>
-
-                        {/* Host profile preview */}
-                        <div className="p-3 bg-[#FAF7EE] rounded-2xl border border-[#ECE4CE] mb-5 flex items-center gap-3">
-                          <div className="w-9 h-9 rounded-xl bg-[#0F2747] text-[#FFC83D] font-bold text-xs flex items-center justify-center shrink-0">
-                            {item.tutorName?.charAt(0) || "P"}
-                          </div>
-                          <div className="min-w-0 flex-1">
-                            <div className="font-semibold text-xs text-[#0F2747] break-words">
-                              {item.tutorName}
-                            </div>
-                            <div className="text-[11px] text-[#6B7A90]">
-                              {language === "vi" ? "Host phòng học" : "Room Host"}
-                            </div>
-                          </div>
-                        </div>
-                      </div>
-
-                      {/* Direct Join Action & Delete Option */}
-                      <div className="space-y-2 pt-3 border-t border-[#F0EAE0]">
-                        <a
-                          href={item.meetUrl || "/dashboard?tab=classes"}
-                          target={item.meetUrl?.startsWith("/room/") ? "_self" : "_blank"}
-                          onClick={(e) => {
-                            if (item.meetUrl?.startsWith("/room/") && !backendAuthenticated) {
-                              e.preventDefault();
-                              window.location.href = `/signin?redirect=${encodeURIComponent(item.meetUrl)}`;
-                            }
-                          }}
-                          rel="noreferrer"
-                          className="w-full py-2.5 px-4 rounded-full text-xs font-semibold text-white bg-[#0F2747] hover:bg-[#193B6B] flex items-center justify-center gap-2 shadow-xs transition cursor-pointer group"
-                        >
-                          <span>{language === "vi" ? "Vào phòng học ngay" : "Join Room Now"}</span>
-                          <ArrowRight className="w-4 h-4 text-[#FFC83D] group-hover:translate-x-0.5 transition-transform" />
-                        </a>
-
-                        <button
-                          type="button"
-                          onClick={() => {
-                            if (confirm(`Bạn có chắc muốn xóa phòng "${item.title}"?`)) {
-                              deleteClass(item.id);
-                            }
-                          }}
-                          className="w-full py-1 text-xs text-slate-400 hover:text-rose-600 transition text-center cursor-pointer"
-                        >
-                          {language === "vi" ? "Xóa phòng này" : "Delete room"}
-                        </button>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              )}
-            </div>
-          )}
-
-          {/* ============================================================== */}
-          {/* TAB 5: PROFILE (Hồ sơ học sinh & Lộ trình Peer Tutor) */}
-          {/* ============================================================== */}
-          {activeTab === "profile" && (
-            <div className="w-full space-y-6 animate-fade-quick">
-              {/* Header */}
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-5 border-b border-[#E6DEC8]">
-                <div>
-                  <h2 className="font-poppins font-bold text-2xl sm:text-3xl text-[#0F2747] tracking-tight">
-                    {language === "vi" ? "Hồ sơ học sinh & Chứng nhận" : "Student Profile & Credentials"}
-                  </h2>
-                  <p className="text-xs sm:text-sm text-[#526277] mt-1">
-                    {language === "vi"
-                      ? "Thông tin tài khoản, danh hiệu cống hiến và chứng chỉ hoạt động ngoại khóa"
-                      : "Student profile, community credentials, and verified extracurricular certificate"}
-                  </p>
+                <div className="flex items-center gap-2.5">
+                  <CheckCircle2 className="w-4 h-4 text-[#15803D] shrink-0" />
+                  <span>{toastMessage}</span>
                 </div>
                 <button
                   type="button"
-                  onClick={() => {
-                    if (!backendAuthenticated) {
-                      window.location.href = "/signin";
-                      return;
-                    }
-                    setIsEditProfileOpen(true);
-                  }}
-                  className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-white hover:bg-[#FFF6DC] text-[#0F2747] border border-[#E6DEC8] text-xs font-semibold shadow-2xs transition cursor-pointer shrink-0 self-start sm:self-auto"
+                  onClick={() => setToastMessage(null)}
+                  className="text-[#64748B] hover:text-[#0F2747] cursor-pointer"
+                  aria-label="Đóng thông báo"
                 >
-                  <Edit3 className="w-3.5 h-3.5 text-[#3B6FD8]" />
-                  <span>{language === "vi" ? "Chỉnh sửa hồ sơ" : "Edit Profile"}</span>
+                  <X className="w-4 h-4" />
                 </button>
               </div>
+            )}
 
-              {!backendAuthenticated && (
-                <div className="bg-[#FFF6DC]/80 border border-[#F5D67B] rounded-3xl p-5 sm:p-6 shadow-2xs flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-                  <div className="space-y-1">
-                    <div className="text-xs font-semibold text-amber-800">
-                      {language === "vi" ? "Chế độ khám phá" : "Guest Preview"}
-                    </div>
-                    <p className="text-xs sm:text-sm text-[#0F2747] leading-relaxed">
-                      {language === "vi"
-                        ? "Hãy tạo tài khoản hoặc đăng nhập để lưu hồ sơ cá nhân, tích điểm PP và tải chứng nhận hoạt động."
-                        : "Sign in or register to claim your personal student profile, earn PP points, and download certificates."}
+            {apiNotice && (
+              <div
+                role="status"
+                className="flex items-center justify-between gap-3 px-4 py-3 rounded-xl bg-[#FEF9EC] border border-[#F3DC9B] text-xs sm:text-sm text-[#78350F]"
+              >
+                <span>{apiNotice}</span>
+                <button
+                  type="button"
+                  onClick={clearNotice}
+                  className="text-[#92400E] hover:text-[#451A03] cursor-pointer shrink-0"
+                  aria-label="Đóng"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+            )}
+
+            {/* Quiet Dismissible Guest Mode Info (No duplicate Sign-In CTA; header already has Sign In) */}
+            {!backendAuthenticated && !dismissedGuestNotice && activeTab !== "become-tutor" && (
+              <div className="flex items-center justify-between gap-3 px-4 py-2.5 rounded-xl bg-white border border-[#E6E1D6] text-xs sm:text-sm text-[#475569]">
+                <span>
+                  {isVi
+                    ? "Bạn đang xem ở chế độ khách — đăng nhập bằng nút ở góc trên để lưu lịch học, tích PP và xuất chứng nhận PDF."
+                    : "Browsing in guest mode — sign in from the top bar to save bookings, earn PP, and export PDF certificates."}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setDismissedGuestNotice(true)}
+                  className="text-[#94A3B8] hover:text-[#0F2747] p-1 rounded-lg transition-colors cursor-pointer shrink-0"
+                  aria-label={isVi ? "Ẩn thông báo" : "Dismiss notice"}
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+            )}
+
+            {/* ============================================================ */}
+            {/* TAB: CALENDAR (Lịch học tuần) */}
+            {/* ============================================================ */}
+            {activeTab === "calendar" && (
+              <SchoolhouseDashboard
+                onNavigateTab={handleSelectTab}
+                onOpenCreateClass={() => setIsCreateClassOpen(true)}
+                onOpenRequestClass={() => setIsRequestClassOpen(true)}
+              />
+            )}
+
+            {/* ============================================================ */}
+            {/* TAB: CLASSES (Phòng học trực tuyến — Search & Filter wired!) */}
+            {/* ============================================================ */}
+            {activeTab === "classes" && (
+              <div className="space-y-6 animate-fadeIn">
+                {/* Action Header (Single primary CTA, single secondary CTA) */}
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                  <div>
+                    <h2 className="font-editorial text-2xl sm:text-3xl font-semibold text-[#0F2747]">
+                      {isVi ? "Phòng học đang mở" : "Open Study Rooms"}
+                    </h2>
+                    <p className="text-sm text-[#64748B] mt-1">
+                      {isVi
+                        ? "Chọn một buổi học nhỏ cùng Peer Tutor hoặc tự mở phòng học nhóm mới."
+                        : "Join a peer-led small-group session or open a new study room."}
                     </p>
                   </div>
-                  <div className="flex flex-wrap items-center gap-2.5 shrink-0">
-                    <Link
-                      href="/signin?mode=signin"
-                      className="px-4 py-2 rounded-full bg-white hover:bg-[#FAF7EE] text-[#0F2747] border border-[#E6DEC8] font-semibold text-xs shadow-2xs whitespace-nowrap transition"
+
+                  <div className="flex items-center gap-2.5 shrink-0">
+                    <button
+                      type="button"
+                      onClick={() => setIsRequestClassOpen(true)}
+                      className="px-4 py-2.5 rounded-xl bg-white hover:bg-[#FAF8F4] text-[#0F2747] border border-[#E6E1D6] hover:border-[#C9C1B0] text-xs sm:text-sm font-medium transition-colors cursor-pointer whitespace-nowrap"
                     >
-                      {language === "vi" ? "Đăng nhập" : "Sign In"}
-                    </Link>
-                    <Link
-                      href="/signin?mode=register"
-                      className="px-4 py-2 rounded-full bg-[#0F2747] hover:bg-[#193B6B] text-white font-semibold text-xs shadow-2xs whitespace-nowrap transition"
+                      {isVi ? "Đề xuất chuyên đề" : "Request Topic"}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setIsCreateClassOpen(true)}
+                      className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-[#0F2747] hover:bg-[#1B3A63] text-white text-xs sm:text-sm font-semibold transition-colors cursor-pointer whitespace-nowrap"
                     >
-                      {language === "vi" ? "Tạo tài khoản" : "Create Account"}
-                    </Link>
+                      <Plus className="w-4 h-4 text-[#FFC83D]" />
+                      <span>{isVi ? "Mở phòng học" : "Host Room"}</span>
+                    </button>
                   </div>
                 </div>
-              )}
 
-              {/* 1. OFFICIAL CERTIFICATION PORTFOLIO BANNER */}
-              <div className="bg-gradient-to-r from-[#E8F8F0] via-[#F2FBF7] to-white rounded-3xl border border-emerald-200 p-6 sm:p-8 shadow-pencily-soft flex flex-col lg:flex-row lg:items-center justify-between gap-6 relative overflow-hidden">
-                <div className="flex items-center gap-5 sm:gap-6 z-10">
-                  <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl bg-emerald-700 text-white flex items-center justify-center shrink-0 shadow-sm">
-                    <Award className="w-8 h-8 sm:w-10 sm:h-10 text-emerald-100" />
+                {/* Wired Search & Category Filter Bar */}
+                <div className="rounded-2xl bg-white border border-[#E6E1D6] p-3.5 sm:p-4 flex flex-col md:flex-row md:items-center justify-between gap-3">
+                  <div className="relative flex-1 max-w-md">
+                    <Search className="w-4 h-4 text-[#94A3B8] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                    <input
+                      type="text"
+                      value={classSearch}
+                      onChange={(e) => setClassSearch(e.target.value)}
+                      placeholder={
+                        isVi
+                          ? "Tìm theo môn học, tên lớp hoặc Peer Tutor..."
+                          : "Search by subject, title, or tutor..."
+                      }
+                      className="w-full pl-10 pr-8 py-2 rounded-xl bg-[#FAF8F4] border border-[#E6E1D6] focus:border-[#0F2747] focus:bg-white focus:outline-none text-sm text-[#0F2747] placeholder:text-[#94A3B8] transition-colors"
+                    />
+                    {classSearch && (
+                      <button
+                        type="button"
+                        onClick={() => setClassSearch("")}
+                        className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[#94A3B8] hover:text-[#0F2747] cursor-pointer"
+                        aria-label="Xóa tìm kiếm"
+                      >
+                        <X className="w-4 h-4" />
+                      </button>
+                    )}
                   </div>
 
-                  <div>
-                    <div className="text-xs font-semibold text-emerald-700">
-                      {language === "vi" ? "Hồ sơ chứng nhận hoạt động" : "Certification Portfolio"}
+                  <div className="flex items-center gap-1 overflow-x-auto pb-0.5 md:pb-0">
+                    {CLASS_CATEGORIES.map((cat) => {
+                      const active = classCategory === cat.id;
+                      return (
+                        <button
+                          key={cat.id}
+                          type="button"
+                          onClick={() => setClassCategory(cat.id)}
+                          className={`px-3 py-1.5 rounded-lg text-xs font-medium whitespace-nowrap transition-colors cursor-pointer ${
+                            active
+                              ? "bg-[#0F2747] text-white"
+                              : "text-[#475569] hover:bg-[#FAF8F4] hover:text-[#0F2747]"
+                          }`}
+                        >
+                          {isVi ? cat.vi : cat.en}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                {/* Classes Grid or Clean Empty State (No duplicate Create Room button) */}
+                {filteredClasses.length === 0 ? (
+                  <div className="rounded-2xl bg-white border border-[#E6E1D6] p-10 sm:p-12 text-center space-y-3">
+                    <div className="w-11 h-11 rounded-xl bg-[#FAF8F4] border border-[#E6E1D6] flex items-center justify-center mx-auto text-[#64748B]">
+                      <BookOpen className="w-5 h-5" />
                     </div>
-                    <div className="flex items-center gap-2 mt-1">
-                      <h3 className="font-poppins font-bold text-2xl sm:text-3xl text-[#0F2747]">
-                        {user.realName || user.name}
-                      </h3>
+                    <h3 className="text-base font-semibold text-[#0F2747]">
+                      {classes.length === 0
+                        ? isVi
+                          ? "Chưa có phòng học nào đang mở"
+                          : "No study rooms open right now"
+                        : isVi
+                        ? "Không tìm thấy lớp học phù hợp"
+                        : "No classes match your filter"}
+                    </h3>
+                    <p className="text-sm text-[#64748B] max-w-md mx-auto">
+                      {classes.length === 0
+                        ? isVi
+                          ? "Bạn có thể dùng nút Mở phòng học ở góc trên để tạo buổi học nhóm đầu tiên hoặc đề xuất môn bạn đang cần ôn."
+                          : "Use Host Room above to start the first session or request a topic you need help with."
+                        : isVi
+                        ? "Thử đổi từ khóa hoặc chọn lại bộ lọc môn học."
+                        : "Try clearing your search or switching subject filters."}
+                    </p>
+                    {(classSearch || classCategory !== "all") && (
                       <button
-                        onClick={() => setIsEditProfileOpen(true)}
-                        className="p-1.5 hover:bg-emerald-100/70 rounded-full text-slate-500 hover:text-[#0F2747] transition cursor-pointer"
-                        title={language === "vi" ? "Chỉnh sửa họ tên hiển thị" : "Edit display name"}
+                        type="button"
+                        onClick={() => {
+                          setClassSearch("");
+                          setClassCategory("all");
+                        }}
+                        className="mt-2 inline-flex items-center px-4 py-2 rounded-xl bg-[#FAF8F4] hover:bg-[#F3EFE6] border border-[#E6E1D6] text-xs font-semibold text-[#0F2747] cursor-pointer"
                       >
-                        <Edit3 className="w-4 h-4" />
+                        {isVi ? "Đặt lại bộ lọc" : "Reset filters"}
+                      </button>
+                    )}
+                  </div>
+                ) : (
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    {filteredClasses.map((cls) => {
+                      const registered = isRegistered(cls.id);
+                      const isInternalRoom = cls.meetUrl?.startsWith("/room/");
+                      const showDelete = canDeleteRoom(cls.tutorId, cls.tutorName);
+                      const isConfirmingDelete = confirmDeleteId === cls.id;
+
+                      return (
+                        <article
+                          key={cls.id}
+                          className="rounded-2xl bg-white border border-[#E6E1D6] hover:border-[#C9C1B0] p-5 sm:p-6 flex flex-col justify-between gap-5 transition-colors"
+                        >
+                          <div className="space-y-3">
+                            <div className="flex items-start justify-between gap-3">
+                              <div className="text-xs font-medium text-[#64748B]">
+                                <span className="text-[#2563EB] font-semibold">
+                                  {cls.categoryLabel || cls.category}
+                                </span>
+                                <span className="mx-1.5">·</span>
+                                <span>{cls.schedule}</span>
+                              </div>
+
+                              {showDelete && !isConfirmingDelete && (
+                                <button
+                                  type="button"
+                                  onClick={() => setConfirmDeleteId(cls.id)}
+                                  className="p-1.5 rounded-lg text-[#94A3B8] hover:text-rose-700 hover:bg-rose-50 transition-colors cursor-pointer shrink-0"
+                                  aria-label={isVi ? "Xóa phòng học" : "Delete room"}
+                                  title={isVi ? "Xóa phòng học" : "Delete room"}
+                                >
+                                  <Trash2 className="w-4 h-4" />
+                                </button>
+                              )}
+                            </div>
+
+                            {isConfirmingDelete && (
+                              <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 flex items-center justify-between gap-2 text-xs">
+                                <span className="text-rose-900 font-medium">
+                                  {isVi ? "Xóa phòng học này?" : "Remove this room?"}
+                                </span>
+                                <div className="flex items-center gap-2 shrink-0">
+                                  <button
+                                    type="button"
+                                    onClick={() => setConfirmDeleteId(null)}
+                                    className="px-2.5 py-1 rounded-lg bg-white border border-[#E6E1D6] text-[#334155] font-medium cursor-pointer"
+                                  >
+                                    {isVi ? "Hủy" : "Cancel"}
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={async () => {
+                                      setConfirmDeleteId(null);
+                                      await deleteClass(cls.id);
+                                      showToast(isVi ? "Đã xóa phòng học." : "Room deleted.");
+                                    }}
+                                    className="px-2.5 py-1 rounded-lg bg-rose-700 text-white font-semibold cursor-pointer"
+                                  >
+                                    {isVi ? "Xóa" : "Delete"}
+                                  </button>
+                                </div>
+                              </div>
+                            )}
+
+                            <div>
+                              <h3 className="text-base sm:text-lg font-semibold text-[#0F2747] leading-snug">
+                                {cls.title}
+                              </h3>
+                              <p className="text-sm text-[#475569] mt-1.5 leading-relaxed line-clamp-2">
+                                {cls.description}
+                              </p>
+                            </div>
+
+                            <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-[#64748B] pt-1">
+                              <span>
+                                <strong className="font-medium text-[#0F2747]">{cls.tutorName}</strong>
+                                {cls.tutorSchool ? ` · ${cls.tutorSchool}` : ""}
+                              </span>
+                              <span className="inline-flex items-center gap-1 font-mono tabular-nums">
+                                <Users className="w-3.5 h-3.5" />
+                                {cls.enrolledCount}/{cls.maxSeats}
+                              </span>
+                            </div>
+                          </div>
+
+                          <div className="pt-4 border-t border-[#EFECE4] flex items-center justify-between gap-3">
+                            <button
+                              type="button"
+                              onClick={() => handleBooking(cls.id, cls.title)}
+                              className={`px-3.5 py-2 rounded-xl text-xs font-semibold transition-colors cursor-pointer ${
+                                registered
+                                  ? "bg-[#FAF8F4] text-[#475569] border border-[#E6E1D6] hover:border-rose-300 hover:text-rose-700"
+                                  : "bg-[#FAF8F4] text-[#0F2747] border border-[#E6E1D6] hover:bg-[#F3EFE6]"
+                              }`}
+                            >
+                              {registered
+                                ? isVi
+                                  ? "Đã giữ chỗ · Hủy"
+                                  : "Enrolled · Cancel"
+                                : isVi
+                                ? "Giữ chỗ (+10 PP)"
+                                : "Reserve Seat (+10 PP)"}
+                            </button>
+
+                            {isInternalRoom ? (
+                              <Link
+                                href={cls.meetUrl}
+                                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#0F2747] hover:bg-[#1B3A63] text-white text-xs font-semibold transition-colors"
+                              >
+                                <span>{isVi ? "Vào phòng học" : "Join Room"}</span>
+                                <ArrowUpRight className="w-3.5 h-3.5 text-[#FFC83D]" />
+                              </Link>
+                            ) : (
+                              <a
+                                href={cls.meetUrl || "https://meet.google.com/new"}
+                                target="_blank"
+                                rel="noreferrer"
+                                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#0F2747] hover:bg-[#1B3A63] text-white text-xs font-semibold transition-colors"
+                              >
+                                <span>{isVi ? "Mở Google Meet" : "Open Meet"}</span>
+                                <ExternalLink className="w-3.5 h-3.5 text-[#FFC83D]" />
+                              </a>
+                            )}
+                          </div>
+                        </article>
+                      );
+                    })}
+                  </div>
+                )}
+
+                {/* Community Topic Requests */}
+                {classRequests.length > 0 && (
+                  <section className="rounded-2xl bg-white border border-[#E6E1D6] p-5 sm:p-6 space-y-4">
+                    <div className="flex items-center justify-between gap-2">
+                      <div>
+                        <h3 className="text-base font-semibold text-[#0F2747]">
+                          {isVi ? "Chuyên đề cộng đồng đang đề xuất" : "Community Topic Requests"}
+                        </h3>
+                        <p className="text-xs text-[#64748B] mt-0.5">
+                          {isVi
+                            ? "Bình chọn cho chủ đề bạn muốn Peer Tutor ưu tiên mở lớp."
+                            : "Upvote topics you would like a Peer Tutor to host next."}
+                        </p>
+                      </div>
+                    </div>
+
+                    <div className="divide-y divide-[#EFECE4]">
+                      {classRequests.map((req) => (
+                        <div
+                          key={req.id}
+                          className="py-3 first:pt-0 last:pb-0 flex items-center justify-between gap-4"
+                        >
+                          <div className="min-w-0">
+                            <p className="text-sm font-medium text-[#0F2747] truncate">
+                              {req.topic}
+                            </p>
+                            <p className="text-xs text-[#64748B] mt-0.5">
+                              {req.subject} · {req.requesterName}
+                            </p>
+                          </div>
+
+                          <button
+                            type="button"
+                            onClick={() => voteClassRequest(req.id)}
+                            className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border text-xs font-semibold transition-colors cursor-pointer shrink-0 tabular-nums ${
+                              req.hasVoted
+                                ? "bg-[#0F2747] text-white border-[#0F2747]"
+                                : "bg-[#FAF8F4] text-[#0F2747] border-[#E6E1D6] hover:border-[#0F2747]"
+                            }`}
+                          >
+                            <ThumbsUp className="w-3.5 h-3.5" />
+                            <span>{req.votes}</span>
+                          </button>
+                        </div>
+                      ))}
+                    </div>
+                  </section>
+                )}
+              </div>
+            )}
+
+            {/* ============================================================ */}
+            {/* TAB: TUTOR HUB (Kênh Peer Tutor) */}
+            {/* ============================================================ */}
+            {activeTab === "tutor-hub" && (
+              <TutorWorkspace onOpenClassStudio={() => setIsCreateClassOpen(true)} />
+            )}
+
+            {/* ============================================================ */}
+            {/* TAB: PROFILE (Single Consolidated Identity + Credentials) */}
+            {/* ============================================================ */}
+            {activeTab === "profile" && (
+              <div className="space-y-6 animate-fadeIn">
+                <div className="rounded-2xl bg-white border border-[#E6E1D6] p-6 sm:p-8 space-y-6">
+                  {/* Single Unified Header (No duplicate banner + identity card, single Edit button) */}
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-5 pb-6 border-b border-[#EFECE4]">
+                    <div className="flex items-center gap-4 min-w-0">
+                      <div className="w-16 h-16 rounded-2xl bg-[#0F2747] text-[#FFC83D] font-editorial font-semibold text-2xl flex items-center justify-center shrink-0">
+                        {avatarInitials}
+                      </div>
+                      <div className="min-w-0">
+                        <h2 className="font-editorial text-2xl font-semibold text-[#0F2747] truncate">
+                          {displayName}
+                        </h2>
+                        <p className="text-sm text-[#475569] mt-0.5 truncate">
+                          {user.role} · {user.school} · {user.grade}
+                        </p>
+                        {user.discord && (
+                          <p className="text-xs font-mono text-[#64748B] mt-1">
+                            {user.discord}
+                          </p>
+                        )}
+                      </div>
+                    </div>
+
+                    <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+                      <button
+                        type="button"
+                        onClick={() => setIsEditProfileOpen(true)}
+                        className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-white hover:bg-[#FAF8F4] border border-[#E6E1D6] hover:border-[#C9C1B0] text-xs sm:text-sm font-medium text-[#0F2747] transition-colors cursor-pointer"
+                      >
+                        <Edit3 className="w-4 h-4 text-[#64748B]" />
+                        <span>{isVi ? "Chỉnh sửa hồ sơ" : "Edit Profile"}</span>
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() =>
+                          void downloadPencilyCertificatePdf(
+                            user,
+                            language as "vi" | "en"
+                          )
+                        }
+                        className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#0F2747] hover:bg-[#1B3A63] text-white text-xs sm:text-sm font-semibold transition-colors cursor-pointer"
+                      >
+                        <Download className="w-4 h-4 text-[#FFC83D]" />
+                        <span>{isVi ? "Tải chứng nhận PDF" : "Download PDF"}</span>
                       </button>
                     </div>
-                    <p className="text-xs sm:text-sm text-[#526277] mt-1">
-                      {language === "vi"
-                        ? "Thành viên The Pencily từ tháng 04/2026"
-                        : "Member since April 2026 — The Pencily"}
-                    </p>
                   </div>
-                </div>
 
-                {/* Right Actions */}
-                <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 z-10">
-                  <button
-                    onClick={() => downloadPencilyCertificatePdf(user, language)}
-                    className="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-full bg-emerald-700 hover:bg-emerald-800 text-white font-semibold text-xs sm:text-sm shadow-sm transition cursor-pointer shrink-0"
-                  >
-                    <Download className="w-4 h-4 text-emerald-100" />
-                    <span>{language === "vi" ? "Tải chứng nhận (PDF)" : "Download Certificate (PDF)"}</span>
-                  </button>
-
-                  <button
-                    onClick={() => setIsEditProfileOpen(true)}
-                    className="inline-flex items-center justify-center gap-1.5 px-4 py-3 rounded-full bg-white hover:bg-[#FAF7EE] text-[#0F2747] border border-[#E6DEC8] text-xs font-semibold shadow-2xs transition cursor-pointer shrink-0"
-                  >
-                    <span>{language === "vi" ? "Sửa thông tin" : "Edit Profile"}</span>
-                  </button>
-                </div>
-              </div>
-
-              {/* Sub-bar */}
-              <div className="px-5 py-3 bg-white rounded-2xl border border-[#E6DEC8] flex flex-wrap items-center justify-between text-xs text-[#526277] -mt-2">
-                <div className="flex items-center gap-2">
-                  <span className="text-[#6B7A90] font-medium">{language === "vi" ? "Chứng thực bởi:" : "Certified by:"}</span>
-                  <span className="font-semibold text-[#0F2747]">Academic Board, The Pencily</span>
-                </div>
-                <div className="flex items-center gap-2">
-                  <span className="text-[#6B7A90] font-medium">{language === "vi" ? "Ngày cấp:" : "Issue Date:"}</span>
-                  <span className="font-semibold text-[#0F2747]">
-                    {new Date().toLocaleDateString("en-US")}
-                  </span>
-                </div>
-              </div>
-
-              {/* 2. Top Identity Card */}
-              <div className="bg-white rounded-3xl p-6 sm:p-7 border border-[#E6DEC8] shadow-pencily-soft flex flex-col md:flex-row md:items-center justify-between gap-6">
-                <div className="flex items-center gap-5">
-                  <div className="w-16 h-16 sm:w-18 sm:h-18 rounded-2xl bg-[#0F2747] text-[#FFC83D] font-bold text-2xl flex items-center justify-center shadow-sm shrink-0 overflow-hidden">
-                    {user.avatar?.startsWith("http") ? (
-                      <img src={user.avatar} alt={user.name} className="w-full h-full object-cover" />
-                    ) : (
-                      user.avatar || "P"
-                    )}
-                  </div>
-                  <div>
-                    <div className="flex items-center gap-2.5">
-                      <h3 className="font-bold text-lg sm:text-xl text-[#0F2747]">{user.name}</h3>
-                      <span className="text-xs font-semibold bg-emerald-100/80 text-emerald-700 px-3 py-0.5 rounded-full flex items-center gap-1">
-                        <CheckCircle2 className="w-3.5 h-3.5" />
-                        Verified
-                      </span>
+                  {/* Clean Tabular Stats Row */}
+                  <div className="grid grid-cols-3 gap-4 sm:gap-6">
+                    <div>
+                      <p className="text-xs text-[#64748B]">Pencily Points</p>
+                      <p className="font-mono text-2xl sm:text-3xl font-semibold text-[#0F2747] tabular-nums mt-1">
+                        {user.points}
+                      </p>
                     </div>
-                    <p className="text-xs sm:text-sm text-[#526277] mt-1">
-                      {[user.school, user.grade, user.role].filter(Boolean).join(" — ")}
-                    </p>
-                    {user.email && (
-                      <div className="flex items-center gap-2 text-xs sm:text-sm text-[#6B7A90] mt-1">
-                        <span>{user.email}</span>
-                      </div>
-                    )}
-                  </div>
-                </div>
-
-                <div className="flex items-center gap-3 flex-wrap">
-                  <button
-                    onClick={() => handleSelectTab("become-tutor")}
-                    className="px-5 py-2.5 rounded-full bg-[#FFC83D] hover:bg-[#f2bb2e] text-[#0F2747] text-xs sm:text-sm font-semibold shadow-xs transition cursor-pointer"
-                  >
-                    {language === "vi" ? "Trở thành Peer Tutor" : "Become Peer Tutor"}
-                  </button>
-                </div>
-              </div>
-
-              {/* 4 Stats Cards */}
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
-                <div className="bg-white p-5 sm:p-6 rounded-2xl border border-[#E6DEC8] shadow-2xs">
-                  <div className="text-xs text-[#6B7A90] flex items-center justify-between font-semibold">
-                    <span>{language === "vi" ? "Điểm tích lũy" : "Points"}</span>
-                    <Trophy className="w-4 h-4 text-amber-500" />
-                  </div>
-                  <div className="font-bold text-2xl sm:text-3xl text-[#0F2747] mt-2">
-                    {user.points} PP
-                  </div>
-                </div>
-
-                <div className="bg-white p-5 sm:p-6 rounded-2xl border border-[#E6DEC8] shadow-2xs">
-                  <div className="text-xs text-[#6B7A90] flex items-center justify-between font-semibold">
-                    <span>{language === "vi" ? "Thời gian học" : "Study Time"}</span>
-                    <Clock className="w-4 h-4 text-[#3B6FD8]" />
-                  </div>
-                  <div className="font-bold text-2xl sm:text-3xl text-[#0F2747] mt-2">
-                    {user.learningMinutes}m
-                  </div>
-                </div>
-
-                <div className="bg-white p-5 sm:p-6 rounded-2xl border border-[#E6DEC8] shadow-2xs">
-                  <div className="text-xs text-[#6B7A90] flex items-center justify-between font-semibold">
-                    <span>{language === "vi" ? "Buổi đã học" : "Sessions"}</span>
-                    <BookOpen className="w-4 h-4 text-emerald-600" />
-                  </div>
-                  <div className="font-bold text-2xl sm:text-3xl text-[#0F2747] mt-2">
-                    {user.sessionsAttended}
-                  </div>
-                </div>
-
-                <div className="bg-white p-5 sm:p-6 rounded-2xl border border-[#E6DEC8] shadow-2xs">
-                  <div className="text-xs text-[#6B7A90] flex items-center justify-between font-semibold">
-                    <span>{language === "vi" ? "Xếp hạng tuần" : "Weekly Rank"}</span>
-                    <Award className="w-4 h-4 text-rose-500" />
-                  </div>
-                  <div className="font-bold text-2xl sm:text-3xl text-[#0F2747] mt-2">
-                    #{user.rank}
-                  </div>
-                </div>
-              </div>
-
-              {/* Badges Grid */}
-              <div className="bg-white p-6 sm:p-7 rounded-3xl border border-[#E6DEC8] shadow-2xs space-y-4">
-                <h4 className="font-bold text-sm text-[#0F2747]">
-                  {language === "vi" ? "Bộ sưu tập huy hiệu" : "Badges Collection"}
-                </h4>
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-                  {user.badges.map((b, idx) => (
-                    <div
-                      key={idx}
-                      className={`p-3.5 rounded-2xl border text-center text-xs font-semibold ${b.color}`}
-                    >
-                      🏅 {b.name}
+                    <div>
+                      <p className="text-xs text-[#64748B]">
+                        {isVi ? "Phút học tích lũy" : "Study minutes"}
+                      </p>
+                      <p className="font-mono text-2xl sm:text-3xl font-semibold text-[#0F2747] tabular-nums mt-1">
+                        {user.learningMinutes}
+                      </p>
                     </div>
-                  ))}
-                </div>
-              </div>
-            </div>
-          )}
-
-          {/* ============================================================== */}
-          {/* TAB: BECOME TUTOR (Trở thành Peer Tutor - 2-Column Split View) */}
-          {/* ============================================================== */}
-          {activeTab === "become-tutor" && (
-            <div className="space-y-6 animate-fadeIn w-full">
-              {/* Header */}
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b-2 border-slate-300">
-                <div>
-                  <h2 className="font-poppins font-black text-2xl sm:text-3xl text-[#0F2747] tracking-tight">
-                    {language === "vi" ? "Trở thành Peer Tutor" : "Become a Peer Tutor"}
-                  </h2>
-                  <p className="text-xs sm:text-sm text-[#475569] mt-1 font-medium">
-                    {language === "vi"
-                      ? "Đơn đăng ký ứng tuyển Peer Tutor (Học kèm bạn bè) • The Pencily"
-                      : "Peer Tutor Application Form • The Pencily"}
-                  </p>
-                </div>
-
-                <a
-                  href="https://forms.gle/y7143v1g2qCMjPZU8"
-                  target="_blank"
-                  rel="noreferrer"
-                  className="inline-flex items-center justify-center gap-2 px-4 py-2 rounded-sm bg-white hover:bg-slate-50 text-[#0F2747] border-2 border-slate-300 hover:border-[#0F2747] text-xs sm:text-sm font-bold shadow-2xs active:scale-95 transition cursor-pointer shrink-0"
-                >
-                  <span>{language === "vi" ? "Mở trên Google Forms" : "Open in Google Forms"}</span>
-                  <ExternalLink className="w-3.5 h-3.5 text-[#4F7ECB]" />
-                </a>
-              </div>
-
-              {/* 2-Column Grid: Form Embed on Left + Informative Companion Panel on Right */}
-              <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start w-full">
-                {/* Left Column: Google Form Embed (Optimized naturally fitting frame) */}
-                <div className="lg:col-span-7 xl:col-span-8 min-w-0 w-full bg-white rounded-md border-2 border-slate-300 shadow-2xs overflow-hidden">
-                  <div className="px-4 py-2.5 bg-[#FFFDF9] border-b-2 border-slate-200 flex items-center justify-between text-xs font-bold text-[#0F2747]">
-                    <div className="flex items-center gap-2">
-                      <span className="w-2.5 h-2.5 bg-[#FFC83D] border border-[#0F2747]" />
-                      <span>{language === "vi" ? "Biểu Mẫu Google Forms Trực Tiếp" : "Live Google Forms Application"}</span>
+                    <div>
+                      <p className="text-xs text-[#64748B]">
+                        {isVi ? "Buổi đã tham gia" : "Sessions attended"}
+                      </p>
+                      <p className="font-mono text-2xl sm:text-3xl font-semibold text-[#0F2747] tabular-nums mt-1">
+                        {user.sessionsAttended}
+                      </p>
                     </div>
-                    <span className="text-[11px] font-mono text-slate-500 font-normal">
-                      The Pencily
+                  </div>
+                </div>
+
+                {/* Badges & Achievements */}
+                <div className="rounded-2xl bg-white border border-[#E6E1D6] p-6 space-y-4">
+                  <div className="flex items-center justify-between">
+                    <h3 className="text-base font-semibold text-[#0F2747]">
+                      {isVi ? "Huy hiệu & Ghi nhận" : "Badges & Recognition"}
+                    </h3>
+                    <span className="font-mono text-xs text-[#64748B] tabular-nums">
+                      {user.badges.length}
                     </span>
                   </div>
-                  <iframe
-                    src="https://docs.google.com/forms/d/e/1FAIpQLSfNSYz6QjgEi_C_yx2TAFdtYkus8_ncFT-SKnk_-4IargrFTg/viewform?embedded=true"
-                    width="100%"
-                    height="920"
-                    className="w-full max-w-full min-h-[920px] border-0 overflow-hidden"
-                    title="Đơn đăng ký Peer Tutor The Pencily"
+
+                  {user.badges.length === 0 ? (
+                    <p className="text-sm text-[#64748B]">
+                      {isVi
+                        ? "Tham gia buổi học đầu tiên hoặc hoàn tất hồ sơ để mở khóa huy hiệu cộng đồng."
+                        : "Attend your first session or complete onboarding to unlock community badges."}
+                    </p>
+                  ) : (
+                    <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3">
+                      {user.badges.map((b, idx) => (
+                        <div
+                          key={idx}
+                          className="p-3.5 rounded-xl bg-[#FAF8F4] border border-[#E6E1D6] flex items-center gap-2.5 text-sm font-medium text-[#0F2747]"
+                        >
+                          <Award className="w-4 h-4 text-[#B45309] shrink-0" />
+                          <span className="truncate">{b.name}</span>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              </div>
+            )}
+
+            {/* ============================================================ */}
+            {/* TAB: BECOME TUTOR (Clean 2-Column Application View) */}
+            {/* ============================================================ */}
+            {activeTab === "become-tutor" && (
+              <div className="space-y-6 animate-fadeIn">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                  <div>
+                    <h2 className="font-editorial text-2xl sm:text-3xl font-semibold text-[#0F2747]">
+                      {isVi ? "Đăng ký trở thành Peer Tutor" : "Become a Peer Tutor"}
+                    </h2>
+                    <p className="text-sm text-[#64748B] mt-1">
+                      {isVi
+                        ? "Đơn ứng tuyển trực tuyến dành cho học sinh THPT yêu thích chia sẻ kiến thức."
+                        : "Application form for high school students excited to teach peers."}
+                    </p>
+                  </div>
+
+                  <a
+                    href="https://forms.gle/y7143v1g2qCMjPZU8"
+                    target="_blank"
+                    rel="noreferrer"
+                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-white hover:bg-[#FAF8F4] text-[#0F2747] border border-[#E6E1D6] hover:border-[#C9C1B0] text-xs sm:text-sm font-medium transition-colors shrink-0 self-start sm:self-auto"
                   >
-                    {language === "vi" ? "Đang tải biểu mẫu ứng tuyển..." : "Loading application form..."}
-                  </iframe>
+                    <span>{isVi ? "Mở biểu mẫu ở tab mới" : "Open in Google Forms"}</span>
+                    <ExternalLink className="w-3.5 h-3.5 text-[#64748B]" />
+                  </a>
                 </div>
 
-                {/* Right Column: Perks, Selection Timeline & Support Sidebar */}
-                <div className="lg:col-span-5 xl:col-span-4 min-w-0 w-full space-y-4">
-                  {/* Card 1: Quyền lợi & Minh chứng ngoại khóa */}
-                  <div className="p-5 rounded-md bg-white border-2 border-slate-300 shadow-2xs space-y-3.5">
-                    <div className="flex items-center gap-2 pb-2 border-b-2 border-slate-100">
-                      <Award className="w-4 h-4 text-amber-600" />
-                      <h3 className="font-poppins font-black text-xs uppercase tracking-wider text-[#0F2747]">
-                        {language === "vi" ? "Quyền Lợi Peer Tutor" : "Tutor Perks & Verification"}
-                      </h3>
-                    </div>
-
-                    <div className="space-y-3 text-xs">
-                      <div className="p-2.5 rounded-sm bg-[#FFFDF9] border border-amber-200/80">
-                        <div className="font-bold text-[#0F2747] flex items-center gap-1.5">
-                          <span>📜</span>
-                          <span>{language === "vi" ? "Chứng Nhận Ngoại Khóa Verified" : "Verified Activity Certificate"}</span>
-                        </div>
-                        <p className="text-[11px] text-slate-600 mt-1 leading-relaxed">
-                          {language === "vi"
-                            ? "Chứng nhận số có mã xác thực cho bài luận xin học bổng, du học và xét tuyển đại học."
-                            : "Digital verifiable certificate for scholarship essays and admissions dossiers."}
-                        </p>
-                      </div>
-
-                      <div className="p-2.5 rounded-sm bg-slate-50 border border-slate-200">
-                        <div className="font-bold text-[#0F2747] flex items-center gap-1.5">
-                          <span>⚡</span>
-                          <span>{language === "vi" ? "+30 PP / Mỗi Giờ Đứng Lớp" : "+30 PP / Each Teaching Hour"}</span>
-                        </div>
-                        <p className="text-[11px] text-slate-600 mt-1 leading-relaxed">
-                          {language === "vi"
-                            ? "Tích lũy điểm Pencily Points vượt trội để mở khóa kho tài liệu nâng cao và đặc quyền tại PP Shop."
-                            : "Accelerated PP accumulation to redeem exclusive study vaults and academic perks."}
-                        </p>
-                      </div>
-
-                      <div className="p-2.5 rounded-sm bg-slate-50 border border-slate-200">
-                        <div className="font-bold text-[#0F2747] flex items-center gap-1.5">
-                          <span>🤝</span>
-                          <span>{language === "vi" ? "Mạng Lưới Tutor Xuất Sắc" : "Elite Peer Network"}</span>
-                        </div>
-                        <p className="text-[11px] text-slate-600 mt-1 leading-relaxed">
-                          {language === "vi"
-                            ? "Đồng hành cùng học sinh chuyên, Tutors SAT 1500+, IELTS 8.0+ và giải HSG quốc gia."
-                            : "Collaborate directly alongside specialized peers, SAT 1500+ and IELTS 8.0+ mentors."}
-                        </p>
-                      </div>
-                    </div>
-                  </div>
-
-                  {/* Card 2: Lộ trình tuyển chọn 4 bước */}
-                  <div className="p-5 rounded-md bg-white border-2 border-slate-300 shadow-2xs space-y-3.5">
-                    <div className="flex items-center gap-2 pb-2 border-b-2 border-slate-100">
-                      <Clock className="w-4 h-4 text-[#4F7ECB]" />
-                      <h3 className="font-poppins font-black text-xs uppercase tracking-wider text-[#0F2747]">
-                        {language === "vi" ? "Lộ Trình Tuyển Chọn (4 Bước)" : "Selection Process (4 Steps)"}
-                      </h3>
-                    </div>
-
-                    <div className="space-y-2.5 text-xs">
-                      <div className="flex items-start gap-2.5">
-                        <span className="w-5 h-5 rounded-xs bg-[#0F2747] text-white flex items-center justify-center font-bold text-[10px] shrink-0 mt-0.5">
-                          1
-                        </span>
-                        <div>
-                          <span className="font-bold text-[#0F2747]">{language === "vi" ? "Nộp đơn Google Form" : "Submit Form"}</span>
-                          <p className="text-[11px] text-slate-500 leading-tight mt-0.5">
-                            {language === "vi" ? "Điền đầy đủ thông tin vào biểu mẫu bên cạnh." : "Complete the adjacent form."}
-                          </p>
-                        </div>
-                      </div>
-
-                      <div className="flex items-start gap-2.5">
-                        <span className="w-5 h-5 rounded-xs bg-slate-200 text-[#0F2747] flex items-center justify-center font-bold text-[10px] shrink-0 mt-0.5 border border-slate-300">
-                          2
-                        </span>
-                        <div>
-                          <span className="font-bold text-[#0F2747]">{language === "vi" ? "Thẩm định hồ sơ" : "Screening"}</span>
-                          <p className="text-[11px] text-slate-500 leading-tight mt-0.5">
-                            {language === "vi" ? "Đối chiếu học bạ, điểm test SAT/IELTS hoặc giải HSG." : "Review academic track record & scores."}
-                          </p>
-                        </div>
-                      </div>
-
-                      <div className="flex items-start gap-2.5">
-                        <span className="w-5 h-5 rounded-xs bg-slate-200 text-[#0F2747] flex items-center justify-center font-bold text-[10px] shrink-0 mt-0.5 border border-slate-300">
-                          3
-                        </span>
-                        <div>
-                          <span className="font-bold text-[#0F2747]">{language === "vi" ? "Dạy thử 15 phút" : "15-min Mock Session"}</span>
-                          <p className="text-[11px] text-slate-500 leading-tight mt-0.5">
-                            {language === "vi" ? "Buổi demo ngắn trên phòng học trực tuyến / Meet." : "Short demo on live pod / Meet."}
-                          </p>
-                        </div>
-                      </div>
-
-                      <div className="flex items-start gap-2.5">
-                        <span className="w-5 h-5 rounded-xs bg-emerald-700 text-white flex items-center justify-center font-bold text-[10px] shrink-0 mt-0.5">
-                          4
-                        </span>
-                        <div>
-                          <span className="font-bold text-[#0F2747]">{language === "vi" ? "Cấp quyền & Khai giảng" : "Certification & Launch"}</span>
-                          <p className="text-[11px] text-slate-500 leading-tight mt-0.5">
-                            {language === "vi" ? "Gia nhập ban học vụ và bắt đầu đứng lớp." : "Join academic team and start hosting pods."}
-                          </p>
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-
-                  {/* Card 3: Cam kết & Hỗ trợ */}
-                  <div className="p-4 rounded-md bg-[#FFFDF9] border-2 border-slate-300 shadow-2xs space-y-3">
-                    <div className="flex items-center gap-2">
-                      <ShieldCheck className="w-4 h-4 text-emerald-700" />
-                      <span className="font-bold text-xs text-[#0F2747]">
-                        {language === "vi" ? "The Pencily Honor Code" : "The Pencily Honor Code"}
+                <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+                  <div className="lg:col-span-7 xl:col-span-8 bg-white rounded-2xl border border-[#E6E1D6] overflow-hidden">
+                    <div className="px-4 py-3 bg-[#FCFBF8] border-b border-[#EFECE4] flex items-center justify-between text-xs font-medium text-[#475569]">
+                      <span>
+                        {isVi ? "Biểu mẫu đăng ký trực tuyến" : "Online Application Form"}
                       </span>
+                      <span className="font-mono text-[#94A3B8]">Google Forms</span>
                     </div>
-                    <p className="text-[11px] text-slate-600 leading-relaxed">
-                      {language === "vi"
-                        ? "100% Phi lợi nhuận: Mọi buổi dạy kèm đều miễn phí cho học sinh. Tutors cam kết chia sẻ tận tâm và tôn trọng mọi người học."
-                        : "100% Non-profit: All sessions are free. Peer tutors pledge patience, kindness, and equity."}
-                    </p>
-                    <a
-                      href="mailto:contact@thepencily.com?subject=Ung%20Tuyen%20Peer%20Tutor"
-                      className="w-full inline-flex items-center justify-center gap-2 py-2 px-3 rounded-sm bg-[#0F2747] hover:bg-[#1A3E6D] text-white text-xs font-bold transition shadow-2xs cursor-pointer"
+                    <iframe
+                      src="https://docs.google.com/forms/d/e/1FAIpQLSfNSYz6QjgEi_C_yx2TAFdtYkus8_ncFT-SKnk_-4IargrFTg/viewform?embedded=true"
+                      width="100%"
+                      height="900"
+                      className="w-full min-h-[860px] border-0"
+                      title="Đơn đăng ký Peer Tutor The Pencily"
                     >
-                      <span>{language === "vi" ? "Liên Hệ Ban Học Vụ & Tuyển Chọn" : "Contact Academic Team"}</span>
-                      <ExternalLink className="w-3 h-3 text-[#FFC83D]" />
-                    </a>
+                      {isVi ? "Đang tải biểu mẫu..." : "Loading form..."}
+                    </iframe>
+                  </div>
+
+                  <div className="lg:col-span-5 xl:col-span-4 space-y-4">
+                    <div className="p-5 rounded-2xl bg-white border border-[#E6E1D6] space-y-4">
+                      <h3 className="text-sm font-semibold text-[#0F2747] flex items-center gap-2">
+                        <Award className="w-4 h-4 text-[#B45309]" />
+                        <span>{isVi ? "Quyền lợi Peer Tutor" : "Tutor Benefits"}</span>
+                      </h3>
+                      <div className="space-y-3 text-xs text-[#475569] leading-relaxed">
+                        <div>
+                          <p className="font-semibold text-[#0F2747]">
+                            {isVi ? "Chứng nhận giờ hoạt động Verified" : "Verified Service Certificate"}
+                          </p>
+                          <p className="mt-0.5">
+                            {isVi
+                              ? "Hồ sơ PDF tổng hợp số giờ đứng lớp cho học bổng và xét tuyển đại học."
+                              : "Exportable PDF record documenting verified teaching hours."}
+                          </p>
+                        </div>
+                        <div className="pt-3 border-t border-[#EFECE4]">
+                          <p className="font-semibold text-[#0F2747]">
+                            {isVi ? "+30 PP cho mỗi giờ đứng lớp" : "+30 PP per teaching hour"}
+                          </p>
+                          <p className="mt-0.5">
+                            {isVi
+                              ? "Tích lũy Pencily Points để đổi tài liệu và đặc quyền cộng đồng."
+                              : "Earn PP to unlock curated study vaults and perks."}
+                          </p>
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="p-5 rounded-2xl bg-white border border-[#E6E1D6] space-y-4">
+                      <h3 className="text-sm font-semibold text-[#0F2747] flex items-center gap-2">
+                        <Clock className="w-4 h-4 text-[#2563EB]" />
+                        <span>{isVi ? "Lộ trình 4 bước" : "4-Step Onboarding"}</span>
+                      </h3>
+                      <ol className="space-y-3 text-xs text-[#475569]">
+                        {[
+                          {
+                            vi: "Nộp đơn đăng ký trực tuyến",
+                            en: "Submit the application form",
+                          },
+                          {
+                            vi: "Ban học vụ xem hồ sơ môn thế mạnh",
+                            en: "Academic team reviews subject background",
+                          },
+                          {
+                            vi: "Buổi tập giảng thử 15 phút",
+                            en: "15-minute dry-run mock session",
+                          },
+                          {
+                            vi: "Cấp quyền Tutor & mở lớp đầu tiên",
+                            en: "Certification & hosting your first session",
+                          },
+                        ].map((s, i) => (
+                          <li key={i} className="flex items-start gap-2.5">
+                            <span className="font-mono text-[11px] font-semibold text-[#64748B] tabular-nums">
+                              0{i + 1}
+                            </span>
+                            <span className="text-[#334155] font-medium">
+                              {isVi ? s.vi : s.en}
+                            </span>
+                          </li>
+                        ))}
+                      </ol>
+                    </div>
+
+                    <div className="p-5 rounded-2xl bg-[#FAF8F4] border border-[#E6E1D6] space-y-3">
+                      <div className="flex items-center gap-2 text-xs font-semibold text-[#0F2747]">
+                        <ShieldCheck className="w-4 h-4 text-[#15803D]" />
+                        <span>The Pencily Honor Code</span>
+                      </div>
+                      <p className="text-xs text-[#475569] leading-relaxed">
+                        {isVi
+                          ? "100% phi lợi nhuận. Mọi buổi học đều miễn phí và xây dựng trên sự kiên nhẫn, tôn trọng người học."
+                          : "100% non-profit. Every session is free and grounded in patience and mutual respect."}
+                      </p>
+                      <a
+                        href="mailto:contact@thepencily.com?subject=Ung%20Tuyen%20Peer%20Tutor"
+                        className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#2563EB] hover:underline"
+                      >
+                        <span>{isVi ? "Liên hệ Ban Học vụ" : "Email Academic Team"}</span>
+                        <ExternalLink className="w-3 h-3" />
+                      </a>
+                    </div>
                   </div>
                 </div>
               </div>
-            </div>
-          )}
+            )}
 
-          {activeTab === "academic" && <AcademicWorkspace />}
+            {activeTab === "academic" && <AcademicWorkspace />}
 
-          {/* ============================================================== */}
-          {/* TAB: CLASS VIDEOS LIBRARY (Thư viện video lớp học) */}
-          {/* ============================================================== */}
-          {activeTab === "videos" && (
-            <ClassVideoLibrary
-              onGoToProfile={() => handleSelectTab("profile")}
-              onOpenExchangeShop={() => setIsExchangeShopOpen(true)}
-              onGoToClasses={() => handleSelectTab("classes")}
-            />
-          )}
+            {activeTab === "videos" && (
+              <ClassVideoLibrary
+                onGoToProfile={() => handleSelectTab("profile")}
+                onOpenExchangeShop={() => setIsExchangeShopOpen(true)}
+                onGoToClasses={() => handleSelectTab("classes")}
+              />
+            )}
 
-          {/* ============================================================== */}
-          {/* TAB: LEADERBOARD (Bảng xếp hạng) */}
-          {/* ============================================================== */}
-          {activeTab === "leaderboard" && (
-            <DashboardLeaderboard
-              onGoToClasses={() => handleSelectTab("classes")}
-              onGoToVideos={() => handleSelectTab("videos")}
-            />
-          )}
+            {activeTab === "leaderboard" && (
+              <DashboardLeaderboard
+                onGoToClasses={() => handleSelectTab("classes")}
+                onGoToVideos={() => handleSelectTab("videos")}
+              />
+            )}
 
-          {/* ============================================================== */}
-          {/* TAB: SHOP (Cửa hàng đổi đặc quyền PP) */}
-          {/* ============================================================== */}
-          {activeTab === "shop" && (
-            <DashboardShop onSelectTab={handleSelectTab} />
-          )}
+            {activeTab === "shop" && <DashboardShop onSelectTab={handleSelectTab} />}
 
-          {/* ============================================================== */}
-          {/* TAB: SETTINGS (Cài đặt hệ thống & Hồ sơ học sinh) */}
-          {/* ============================================================== */}
-          {activeTab === "settings" && (
-            <DashboardSettings
-              onOpenEditProfile={() => setIsEditProfileOpen(true)}
-              onStartTour={() => setIsTourOpen(true)}
-              onOpenReferModal={() => setIsReferModalOpen(true)}
-            />
-          )}
-          </div>
+            {activeTab === "settings" && (
+              <DashboardSettings
+                onOpenEditProfile={() => setIsEditProfileOpen(true)}
+                onStartTour={() => setIsTourOpen(true)}
+                onOpenReferModal={() => setIsReferModalOpen(true)}
+              />
+            )}
           </div>
         </main>
       </div>
 
-      {/* Modals */}
+      {/* Unified Modals */}
       <PPExchangeShopModal
         isOpen={isExchangeShopOpen}
         onClose={() => setIsExchangeShopOpen(false)}
         onGoToVideos={() => handleSelectTab("videos")}
-      />
-
-      <CreatePostModal
-        isOpen={isCreatePostOpen}
-        onClose={() => setIsCreatePostOpen(false)}
-        onSubmitPost={handleCreateNewPost}
       />
 
       <TutorApplicationModal
@@ -1102,8 +1008,11 @@ export function DashboardContent({ defaultTab = "classes" }: { defaultTab?: Dash
         onClose={() => setIsRequestClassOpen(false)}
         onSubmitRequest={(data) => {
           requestClass(data);
-          setPostToast("Đã gửi đề xuất môn học (+5 PP) thành công!");
-          setTimeout(() => setPostToast(null), 4000);
+          showToast(
+            isVi
+              ? "Đã gửi đề xuất chuyên đề (+5 PP) thành công!"
+              : "Topic request submitted (+5 PP)!"
+          );
         }}
       />
 
@@ -1114,12 +1023,11 @@ export function DashboardContent({ defaultTab = "classes" }: { defaultTab?: Dash
         tutorSchool={user.school}
         onSubmitCreate={async (data) => {
           await addClass(data);
-          setBookingToast(
-            language === "vi"
-              ? `Đã tạo lớp "${data.title}" thành công! Lớp đã sẵn sàng trên hệ thống.`
-              : `Class "${data.title}" created successfully! Ready to join.`
+          showToast(
+            isVi
+              ? `Đã tạo lớp "${data.title}" thành công!`
+              : `Class "${data.title}" created successfully!`
           );
-          setTimeout(() => setBookingToast(null), 4000);
         }}
       />
 
@@ -1134,8 +1042,9 @@ export function DashboardContent({ defaultTab = "classes" }: { defaultTab?: Dash
         }}
         onSave={(data) => {
           updateUser(data);
-          setPostToast("Đã cập nhật thông tin hồ sơ thành công!");
-          setTimeout(() => setPostToast(null), 4000);
+          showToast(
+            isVi ? "Đã cập nhật hồ sơ thành công!" : "Profile updated successfully!"
+          );
         }}
       />
 
@@ -1143,8 +1052,11 @@ export function DashboardContent({ defaultTab = "classes" }: { defaultTab?: Dash
         isOpen={isTourOpen}
         onClose={() => setIsTourOpen(false)}
         onCompleteProfileSuccess={() => {
-          setPostToast("🎉 Hoàn tất nhiệm vụ tân thủ! Bạn nhận được +20 PP!");
-          setTimeout(() => setPostToast(null), 5000);
+          showToast(
+            isVi
+              ? "Hoàn tất thiết lập hồ sơ! Bạn nhận được +20 PP."
+              : "Onboarding complete! You earned +20 PP."
+          );
         }}
       />
 
@@ -1157,8 +1069,11 @@ export function DashboardContent({ defaultTab = "classes" }: { defaultTab?: Dash
         isOpen={isBugModalOpen}
         onClose={() => setIsBugModalOpen(false)}
         onSubmitSuccess={() => {
-          setPostToast("Cảm ơn bạn! Đã ghi nhận báo cáo sự cố thành công.");
-          setTimeout(() => setPostToast(null), 4000);
+          showToast(
+            isVi
+              ? "Đã ghi nhận báo cáo sự cố. Cảm ơn bạn!"
+              : "Bug report recorded. Thank you!"
+          );
         }}
       />
 
