@@ -27,39 +27,26 @@ function formatClock(totalSeconds: number): string {
   return `${mins}:${secs.toString().padStart(2, '0')}`;
 }
 
-function formatHoursMins(totalMinutes: number): string {
-  const h = Math.floor(totalMinutes / 60);
-  const m = totalMinutes % 60;
-  if (h === 0) return `${m} min`;
-  return m === 0 ? `${h} hr` : `${h} hr ${m} min`;
-}
-
 // ============================================================================
 // 1. OFFICIAL DIGITAL SAT EXAM CHECK-IN SCREEN
 // ============================================================================
 
 interface SATExamCheckInScreenProps {
   plan: AdaptiveTestPlan;
-  studentName: string;
   examTheme: ExamTheme;
   onChangeExamTheme: (theme: ExamTheme) => void;
   lockdownEnabled: boolean;
   onToggleLockdown: () => void;
-  bankRWCount: number;
-  bankMathCount: number;
   onProceedToSection1: () => void;
   onExit: () => void;
 }
 
 export const SATExamCheckInScreen: React.FC<SATExamCheckInScreenProps> = ({
   plan,
-  studentName,
   examTheme,
   onChangeExamTheme,
   lockdownEnabled,
   onToggleLockdown,
-  bankRWCount,
-  bankMathCount,
   onProceedToSection1,
   onExit,
 }) => {
@@ -71,12 +58,6 @@ export const SATExamCheckInScreen: React.FC<SATExamCheckInScreenProps> = ({
   });
 
   const allChecked = checks.adaptiveRules && checks.toolsReady && checks.honestyPledge;
-  const rwNeeded = plan.rwModule1Count + plan.rwModule2Count;
-  const mathNeeded = plan.mathModule1Count + plan.mathModule2Count;
-  const bankRWCovered = Math.min(bankRWCount, rwNeeded);
-  const bankMathCovered = Math.min(bankMathCount, mathNeeded);
-  const totalReserveNeeded = Math.max(0, rwNeeded - bankRWCovered) + Math.max(0, mathNeeded - bankMathCovered);
-
   return (
     <div
       className={`min-h-screen flex flex-col ${
@@ -147,30 +128,12 @@ export const SATExamCheckInScreen: React.FC<SATExamCheckInScreenProps> = ({
               : 'bg-white border border-[#DDE2EC] shadow-xs'
           }`}
         >
-          <div className="p-6 sm:p-8 flex flex-col md:flex-row md:items-center justify-between gap-6">
-            <div className="space-y-2 max-w-xl">
-              <div className="text-xs font-bold uppercase tracking-[0.12em] text-[#D97836]">
-                Step 1 of 2 · Pre-Exam Admission &amp; Calibration
-              </div>
+          <div className="p-6 sm:p-8">
+            <div>
               <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight">
                 Digital SAT Practice Test Check-In
               </h1>
-              <p className="text-sm text-[#5C5349] leading-relaxed">
-                Examinee <span className="font-semibold text-[#142B44]">{studentName}</span> ·{' '}
-                2-Stage Multistage Adaptive Testing (MST) with official 400–1600 IRT score equating.
-              </p>
             </div>
-
-            {isPencily && (
-              <div className="hidden sm:flex items-center gap-3 shrink-0">
-                <img
-                  src="/assets/pencily/owl-waving.png"
-                  alt="The Pencily Study Owl"
-                  referrerPolicy="no-referrer"
-                  className="w-20 h-auto drop-shadow-sm select-none"
-                />
-              </div>
-            )}
           </div>
 
           {/* 4-Stage Official Structure Strip */}
@@ -214,20 +177,6 @@ export const SATExamCheckInScreen: React.FC<SATExamCheckInScreenProps> = ({
                 </div>
                 <div className="text-[11px] text-[#D97836] font-medium mt-1">Adaptive Stage</div>
               </div>
-            </div>
-
-            <div className="mt-4 pt-3 border-t border-[#EDE4D3] flex flex-wrap items-center justify-between gap-3 text-xs text-[#5C5349] font-mono tabular-nums">
-              <span>
-                Total: <strong className="text-[#142B44]">{plan.totalQuestions} Questions</strong> ·{' '}
-                <strong className="text-[#142B44]">{formatHoursMins(plan.totalTestingMinutes)}</strong> testing
-              </span>
-              <span>
-                Score Calibration Band: <strong className="text-[#142B44]">±{plan.precisionBand} pts</strong> (400–1600)
-              </span>
-              <span>
-                Pool: <strong className="text-[#142B44]">{bankRWCovered + bankMathCovered}</strong> from your bank
-                {totalReserveNeeded > 0 ? ` + ${totalReserveNeeded} calibrated reserve` : ' (100% your bank)'}
-              </span>
             </div>
           </div>
         </section>

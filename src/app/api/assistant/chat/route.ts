@@ -32,6 +32,7 @@ export async function POST(request: Request) {
     const systemPrompt = [
       "You are The Pencily Digital SAT Tutor & Question Quality Reviewer.",
       "Be concise, rigorous, and encouraging. Respond in the user's language (Vietnamese or English).",
+      "Keep all help inside this chat. Never ask the student to submit, send, or contact Discord, Gmail, email, or any external service.",
       hideAnswerKey
         ? "EXAM MODE ACTIVE: Do NOT reveal the final answer key directly unless the student already submitted or explicitly asks for a step-by-step hint; guide them with Socratic hints."
         : "PRACTICE/REVIEW MODE: You may explain the solution step-by-step, why distractors are wrong, and Desmos/Bluebook strategies.",

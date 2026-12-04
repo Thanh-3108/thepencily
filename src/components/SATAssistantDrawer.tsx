@@ -49,6 +49,8 @@ interface SATAssistantDrawerProps {
   initialPrompt?: string | null;
   onClearInitialPrompt?: () => void;
   isAdmin?: boolean;
+  /** Restricts the drawer to question-quality reporting inside an active test. */
+  repairOnly?: boolean;
   onApplyQuestionFix?: (
     updatedQuestion: SATQuestion,
     fixMeta: {
@@ -70,6 +72,7 @@ export const SATAssistantDrawer: React.FC<SATAssistantDrawerProps> = ({
   initialPrompt,
   onClearInitialPrompt,
   isAdmin = false,
+  repairOnly = false,
   onApplyQuestionFix,
 }) => {
   const [messages, setMessages] = useState<ChatMessage[]>([]);
@@ -283,7 +286,7 @@ export const SATAssistantDrawer: React.FC<SATAssistantDrawerProps> = ({
     <div
       role="dialog"
       aria-modal="false"
-      aria-label="SAT Study Assistant"
+      aria-label={repairOnly ? 'Report and fix question' : 'SAT Study Assistant'}
       className="fixed inset-y-0 right-0 z-[70] w-full max-w-[440px] bg-[#FAF6EE] border-l border-[#D8CBB6] shadow-2xl flex flex-col"
     >
       {/* Signature Mascot Header */}
@@ -299,7 +302,7 @@ export const SATAssistantDrawer: React.FC<SATAssistantDrawerProps> = ({
           </div>
           <div className="min-w-0">
             <h2 className="text-base font-bold tracking-tight truncate text-white leading-tight">
-              SAT Assistant &amp; Live Fixer
+              {repairOnly ? 'Report & Fix Question' : 'SAT Assistant & Live Fixer'}
             </h2>
             {activeQuestion ? (
               <p className="text-[11px] text-[#EBDAC1] truncate mt-0.5 font-mono">
@@ -330,7 +333,7 @@ export const SATAssistantDrawer: React.FC<SATAssistantDrawerProps> = ({
           )}
           <button
             type="button"
-            aria-label="Close SAT Assistant"
+            aria-label={repairOnly ? 'Close report and fix' : 'Close SAT Assistant'}
             onClick={onClose}
             className="p-2 text-[#EBDAC1] hover:text-white rounded-lg hover:bg-white/10 transition-colors"
           >
@@ -380,7 +383,7 @@ export const SATAssistantDrawer: React.FC<SATAssistantDrawerProps> = ({
               <div className="space-y-1 min-w-0">
                 <div className="flex items-center gap-1.5">
                   <span className="text-xs font-bold text-[#142B44]">
-                    {activeQuestion ? `Ready to help with ${activeQuestion.externalId}` : 'Ask anything about the Digital SAT'}
+                    {repairOnly ? 'Report a question issue' : activeQuestion ? `Ready to help with ${activeQuestion.externalId}` : 'Ask anything about the Digital SAT'}
                   </span>
                   <img
                     src="/assets/pencily/sparkles-gold.png"
@@ -391,7 +394,9 @@ export const SATAssistantDrawer: React.FC<SATAssistantDrawerProps> = ({
                   />
                 </div>
                 <p className="text-xs text-[#5C5349] leading-relaxed">
-                  {activeQuestion
+                  {repairOnly
+                    ? 'Choose the issue you found. The question will be checked and repaired if the problem is confirmed.'
+                    : activeQuestion
                     ? 'Get hints without spoilers, walk through every answer choice, or report a wrong key or typo to patch it live right now.'
                     : 'Ask strategy or concept questions here, or open any question inside a drill or the Question Bank Inspector for live fixes.'}
                 </p>
@@ -399,7 +404,7 @@ export const SATAssistantDrawer: React.FC<SATAssistantDrawerProps> = ({
             </div>
 
             {/* Study & Explanations Actions */}
-            <div className="space-y-2.5">
+            {!repairOnly && <div className="space-y-2.5">
               <div className="text-xs font-bold text-[#142B44]">
                 Study &amp; Explanations
               </div>
@@ -429,7 +434,7 @@ export const SATAssistantDrawer: React.FC<SATAssistantDrawerProps> = ({
                   );
                 })}
               </div>
-            </div>
+            </div>}
 
             {/* On-The-Spot Question Repair Actions */}
             {repairActions.length > 0 && (
@@ -606,8 +611,8 @@ export const SATAssistantDrawer: React.FC<SATAssistantDrawerProps> = ({
         </div>
       )}
 
-      {/* Stationery Composer */}
-      <form
+      {/* Free-form tutoring is unavailable during a live practice test. */}
+      {!repairOnly && <form
         onSubmit={(e) => {
           e.preventDefault();
           void sendMessage(input);
@@ -645,7 +650,7 @@ export const SATAssistantDrawer: React.FC<SATAssistantDrawerProps> = ({
         <div className="text-[10px] text-[#8C7D6B] px-1">
           Press Enter to send · Shift+Enter for new line
         </div>
-      </form>
+      </form>}
     </div>
   );
 };
