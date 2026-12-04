@@ -682,13 +682,12 @@ export const QuestionBankView: React.FC<QuestionBankViewProps> = ({
             </div>
             <div className="space-y-1 min-w-0">
               <h2 className="text-sm font-bold text-[#142B44]">
-                Open Public Question Bank · Admin-Only Uploads
+                The Pencily SAT Question Bank
               </h2>
               <p className="text-xs text-[#5C5349] leading-relaxed max-w-2xl">
-                Every student can browse, filter, and practice all questions below—and sign in with Google to save their personal SAT scores.
                 {user
-                  ? ` Signed in as ${user.displayName || user.email} (Student account — scores synced; Admin account required to edit the shared Question Bank).`
-                  : ' Admin account required to upload, edit, or delete questions in the shared database.'}
+                  ? `Browse, filter, and practice all SAT questions below. Signed in as ${user.displayName || user.email} — your scores are synced.`
+                  : 'Browse, filter, and practice all SAT questions below—sign in with Google to save your personal SAT scores.'}
               </p>
             </div>
           </div>
@@ -703,14 +702,14 @@ export const QuestionBankView: React.FC<QuestionBankViewProps> = ({
                 Switch Account
               </button>
             )}
-            {onSignIn && (
+            {!user && onSignIn && (
               <button
                 type="button"
                 onClick={onSignIn}
                 className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-bold text-white bg-[#142B44] hover:bg-[#1E3E60] rounded-lg transition-colors whitespace-nowrap shadow-[0_2px_0_0_#0B1826]"
               >
-                <ShieldCheck className="w-3.5 h-3.5 text-[#F5BC38]" />
-                {user ? 'Admin Sign In' : 'Sign In'}
+                <LogIn className="w-3.5 h-3.5 text-[#F5BC38]" />
+                Sign In with Google
               </button>
             )}
           </div>
