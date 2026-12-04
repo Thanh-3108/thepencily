@@ -258,6 +258,16 @@ export function PencilyProvider({ children }: { children: React.ReactNode }) {
   }, []);
   useEffect(() => {
     if (!supabase) return;
+    const url = new URL(window.location.href);
+    const code = url.searchParams.get("code");
+    if (code && !url.pathname.startsWith("/auth/callback")) {
+      void supabase.auth.exchangeCodeForSession(code).then(({ error }) => {
+        if (!error) {
+          url.searchParams.delete("code");
+          window.history.replaceState({}, "", url.pathname + url.search + url.hash);
+        }
+      });
+    }
     let active = true; let generation = 0;
     const { data } = supabase.auth.onAuthStateChange((event, session) => {
       const version = ++generation;
