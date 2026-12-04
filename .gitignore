@@ -46,3 +46,6 @@ next-env.d.ts
 
 # Large local SAT PDF exports (>100MB GitHub limit)
 public/assets/aistudio/*.pdf
+
+# Local root SAT PDFs
+/*.pdf
