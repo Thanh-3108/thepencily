@@ -10,7 +10,6 @@ import {
   ArrowLeft,
   CheckCircle2,
   AlertCircle,
-  ShieldCheck,
 } from "lucide-react";
 
 function GoogleIcon() {
@@ -181,16 +180,6 @@ function SignInContent() {
                 : "Continue with Google"}
             </span>
           </button>
-
-          {/* Onboarding info */}
-          <div className="p-3.5 rounded-2xl bg-[#FAF7EE] border border-[#E6DEC8] text-xs text-[#526277] flex items-start gap-2.5">
-            <ShieldCheck className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
-            <div className="leading-relaxed">
-              {isVi
-                ? "Lần đầu tham gia, bạn sẽ được chuyển tới bước hoàn thiện hồ sơ (Họ tên, Trường học, Khối lớp & Môn quan tâm) trong 30 giây."
-                : "First-time learners will be guided through a quick 30-second profile setup (Name, School, Grade & Focus Subjects)."}
-            </div>
-          </div>
         </div>
       </main>
 
