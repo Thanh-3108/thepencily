@@ -462,6 +462,46 @@ export function SatStudioApp() {
     }
   };
 
+  if (!isLoggedIn) {
+    return (
+      <div className="min-h-screen bg-[#FAF7EE] text-[#142B44] flex flex-col items-center justify-center p-4 text-center">
+        <div className="max-w-md w-full bg-white rounded-3xl p-7 sm:p-9 border border-[#E6DEC8] shadow-pencily-soft space-y-5">
+          <div className="mx-auto w-14 h-14 rounded-2xl bg-[#FFF6DC] border border-[#E6DEC8] flex items-center justify-center p-2">
+            <img
+              src="/brand/logo-badge-new.png"
+              alt="The Pencily"
+              className="w-full h-full object-contain"
+            />
+          </div>
+          <div className="space-y-1.5">
+            <h1 className="text-xl sm:text-2xl font-bold text-[#0F2747]">
+              Digital SAT Studio
+            </h1>
+            <p className="text-xs sm:text-sm text-[#526277] leading-relaxed">
+              Vui lòng đăng nhập bằng Google để làm bài thi thử Bluebook, luyện tập 600+ câu hỏi SAT và lưu tiến độ điểm số của bạn.
+            </p>
+          </div>
+          <div className="flex flex-col gap-2.5 pt-1">
+            <button
+              type="button"
+              onClick={handleSignIn}
+              className="w-full py-3 px-5 rounded-full bg-[#F7C644] hover:bg-[#F2B924] text-[#0B1F3A] font-bold text-sm border-[1.5px] border-[#0B1F3A] shadow-pencily-soft transition cursor-pointer"
+            >
+              Đăng nhập bằng Google để vào SAT →
+            </button>
+            <button
+              type="button"
+              onClick={() => router.push('/')}
+              className="w-full py-2.5 px-5 rounded-full border border-[#E6DEC8] text-[#0F2747] hover:bg-[#FAF7EE] font-semibold text-xs sm:text-sm transition cursor-pointer"
+            >
+              Về Trang chủ
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
   if (activeSession) {
     return (
       <BluebookExam
