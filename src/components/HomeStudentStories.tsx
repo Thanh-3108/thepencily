@@ -10,56 +10,66 @@ interface BoardMember {
   id: string;
   name: string;
   image: string;
+  imagePosition: string;
   roleVi: string;
   roleEn: string;
-  quoteVi: string;
-  quoteEn: string;
+  school: string;
+  descVi: string;
+  descEn: string;
 }
 
 const BOARD_OF_DIRECTORS: BoardMember[] = [
   {
-    id: "phuc-thanh",
-    name: "Đỗ Nguyễn Phúc Thành",
+    id: "cong-thanh",
+    name: "Huỳnh Công Thành",
     image: "/founder.png",
-    roleVi: "Founder & Product Lead",
-    roleEn: "Founder & Product Lead",
-    quoteVi:
-      "The Pencily ra đời từ mong muốn tạo một nơi mà bất kỳ học sinh nào cũng có thể học cùng bạn giỏi mà không lo rào cản chi phí.",
-    quoteEn:
-      "The Pencily started from a simple wish: a place where any student can learn alongside supportive peers without financial barriers.",
+    imagePosition: "object-center",
+    roleVi: "Chủ tịch Điều hành Dự án",
+    roleEn: "Project President",
+    school: "Phổ Thông Năng Khiếu, ĐHQG-HCM",
+    descVi:
+      "Định hướng sản phẩm, tầm nhìn, hệ thống vận hành và chiến lược phát triển của The Pencily qua các thế hệ.",
+    descEn:
+      "Directs platform strategy, organizational vision, operational framework, and cross-generational growth.",
   },
   {
     id: "bao-ngan",
-    name: "Đỗ Nguyễn Bảo Ngân",
+    name: "Hồ Bảo Ngân",
     image: "/bao-ngan.jpg",
-    roleVi: "Co-founder & Academic Operations",
-    roleEn: "Co-founder & Academic Operations",
-    quoteVi:
-      "Mỗi buổi học chỉ cần gỡ được một nút thắt khiến bạn thấy nhẹ nhõm hơn với môn học — đó đã là thành công lớn nhất với chúng mình.",
-    quoteEn:
-      "If a single session untangles one tough concept and makes a subject feel approachable again, that is our biggest win.",
+    imagePosition: "object-center",
+    roleVi: "Phó Chủ tịch Vận hành & Kỷ luật",
+    roleEn: "Vice Operational President",
+    school: "Phổ Thông Năng Khiếu, ĐHQG-HCM",
+    descVi:
+      "Quản trị tiến độ thực thi, kỷ luật nhân sự và quy trình tổ chức, điều phối các lớp học trực tuyến.",
+    descEn:
+      "Directs execution timelines, team discipline, and session runsheets across all active cohorts.",
   },
   {
     id: "thuy-tram",
-    name: "Nguyễn Thùy Trâm",
+    name: "Nguyễn Dương Thuỷ Trâm",
     image: "/thuy-tram.png",
-    roleVi: "Head of Community & Outreach",
-    roleEn: "Head of Community & Outreach",
-    quoteVi:
-      "Học cùng bạn đồng trang lứa giúp chúng mình bớt ngại khi đặt câu hỏi và tìm thấy niềm vui tự học mỗi tối.",
-    quoteEn:
-      "Learning with peers removes the fear of asking questions and turns evening study into something genuinely enjoyable.",
+    imagePosition: "object-[50%_62%]",
+    roleVi: "Phó Chủ tịch Phụ trách Cộng đồng",
+    roleEn: "Vice Community President",
+    school: "Dong A University",
+    descVi:
+      "Định hướng trải nghiệm cộng đồng Tutor và Học sinh; xây dựng văn hóa gắn kết và an toàn tâm lý học đường.",
+    descEn:
+      "Oversees tutor and student experience, nurturing inclusive culture and psychological safety.",
   },
   {
-    id: "hoang-long",
-    name: "Nguyễn Hoàng Long",
+    id: "minh-khoa",
+    name: "Dương Quang Minh Khoa",
     image: "/co-founder.png",
-    roleVi: "Co-founder & Curriculum Review",
-    roleEn: "Co-founder & Curriculum Review",
-    quoteVi:
-      "Khi đứng lớp chia sẻ một chủ đề mình yêu thích, chính người dạy cũng hiểu sâu và trưởng thành hơn từng ngày.",
-    quoteEn:
-      "Teaching a topic you care about sharpens your own understanding while lifting everyone else in the room.",
+    imagePosition: "object-center",
+    roleVi: "Cố vấn & Đồng sáng lập",
+    roleEn: "Advisor & Co-Founder",
+    school: "Phổ Thông Năng Khiếu, ĐHQG-HCM",
+    descVi:
+      "Định hình chiến lược dài hạn, chuẩn mực kiểm định học thuật và cố vấn các quyết định trọng yếu của tổ chức.",
+    descEn:
+      "Advises on strategic growth, academic quality standards, and key organizational decisions.",
   },
 ];
 
@@ -73,16 +83,16 @@ export function HomeStudentStories() {
         {/* Team Header */}
         <div className="max-w-2xl space-y-3">
           <p className="text-xs font-semibold text-[#2563EB]">
-            {isVi ? "Đội ngũ đứng sau The Pencily" : "The Students Behind The Pencily"}
+            {isVi ? "Ban Điều Hành The Pencily" : "The Pencily Board of Directors"}
           </p>
           <h2 className="font-editorial text-3xl sm:text-4xl font-semibold text-[#0F2747] leading-[1.18] text-balance">
             {isVi
-              ? "Khởi xướng và vận hành bởi chính các bạn học sinh."
-              : "Founded and run by high school students."}
+              ? "Khởi xướng và vận hành bởi chính các bạn học sinh, sinh viên."
+              : "Founded and operated by students."}
           </h2>
         </div>
 
-        {/* Clean 4-Column Editorial Team Grid (Renders real roles & quotes; zero tape/tilted gimmicks) */}
+        {/* Clean 4-Column Editorial Team Grid with proper 1:1 framing */}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
           {BOARD_OF_DIRECTORS.map((member) => (
             <article
@@ -90,17 +100,17 @@ export function HomeStudentStories() {
               className="rounded-2xl bg-white border border-[#E6E1D6] overflow-hidden flex flex-col justify-between shadow-pencily-soft"
             >
               <div>
-                <div className="relative aspect-[4/3] w-full bg-[#F3EFE6] overflow-hidden border-b border-[#EFECE4]">
+                <div className="relative aspect-square w-full bg-[#F3EFE6] overflow-hidden border-b border-[#EFECE4]">
                   <Image
                     src={member.image}
                     alt={member.name}
                     fill
                     sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 25vw"
-                    className="object-cover object-top"
+                    className={`object-cover ${member.imagePosition}`}
                   />
                 </div>
 
-                <div className="p-5 space-y-3">
+                <div className="p-5 space-y-2.5">
                   <div>
                     <h3 className="text-base font-semibold text-[#0F2747]">
                       {member.name}
@@ -108,10 +118,13 @@ export function HomeStudentStories() {
                     <p className="text-xs font-medium text-[#2563EB] mt-0.5">
                       {isVi ? member.roleVi : member.roleEn}
                     </p>
+                    <p className="text-[11px] text-[#64748B] mt-0.5">
+                      {member.school}
+                    </p>
                   </div>
 
-                  <p className="font-editorial italic text-sm text-[#475569] leading-relaxed">
-                    “{isVi ? member.quoteVi : member.quoteEn}”
+                  <p className="text-xs sm:text-[13px] text-[#475569] leading-relaxed pt-1">
+                    {isVi ? member.descVi : member.descEn}
                   </p>
                 </div>
               </div>
