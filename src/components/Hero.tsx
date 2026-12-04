@@ -50,8 +50,8 @@ export function Hero({ onExploreClick }: { onExploreClick?: () => void }) {
 
             <p className="text-base sm:text-lg text-[#384A61] max-w-xl leading-relaxed font-normal">
               {isVi
-                ? "Không gian học nhóm & kèm cặp đồng đẳng phi lợi nhuận. Mỗi buổi học 60 phút thân mật từ 3–8 bạn, thoải mái hỏi bài khó và cùng nhau tiến bộ mỗi ngày."
-                : "A joyful non-profit peer-tutoring space. Intimate 60-minute study pods of 3–8 peers where asking questions feels safe, natural, and completely free."}
+                ? "Không gian học nhóm & kèm cặp đồng đẳng phi lợi nhuận."
+                : "A joyful non-profit peer-tutoring space."}
             </p>
 
             {/* Playful Pill Action Buttons */}
