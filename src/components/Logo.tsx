@@ -151,15 +151,15 @@ export function BrandAppIcon({
 
   return (
     <div
-      className={`relative inline-flex items-center justify-center shrink-0 select-none rounded-sm border-2 border-[#0F2747] overflow-hidden shadow-xs ${sizeClass} ${className}`}
+      className={`relative inline-flex items-center justify-center shrink-0 select-none rounded-full overflow-hidden ${sizeClass} ${className}`}
     >
       <Image
-        src="/brand/app_icon.png"
+        src="/brand/logo-badge-new.png"
         alt="The Pencily Icon"
-        width={512}
-        height={512}
+        width={640}
+        height={638}
         sizes={appIconSizes}
-        className="w-full h-full object-cover"
+        className="w-full h-full object-contain drop-shadow-xs"
         preload={priority}
       />
     </div>
@@ -196,54 +196,52 @@ export function Logo({
 
   const isFull = variant === "full" || showTagline;
 
-  // Select authentic image source based on variant & contrast mode
-  let src = "/brand/logo-nav-clean.png";
-  const origWidth = 635;
-  let origHeight = 268;
-
-  if (isFull) {
-    src = isLight ? "/brand/logo-full-white.png" : "/brand/logo-full-transparent.png";
-    origHeight = 336;
-  } else if (isLight) {
-    src = "/brand/logo-nav-white.png";
-  }
-
-  // Height configurations for responsive display
-  const heightStyles = {
-    sm: isFull ? "h-8 sm:h-9" : "h-7 sm:h-8",
-    md: isFull ? "h-11 sm:h-12" : "h-9 sm:h-11",
-    lg: isFull ? "h-14 sm:h-16" : "h-12 sm:h-14",
-    xl: isFull ? "h-20 sm:h-24" : "h-16 sm:h-20",
+  const badgeSize = {
+    sm: isFull ? "w-9 h-9" : "w-8 h-8",
+    md: isFull ? "w-12 h-12" : "w-10 h-10 sm:w-11 sm:h-11",
+    lg: isFull ? "w-14 h-14 sm:w-16 sm:h-16" : "w-12 h-12 sm:w-14 sm:h-14",
+    xl: isFull ? "w-20 h-20 sm:w-24 sm:h-24" : "w-16 h-16 sm:w-20 sm:h-20",
   }[size];
 
-  const logoSizes = isFull
-    ? {
-        sm: "(max-width: 639px) 66px, 74px",
-        md: "(max-width: 639px) 90px, 98px",
-        lg: "(max-width: 639px) 114px, 130px",
-        xl: "(max-width: 639px) 162px, 194px",
-      }[size]
-    : {
-        sm: "(max-width: 639px) 72px, 82px",
-        md: "(max-width: 639px) 92px, 112px",
-        lg: "(max-width: 639px) 122px, 142px",
-        xl: "(max-width: 639px) 162px, 202px",
-      }[size];
+  const textSize = {
+    sm: "text-base sm:text-lg",
+    md: "text-lg sm:text-xl",
+    lg: "text-xl sm:text-2xl",
+    xl: "text-2xl sm:text-3xl",
+  }[size];
 
   return (
     <div
-      className={`inline-flex items-center select-none group cursor-pointer ${className}`}
+      className={`inline-flex items-center gap-2.5 select-none group cursor-pointer ${className}`}
       style={{ verticalAlign: "middle" }}
     >
       <Image
-        src={src}
+        src="/brand/logo-badge-new.png"
         alt={isFull ? "The Pencily - Learn / Share / Grow" : "The Pencily"}
-        width={origWidth}
-        height={origHeight}
-        sizes={logoSizes}
-        className={`${heightStyles} w-auto object-contain transition-transform duration-200 group-hover:scale-[1.02]`}
+        width={640}
+        height={638}
+        sizes="64px"
+        className={`${badgeSize} object-contain shrink-0 transition-transform duration-200 group-hover:scale-105 drop-shadow-xs`}
         preload={priority}
       />
+      <div className="flex flex-col leading-none">
+        <span
+          className={`font-bold tracking-tight whitespace-nowrap ${textSize} ${
+            isLight ? "text-white" : "text-[#0F2747]"
+          }`}
+        >
+          The Pencily
+        </span>
+        {isFull && (
+          <span
+            className={`text-[10px] font-semibold tracking-widest uppercase mt-1 ${
+              isLight ? "text-amber-200" : "text-[#6B7A90]"
+            }`}
+          >
+            Learn · Share · Grow
+          </span>
+        )}
+      </div>
     </div>
   );
 }
