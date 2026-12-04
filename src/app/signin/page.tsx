@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect, Suspense } from "react";
+import React, { useState, Suspense } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Logo } from "@/components/Logo";
@@ -42,20 +42,7 @@ function SignInContent() {
   const { isLoggedIn, language } = usePencily();
   const isVi = language === "vi";
 
-  const modeParam = searchParams.get("mode");
   const redirectParam = searchParams.get("redirect");
-
-  const [authMode, setAuthMode] = useState<"signin" | "register">(
-    modeParam === "register" || modeParam === "signup" ? "register" : "signin"
-  );
-
-  useEffect(() => {
-    if (modeParam === "register" || modeParam === "signup") {
-      setAuthMode("register");
-    } else if (modeParam === "signin") {
-      setAuthMode("signin");
-    }
-  }, [modeParam]);
 
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -159,55 +146,13 @@ function SignInContent() {
               <span>{isVi ? "Cổng Học Sinh The Pencily" : "The Pencily Portal"}</span>
             </div>
             <h1 className="text-2xl sm:text-[26px] font-bold text-[#0F2747] tracking-tight">
-              {authMode === "signin"
-                ? isVi
-                  ? "Chào mừng bạn quay lại"
-                  : "Welcome Back"
-                : isVi
-                ? "Tạo tài khoản miễn phí"
-                : "Create Free Account"}
+              {isVi ? "Tham gia The Pencily" : "Continue to The Pencily"}
             </h1>
             <p className="text-xs sm:text-sm text-[#526277] leading-relaxed">
-              {authMode === "signin"
-                ? isVi
-                  ? "Đăng nhập nhanh chỉ với 1 chạm bằng tài khoản Google."
-                  : "Sign in in one tap with your Google account."
-                : isVi
-                ? "Không cần nhớ mật khẩu — đăng ký bằng Google rồi cập nhật họ tên, trường và khối lớp ngay sau đó."
-                : "No password required — continue with Google and set up your name, school, and grade next."}
+              {isVi
+                ? "Đăng nhập hoặc tạo tài khoản chỉ với 1 chạm bằng Google — không cần mật khẩu."
+                : "Sign in or create your account in one tap with Google — no password needed."}
             </p>
-          </div>
-
-          {/* Capsule Tabs */}
-          <div className="grid grid-cols-2 p-1 bg-[#FAF7EE] rounded-full border border-[#E6DEC8] gap-1">
-            <button
-              type="button"
-              onClick={() => {
-                setAuthMode("signin");
-                setErrorMessage(null);
-              }}
-              className={`py-2 px-3 text-xs font-semibold rounded-full transition cursor-pointer text-center ${
-                authMode === "signin"
-                  ? "bg-[#0F2747] text-white shadow-xs"
-                  : "text-[#526277] hover:text-[#0F2747]"
-              }`}
-            >
-              {isVi ? "Đăng nhập" : "Sign In"}
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                setAuthMode("register");
-                setErrorMessage(null);
-              }}
-              className={`py-2 px-3 text-xs font-semibold rounded-full transition cursor-pointer text-center ${
-                authMode === "register"
-                  ? "bg-[#0F2747] text-white shadow-xs"
-                  : "text-[#526277] hover:text-[#0F2747]"
-              }`}
-            >
-              {isVi ? "Tạo tài khoản mới" : "Create Account"}
-            </button>
           </div>
 
           {/* Error alert */}
@@ -231,13 +176,9 @@ function SignInContent() {
                 ? isVi
                   ? "Đang chuyển hướng tới Google..."
                   : "Redirecting to Google..."
-                : authMode === "signin"
-                ? isVi
-                  ? "Tiếp tục với Google"
-                  : "Continue with Google"
                 : isVi
-                ? "Đăng ký nhanh với Google"
-                : "Sign up with Google"}
+                ? "Tiếp tục với Google"
+                : "Continue with Google"}
             </span>
           </button>
 
