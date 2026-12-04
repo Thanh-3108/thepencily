@@ -19,7 +19,12 @@ import {
   Search,
   ShieldCheck,
   Shuffle,
+  ChevronDown,
+  Eye,
+  EyeOff,
+  MoreHorizontal,
   Trash2,
+  Wrench,
   X,
 } from 'lucide-react';
 import type { SatUser } from '../types/sat';
@@ -73,6 +78,37 @@ interface QuestionBankViewProps {
   onSyncLocalToCloud?: () => void;
   onOpenAssistantForQuestion?: (question: SATQuestion) => void;
 }
+
+const formatQuestionPreview = (raw?: string): string => {
+  if (!raw) return '';
+  let text = raw
+    .replace(/<\/?u>/gi, '')
+    .replace(/\$\$?/g, '')
+    .replace(/\\\[|\\\]|\\\(|\\\)/g, '');
+  for (let i = 0; i < 3; i++) {
+    text = text
+      .replace(/\\frac\{([^{}]+)\}\{([^{}]+)\}/g, '$1/$2')
+      .replace(/\\sqrt\{([^{}]+)\}/g, '√($1)');
+  }
+  return text
+    .replace(/\\pi\b/g, 'π')
+    .replace(/\\theta\b/g, 'θ')
+    .replace(/\\leq?\b/g, '≤')
+    .replace(/\\geq?\b/g, '≥')
+    .replace(/\\neq\b/g, '≠')
+    .replace(/\\approx\b/g, '≈')
+    .replace(/\\times\b/g, '×')
+    .replace(/\\cdot\b/g, '·')
+    .replace(/\\pm\b/g, '±')
+    .replace(/\\infty\b/g, '∞')
+    .replace(/\^\{\\circ\}|\\degree\b/g, '°')
+    .replace(/\^\{2\}|\^2\b/g, '²')
+    .replace(/\^\{3\}|\^3\b/g, '³')
+    .replace(/\\(?:left|right|text|mathrm|mathbf)\b/g, '')
+    .replace(/[{}]/g, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+};
 
 export const QuestionBankView: React.FC<QuestionBankViewProps> = ({
   questions,
@@ -146,6 +182,10 @@ export const QuestionBankView: React.FC<QuestionBankViewProps> = ({
   const [libraryPage, setLibraryPage] = useState(0);
   const [inspectedQuestionId, setInspectedQuestionId] = useState<string | null>(null);
   const [inspectorStatus, setInspectorStatus] = useState<string>('');
+  const [importModalOpen, setImportModalOpen] = useState(false);
+  const [adminMenuOpen, setAdminMenuOpen] = useState(false);
+  const [showKeys, setShowKeys] = useState(false);
+  const [openActionRowId, setOpenActionRowId] = useState<string | null>(null);
   const [pendingBulkCleanup, setPendingBulkCleanup] = useState<{
     ids: string[];
     label: string;
@@ -591,131 +631,230 @@ export const QuestionBankView: React.FC<QuestionBankViewProps> = ({
   }, [questions, user, cloudDocIds]);
 
   return (
-    <main className="max-w-[1280px] mx-auto px-4 sm:px-6 py-6 sm:py-8 space-y-8 sm:space-y-10">
-      {/* Page Heading */}
-      <div className="space-y-3 border-b border-[#E5DAC7] pb-6">
-        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
-          <div className="flex items-center gap-3.5 min-w-0">
-            <img
-              src="/assets/pencily/badge-torn-circle.png"
-              alt="The Pencily Question Bank badge"
-              referrerPolicy="no-referrer"
-              className="w-11 h-11 sm:w-14 sm:h-14 object-contain shrink-0 drop-shadow-sm"
-            />
-            <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-[#142B44]">
-              SAT Educator Suite Question Bank
+    <main className="min-h-[calc(100dvh-64px)] bg-[#FAF9F6]">
+      <div className="max-w-6xl mx-auto px-4 sm:px-6 py-6 sm:py-8 space-y-6">
+        {/* Single-Row Clean Page Header */}
+        <header className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="min-w-0">
+            <h1 className="font-serif text-3xl sm:text-[32px] font-bold tracking-tight text-[#142B44]">
+              Question Bank
             </h1>
+            <p className="font-sans text-sm text-[#5C5349] mt-1 tabular-nums">
+              {questions.length.toLocaleString()} questions ready for practice
+              {cloudSyncNote ? ` · ${cloudSyncNote}` : ''}
+            </p>
           </div>
-          <div className="flex flex-wrap items-center gap-2 shrink-0">
-            <span className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-[#15803D] bg-[#F0FDF4] border border-[#BBF7D0] rounded-lg whitespace-nowrap">
-              <Cloud className="w-3.5 h-3.5" />
-              Public Bank: {cloudDocIds?.size ?? 0} live
-            </span>
 
+          <div className="flex flex-wrap items-center gap-2.5 shrink-0 font-sans">
             {isAdmin ? (
               <>
-                <span className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-[#142B44] bg-[#FEF6DC] border border-[#E6C775] rounded-lg whitespace-nowrap">
-                  <ShieldCheck className="w-3.5 h-3.5 text-[#D97836]" />
-                  Admin Mode
-                </span>
-                {unsyncedLocalCount > 0 && onSyncLocalToCloud && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setAdminMenuOpen(false);
+                    setImportModalOpen(true);
+                  }}
+                  className="inline-flex items-center gap-1.5 px-4 py-2 text-sm font-semibold text-white bg-[#0F172A] hover:bg-[#1E293B] rounded-xl transition-colors shadow-sm whitespace-nowrap"
+                >
+                  <Plus className="w-4 h-4" />
+                  Import Questions
+                </button>
+
+                <div className="relative">
                   <button
                     type="button"
-                    disabled={isSyncingCloud}
-                    onClick={onSyncLocalToCloud}
-                    className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-white bg-[#142B44] hover:bg-[#1E3E60] disabled:opacity-50 rounded-lg transition-colors whitespace-nowrap"
+                    aria-expanded={adminMenuOpen}
+                    aria-haspopup="menu"
+                    onClick={() => setAdminMenuOpen((prev) => !prev)}
+                    className="inline-flex items-center gap-1.5 px-3.5 py-2 text-sm font-semibold text-slate-700 bg-white border border-stone-200 hover:border-stone-300 rounded-xl transition-colors whitespace-nowrap"
                   >
-                    {isSyncingCloud ? (
-                      <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                    ) : (
-                      <CloudUpload className="w-3.5 h-3.5" />
-                    )}
-                    Publish {unsyncedLocalCount} Local to Public DB
+                    <Wrench className="w-4 h-4 text-slate-500" />
+                    Admin Tools
+                    <ChevronDown className="w-3.5 h-3.5 text-slate-400" />
                   </button>
-                )}
-                <button
-                  type="button"
-                  onClick={() => downloadSampleFile('txt')}
-                  className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-[#142B44] bg-[#FFFDF9] border border-[#DFD4C0] hover:border-[#142B44] rounded-lg transition-colors whitespace-nowrap"
-                >
-                  <Download className="w-3.5 h-3.5" />
-                  Sample Suite Export (.txt)
-                </button>
-                <button
-                  type="button"
-                  onClick={() => downloadSampleFile('csv')}
-                  className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-[#142B44] bg-[#FFFDF9] border border-[#DFD4C0] hover:border-[#142B44] rounded-lg transition-colors whitespace-nowrap"
-                >
-                  <Download className="w-3.5 h-3.5" />
-                  Sample CSV
-                </button>
-              </>
-            ) : (
-              !user &&
-              onSignIn && (
-                <button
-                  type="button"
-                  onClick={onSignIn}
-                  className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-[#142B44] bg-[#FEF6DC] border border-[#E6C775] hover:border-[#142B44] rounded-lg transition-colors whitespace-nowrap"
-                >
-                  <LogIn className="w-3.5 h-3.5" />
-                  Sign In
-                </button>
-              )
-            )}
-          </div>
-        </div>
-        {cloudSyncNote && (
-          <p className="text-xs font-medium text-[#15803D]">{cloudSyncNote}</p>
-        )}
-      </div>
 
-      {/* Importer Panel (Admin-Only Write Gate) */}
-      {!isAdmin ? (
-        <section
-          aria-label="Admin Question Bank Access"
-          className="pencily-kraft-card rounded-2xl p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
-        >
-          <div className="flex items-start gap-3.5 min-w-0">
-            <div className="w-11 h-11 rounded-xl bg-[#FFFDF9] border border-[#DFD0B7] flex items-center justify-center shrink-0">
-              <Lock className="w-5 h-5 text-[#142B44]" />
-            </div>
-            <div className="space-y-1 min-w-0">
-              <h2 className="text-sm font-bold text-[#142B44]">
-                The Pencily SAT Question Bank
-              </h2>
-              <p className="text-xs text-[#5C5349] leading-relaxed max-w-2xl">
-                {user
-                  ? `Browse, filter, and practice all SAT questions below. Signed in as ${user.displayName || user.email} — your scores are synced.`
-                  : 'Browse, filter, and practice all SAT questions below—sign in with Google to save your personal SAT scores.'}
-              </p>
-            </div>
-          </div>
-          <div className="flex flex-wrap items-center gap-2 shrink-0">
-            {user && onSignOut && (
-              <button
-                type="button"
-                onClick={onSignOut}
-                className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-[#142B44] bg-[#FFFDF9] border border-[#DFD0B7] hover:border-[#142B44] rounded-lg transition-colors whitespace-nowrap"
-              >
-                <LogOut className="w-3.5 h-3.5" />
-                Switch Account
-              </button>
-            )}
-            {!user && onSignIn && (
+                  {adminMenuOpen && (
+                    <>
+                      <div
+                        className="fixed inset-0 z-20"
+                        aria-hidden="true"
+                        onClick={() => setAdminMenuOpen(false)}
+                      />
+                      <div
+                        role="menu"
+                        className="absolute right-0 mt-2 w-64 rounded-xl border border-stone-200 bg-white shadow-xl py-1.5 z-30 text-sm"
+                      >
+                        {unsyncedLocalCount > 0 && onSyncLocalToCloud && (
+                          <button
+                            type="button"
+                            role="menuitem"
+                            disabled={isSyncingCloud}
+                            onClick={() => {
+                              setAdminMenuOpen(false);
+                              onSyncLocalToCloud();
+                            }}
+                            className="w-full px-3.5 py-2 text-left text-xs font-semibold text-indigo-700 hover:bg-indigo-50/70 flex items-center gap-2 disabled:opacity-50"
+                          >
+                            {isSyncingCloud ? (
+                              <Loader2 className="w-3.5 h-3.5 animate-spin shrink-0" />
+                            ) : (
+                              <CloudUpload className="w-3.5 h-3.5 shrink-0" />
+                            )}
+                            Publish {unsyncedLocalCount} Local to Public DB
+                          </button>
+                        )}
+                        <button
+                          type="button"
+                          role="menuitem"
+                          onClick={() => {
+                            setAdminMenuOpen(false);
+                            downloadSampleFile('txt');
+                          }}
+                          className="w-full px-3.5 py-2 text-left text-xs font-medium text-slate-700 hover:bg-stone-50 flex items-center gap-2"
+                        >
+                          <Download className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+                          Export Sample Suite (.txt)
+                        </button>
+                        <button
+                          type="button"
+                          role="menuitem"
+                          onClick={() => {
+                            setAdminMenuOpen(false);
+                            downloadSampleFile('csv');
+                          }}
+                          className="w-full px-3.5 py-2 text-left text-xs font-medium text-slate-700 hover:bg-stone-50 flex items-center gap-2"
+                        >
+                          <Download className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+                          Export Sample CSV (.csv)
+                        </button>
+                        <div className="my-1 border-t border-stone-100" />
+                        <button
+                          type="button"
+                          role="menuitem"
+                          disabled={isDeletingBulk || duplicateImportedIds.length === 0}
+                          onClick={() => {
+                            setAdminMenuOpen(false);
+                            setPendingBulkCleanup({
+                              ids: duplicateImportedIds,
+                              label: `Remove ${duplicateImportedIds.length} duplicate imported question${duplicateImportedIds.length === 1 ? '' : 's'}`,
+                              detail:
+                                'Keeps one copy of each imported question (matching by question ID or stem) and deletes extra duplicates from local storage and Supabase.',
+                            });
+                          }}
+                          className="w-full px-3.5 py-2 text-left text-xs font-medium text-amber-800 hover:bg-amber-50/70 flex items-center justify-between gap-2 disabled:opacity-40"
+                        >
+                          <span>Remove Duplicates</span>
+                          <span className="font-mono text-[11px] tabular-nums">{duplicateImportedIds.length}</span>
+                        </button>
+                        <button
+                          type="button"
+                          role="menuitem"
+                          disabled={
+                            isDeletingBulk ||
+                            filteredQuestions.filter((q) => q.source === 'imported').length === 0
+                          }
+                          onClick={() => {
+                            const filteredImportedIds = filteredQuestions
+                              .filter((q) => q.source === 'imported')
+                              .map((q) => q.id);
+                            setAdminMenuOpen(false);
+                            setPendingBulkCleanup({
+                              ids: filteredImportedIds,
+                              label: `Delete ${filteredImportedIds.length} filtered imported question${filteredImportedIds.length === 1 ? '' : 's'}`,
+                              detail:
+                                'Permanently removes only the currently filtered imported questions from local storage and Supabase.',
+                            });
+                          }}
+                          className="w-full px-3.5 py-2 text-left text-xs font-medium text-slate-700 hover:bg-stone-50 flex items-center justify-between gap-2 disabled:opacity-40"
+                        >
+                          <span>Delete Filtered Imported</span>
+                          <span className="font-mono text-[11px] tabular-nums">
+                            {filteredQuestions.filter((q) => q.source === 'imported').length}
+                          </span>
+                        </button>
+                        <button
+                          type="button"
+                          role="menuitem"
+                          disabled={isDeletingBulk || importedMathIds.length === 0}
+                          onClick={() => {
+                            setAdminMenuOpen(false);
+                            setPendingBulkCleanup({
+                              ids: importedMathIds,
+                              label: `Delete all ${importedMathIds.length} imported Math questions`,
+                              detail:
+                                'Deletes every imported Math question from both local storage and Supabase so you can re-import a fresh Math PDF cleanly.',
+                            });
+                          }}
+                          className="w-full px-3.5 py-2 text-left text-xs font-semibold text-rose-700 hover:bg-rose-50/70 flex items-center justify-between gap-2 disabled:opacity-40"
+                        >
+                          <span>Clear All Imported Math</span>
+                          <span className="font-mono text-[11px] tabular-nums">{importedMathIds.length}</span>
+                        </button>
+                      </div>
+                    </>
+                  )}
+                </div>
+              </>
+            ) : !user && onSignIn ? (
               <button
                 type="button"
                 onClick={onSignIn}
-                className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-bold text-white bg-[#142B44] hover:bg-[#1E3E60] rounded-lg transition-colors whitespace-nowrap shadow-[0_2px_0_0_#0B1826]"
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-slate-700 bg-white border border-stone-200 hover:border-stone-300 rounded-xl transition-colors whitespace-nowrap"
               >
-                <LogIn className="w-3.5 h-3.5 text-[#F5BC38]" />
-                Sign In with Google
+                <LogIn className="w-3.5 h-3.5 text-amber-600" />
+                Sign In to Save Scores
               </button>
-            )}
+            ) : null}
           </div>
-        </section>
-      ) : (
-      <section aria-label="Import SAT Educator Suite Files" className="pencily-kraft-card rounded-2xl p-6 space-y-5 relative overflow-hidden">
+        </header>
+
+        {/* Admin Import Modal */}
+        {isAdmin && importModalOpen && (
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-label="Import Questions"
+            className="fixed inset-0 z-50 bg-black/40 backdrop-blur-[1px] flex items-center justify-center p-4 font-sans"
+          >
+            <div className="bg-white border border-stone-200 rounded-2xl shadow-2xl w-full max-w-4xl max-h-[88vh] flex flex-col overflow-hidden">
+              <div className="px-6 py-4 border-b border-stone-200 flex items-center justify-between gap-4 bg-[#FAF9F6]">
+                <div>
+                  <h2 className="font-serif text-lg font-bold text-[#142B44]">
+                    Import SAT Questions
+                  </h2>
+                  <p className="text-xs text-[#5C5349]">
+                    Auto-parse College Board Educator Suite PDFs, paste text, or add a single question with an image.
+                  </p>
+                </div>
+                <div className="flex items-center gap-2 shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => downloadSampleFile('txt')}
+                    className="hidden sm:inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium text-slate-600 bg-white border border-stone-200 hover:border-stone-300 rounded-lg"
+                  >
+                    <Download className="w-3.5 h-3.5" />
+                    Sample .txt
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => downloadSampleFile('csv')}
+                    className="hidden sm:inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium text-slate-600 bg-white border border-stone-200 hover:border-stone-300 rounded-lg"
+                  >
+                    <Download className="w-3.5 h-3.5" />
+                    Sample .csv
+                  </button>
+                  <button
+                    type="button"
+                    aria-label="Close import modal"
+                    onClick={() => setImportModalOpen(false)}
+                    className="p-1.5 text-slate-400 hover:text-slate-700 rounded-lg hover:bg-stone-100 transition-colors"
+                  >
+                    <X className="w-5 h-5" />
+                  </button>
+                </div>
+              </div>
+              <div className="p-6 overflow-y-auto">
+                <section aria-label="Import SAT Educator Suite Files" className="space-y-5 relative">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div className="inline-flex flex-wrap p-1 bg-[#FFFDF9] border border-[#E5DAC7] rounded-xl">
             <button
@@ -1654,21 +1793,87 @@ export const QuestionBankView: React.FC<QuestionBankViewProps> = ({
           </div>
         )}
       </section>
-      )}
+              </div>
+            </div>
+          </div>
+        )}
 
-      {/* Question Bank Library Table */}
-      <section aria-label="Saved Question Bank Library" className="space-y-4">
-        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-          <div className="flex flex-wrap items-center gap-3 flex-1">
-            <div className="relative flex-1 min-w-[220px] max-w-sm">
-              <Search className="w-4 h-4 text-[#64748B] absolute left-3 top-1/2 -translate-y-1/2" />
+        {/* Admin Bulk Cleanup Confirmation Modal */}
+        {isAdmin && onBulkDeleteQuestions && pendingBulkCleanup && (
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-label="Confirm Bulk Cleanup"
+            className="fixed inset-0 z-50 bg-black/40 backdrop-blur-[1px] flex items-center justify-center p-4 font-sans"
+          >
+            <div className="bg-white border border-stone-200 rounded-2xl shadow-2xl max-w-md w-full p-6 space-y-4">
+              <div className="flex items-start gap-3">
+                <div className="w-10 h-10 rounded-xl bg-rose-50 border border-rose-200 flex items-center justify-center shrink-0">
+                  <AlertTriangle className="w-5 h-5 text-rose-600" />
+                </div>
+                <div className="min-w-0">
+                  <h2 className="text-base font-bold text-slate-900">
+                    {pendingBulkCleanup.label}?
+                  </h2>
+                  <p className="text-xs text-slate-600 mt-1 leading-relaxed">
+                    {pendingBulkCleanup.detail}
+                  </p>
+                </div>
+              </div>
+              <div className="flex items-center justify-end gap-2 pt-2">
+                <button
+                  type="button"
+                  disabled={isDeletingBulk}
+                  onClick={() => setPendingBulkCleanup(null)}
+                  className="px-3.5 py-2 text-xs font-semibold text-slate-700 bg-white border border-stone-200 hover:border-stone-300 rounded-lg"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="button"
+                  disabled={isDeletingBulk}
+                  onClick={async () => {
+                    const target = pendingBulkCleanup;
+                    setIsDeletingBulk(true);
+                    try {
+                      await onBulkDeleteQuestions(target.ids, target.label);
+                      setPendingBulkCleanup(null);
+                    } finally {
+                      setIsDeletingBulk(false);
+                    }
+                  }}
+                  className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-white bg-rose-600 hover:bg-rose-700 rounded-lg disabled:opacity-60"
+                >
+                  {isDeletingBulk ? (
+                    <>
+                      <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                      Deleting...
+                    </>
+                  ) : (
+                    <>
+                      <Trash2 className="w-3.5 h-3.5" />
+                      Delete {pendingBulkCleanup.ids.length}
+                    </>
+                  )}
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* Question Bank Library Table */}
+        <section aria-label="Saved Question Bank Library" className="space-y-4 font-sans">
+          {/* Unified Single-Row Filter Toolbar */}
+          <div className="rounded-xl border border-stone-200 bg-white p-3 flex flex-wrap lg:flex-nowrap items-center gap-2.5">
+            <div className="relative flex-1 min-w-[180px]">
+              <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
               <input
                 type="search"
                 aria-label="Search question bank"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="Search ID, skill, or prompt..."
-                className="w-full pl-9 pr-3 py-2 text-sm bg-white border border-[#CBD5E1] rounded-lg focus:outline-none focus:border-[#2346D9]"
+                className="w-full pl-9 pr-3 py-1.5 text-sm text-slate-900 bg-stone-50/60 border border-stone-200 rounded-lg focus:outline-none focus:bg-white focus:border-slate-400 transition-colors"
               />
             </div>
 
@@ -1676,10 +1881,10 @@ export const QuestionBankView: React.FC<QuestionBankViewProps> = ({
               aria-label="Filter by section"
               value={sectionFilter}
               onChange={(e) => setSectionFilter(e.target.value as SATSection | 'All')}
-              className="px-3 py-2 text-sm bg-white border border-[#CBD5E1] rounded-lg"
+              className="shrink-0 px-2.5 py-1.5 text-xs font-medium text-slate-700 bg-stone-50/60 border border-stone-200 rounded-lg focus:outline-none focus:border-slate-400"
             >
               <option value="All">All Sections</option>
-              <option value="Reading and Writing">Reading and Writing</option>
+              <option value="Reading and Writing">Reading &amp; Writing</option>
               <option value="Math">Math</option>
             </select>
 
@@ -1687,7 +1892,7 @@ export const QuestionBankView: React.FC<QuestionBankViewProps> = ({
               aria-label="Filter by domain"
               value={domainFilter}
               onChange={(e) => setDomainFilter(e.target.value as SATDomain | 'All')}
-              className="px-3 py-2 text-sm bg-white border border-[#CBD5E1] rounded-lg"
+              className="shrink-0 max-w-[165px] px-2.5 py-1.5 text-xs font-medium text-slate-700 bg-stone-50/60 border border-stone-200 rounded-lg focus:outline-none focus:border-slate-400"
             >
               <option value="All">All Domains</option>
               {ALL_DOMAINS.map((d) => (
@@ -1701,7 +1906,7 @@ export const QuestionBankView: React.FC<QuestionBankViewProps> = ({
               aria-label="Filter by difficulty"
               value={difficultyFilter}
               onChange={(e) => setDifficultyFilter(e.target.value as SATDifficulty | 'All')}
-              className="px-3 py-2 text-sm bg-white border border-[#CBD5E1] rounded-lg"
+              className="shrink-0 px-2.5 py-1.5 text-xs font-medium text-slate-700 bg-stone-50/60 border border-stone-200 rounded-lg focus:outline-none focus:border-slate-400"
             >
               <option value="All">All Difficulties</option>
               <option value="Easy">Easy</option>
@@ -1717,269 +1922,220 @@ export const QuestionBankView: React.FC<QuestionBankViewProps> = ({
                   e.target.value as 'All' | 'imported' | 'built-in' | 'with-image'
                 )
               }
-              className="px-3 py-2 text-sm bg-white border border-[#CBD5E1] rounded-lg"
+              className="shrink-0 px-2.5 py-1.5 text-xs font-medium text-slate-700 bg-stone-50/60 border border-stone-200 rounded-lg focus:outline-none focus:border-slate-400"
             >
               <option value="All">All Questions</option>
-              <option value="with-image">With Figure / Image</option>
+              <option value="with-image">With Figure</option>
               <option value="imported">Imported Only</option>
               <option value="built-in">Built-In Only</option>
             </select>
+
+            <button
+              type="button"
+              role="switch"
+              aria-checked={showKeys}
+              onClick={() => setShowKeys((prev) => !prev)}
+              className={`shrink-0 inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium rounded-lg border transition-colors whitespace-nowrap ${
+                showKeys
+                  ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
+                  : 'bg-stone-50/60 text-slate-600 border-stone-200 hover:border-stone-300'
+              }`}
+            >
+              {showKeys ? <Eye className="w-3.5 h-3.5" /> : <EyeOff className="w-3.5 h-3.5" />}
+              Show Keys
+            </button>
+
+            <button
+              type="button"
+              disabled={filteredQuestions.length === 0}
+              onClick={() =>
+                onStartPractice({
+                  title: `Filtered Bank Drill (${Math.min(10, filteredQuestions.length)}Q)`,
+                  mode: 'grind',
+                  section: sectionFilter === 'All' ? 'Mixed' : sectionFilter,
+                  questionCount: Math.min(10, filteredQuestions.length),
+                  timerMinutes: Math.max(5, Math.round(Math.min(10, filteredQuestions.length) * 1.5)),
+                  questionIds: filteredQuestions.slice(0, 10).map((q) => q.id),
+                  explicitQuestions: filteredQuestions.slice(0, 10),
+                })
+              }
+              className="shrink-0 inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-semibold text-white bg-[#0F172A] hover:bg-[#1E293B] disabled:bg-slate-300 rounded-lg transition-colors whitespace-nowrap tabular-nums"
+            >
+              <Play className="w-3.5 h-3.5" />
+              Practice Filtered ({filteredQuestions.length.toLocaleString()})
+            </button>
           </div>
 
-          <button
-            type="button"
-            disabled={filteredQuestions.length === 0}
-            onClick={() =>
-              onStartPractice({
-                title: `Filtered Bank Drill (${Math.min(10, filteredQuestions.length)}Q)`,
-                mode: 'grind',
-                section: sectionFilter === 'All' ? 'Mixed' : sectionFilter,
-                questionCount: Math.min(10, filteredQuestions.length),
-                timerMinutes: Math.max(5, Math.round(Math.min(10, filteredQuestions.length) * 1.5)),
-                questionIds: filteredQuestions.slice(0, 10).map((q) => q.id),
-                explicitQuestions: filteredQuestions.slice(0, 10),
-              })
-            }
-            className="inline-flex items-center gap-2 px-4 py-2 text-sm font-semibold text-white bg-[#142B44] hover:bg-[#1E3E60] disabled:bg-[#94A3B8] rounded-lg transition-colors whitespace-nowrap shrink-0"
-          >
-            <Play className="w-3.5 h-3.5" />
-            Practice Filtered ({filteredQuestions.length})
-          </button>
-        </div>
-
-        {/* Admin Bulk Cleanup Bar (Clear Imported Math / Deduplicate / Delete Filtered) */}
-        {isAdmin && onBulkDeleteQuestions && (importedMathIds.length > 0 || duplicateImportedIds.length > 0 || filteredQuestions.some((q) => q.source === 'imported')) && (
-          <div className="bg-[#FFF9F0] border border-[#E6C79C] rounded-xl px-4 py-3 space-y-2.5">
-            <div className="flex flex-wrap items-center justify-between gap-2.5">
-              <div className="text-xs text-[#142B44]">
-                <span className="font-bold">Admin Bulk Cleanup:</span>{' '}
-                <span className="text-[#5C5349]">
-                  Wipe accidental duplicate imports in one click (Reading &amp; Writing and built-in questions stay safe when clearing Math).
-                </span>
-              </div>
-              <div className="flex flex-wrap items-center gap-2">
-                {duplicateImportedIds.length > 0 && (
-                  <button
-                    type="button"
-                    disabled={isDeletingBulk || isSyncingCloud}
-                    onClick={() =>
-                      setPendingBulkCleanup({
-                        ids: duplicateImportedIds,
-                        label: 'duplicate imported questions',
-                        detail: `Removes ${duplicateImportedIds.length} extra duplicate copies while keeping the best copy of every Question ID.`,
-                      })
-                    }
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-[#92400E] bg-[#FEF3C7] hover:bg-[#FDE68A] border border-[#F59E0B]/40 rounded-lg transition-colors disabled:opacity-50"
-                  >
-                    <Trash2 className="w-3.5 h-3.5" />
-                    Remove Duplicates ({duplicateImportedIds.length})
-                  </button>
-                )}
-
-                {importedMathIds.length > 0 && (
-                  <button
-                    type="button"
-                    disabled={isDeletingBulk || isSyncingCloud}
-                    onClick={() =>
-                      setPendingBulkCleanup({
-                        ids: importedMathIds,
-                        label: 'imported Math questions',
-                        detail: `Deletes all ${importedMathIds.length} imported Math questions from both Firestore and local storage so you can re-import your Math PDF cleanly. Your Reading & Writing questions will not be touched.`,
-                      })
-                    }
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-[#991B1B] bg-[#FEE2E2] hover:bg-[#FECACA] border border-[#EF4444]/40 rounded-lg transition-colors disabled:opacity-50"
-                  >
-                    <Trash2 className="w-3.5 h-3.5" />
-                    Clear All Imported Math ({importedMathIds.length})
-                  </button>
-                )}
-
-                {(searchQuery.trim() ||
-                  sectionFilter !== 'All' ||
-                  domainFilter !== 'All' ||
-                  difficultyFilter !== 'All' ||
-                  sourceFilter !== 'All') &&
-                  (() => {
-                    const filteredImported = filteredQuestions
-                      .filter((q) => q.source === 'imported')
-                      .map((q) => q.id);
-                    if (filteredImported.length === 0) return null;
-                    return (
-                      <button
-                        type="button"
-                        disabled={isDeletingBulk || isSyncingCloud}
-                        onClick={() =>
-                          setPendingBulkCleanup({
-                            ids: filteredImported,
-                            label: 'filtered imported questions',
-                            detail: `Deletes the ${filteredImported.length} imported questions currently matching your active filters.`,
-                          })
-                        }
-                        className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-[#142B44] bg-white hover:bg-[#FEF2F2] hover:text-[#991B1B] border border-[#CBD5E1] rounded-lg transition-colors disabled:opacity-50"
-                      >
-                        <Trash2 className="w-3.5 h-3.5" />
-                        Delete Filtered ({filteredImported.length})
-                      </button>
-                    );
-                  })()}
-              </div>
+          {filteredQuestions.length === 0 ? (
+            <div className="border border-stone-200 bg-white rounded-2xl p-12 text-center space-y-2">
+              <p className="text-sm font-semibold text-slate-900">No matching questions found</p>
+              <p className="text-xs text-slate-500">
+                Try clearing your search or filter selections.
+              </p>
             </div>
-
-            {pendingBulkCleanup && (
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-2.5 border-t border-[#E6C79C]/80 bg-[#FEF2F2] -mx-4 -mb-3 px-4 py-3 rounded-b-xl">
-                <div className="flex items-start gap-2 text-xs text-[#7F1D1D]">
-                  <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5 text-[#DC2626]" />
-                  <div>
-                    <p className="font-bold">
-                      Confirm deleting {pendingBulkCleanup.ids.length} {pendingBulkCleanup.label}?
-                    </p>
-                    <p className="text-[#991B1B] mt-0.5">{pendingBulkCleanup.detail}</p>
-                  </div>
-                </div>
-                <div className="flex items-center gap-2 shrink-0">
-                  <button
-                    type="button"
-                    disabled={isDeletingBulk}
-                    onClick={() => setPendingBulkCleanup(null)}
-                    className="px-3 py-1.5 text-xs font-semibold text-[#142B44] bg-white border border-[#CBD5E1] hover:border-[#142B44] rounded-lg"
-                  >
-                    Cancel
-                  </button>
-                  <button
-                    type="button"
-                    disabled={isDeletingBulk}
-                    onClick={async () => {
-                      const target = pendingBulkCleanup;
-                      setIsDeletingBulk(true);
-                      try {
-                        await onBulkDeleteQuestions(target.ids, target.label);
-                        setPendingBulkCleanup(null);
-                      } finally {
-                        setIsDeletingBulk(false);
-                      }
-                    }}
-                    className="inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-bold text-white bg-[#DC2626] hover:bg-[#B91C1C] rounded-lg disabled:opacity-60"
-                  >
-                    {isDeletingBulk ? (
-                      <>
-                        <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                        Deleting...
-                      </>
-                    ) : (
-                      <>
-                        <Trash2 className="w-3.5 h-3.5" />
-                        Yes, Delete {pendingBulkCleanup.ids.length}
-                      </>
-                    )}
-                  </button>
-                </div>
-              </div>
-            )}
-          </div>
-        )}
-
-        {filteredQuestions.length === 0 ? (
-          <div className="border border-[#E5DAC7] rounded-xl p-10 text-center space-y-2">
-            <p className="text-sm font-semibold text-[#142B44]">No matching questions found</p>
-            <p className="text-xs text-[#5C5349]">
-              Clear your search filters or upload an SAT Educator Suite Question Bank file above.
-            </p>
-          </div>
-        ) : (
-          <div className="border border-[#E5DAC7] rounded-xl overflow-x-auto bg-white">
-            <table className="w-full text-left border-collapse">
-              <thead>
-                <tr className="border-b border-[#E5DAC7] bg-[#F4EDE0] text-xs font-semibold text-[#5C5349]">
-                  <th className="py-3 px-4">ID</th>
-                  <th className="py-3 px-4">Section · Domain</th>
-                  <th className="py-3 px-4">Question &amp; Figure</th>
-                  <th className="py-3 px-4">Difficulty</th>
-                  <th className="py-3 px-4">Key</th>
-                  <th className="py-3 px-4 text-right">Actions</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-[#E5E9F2] text-sm">
-                {paginatedQuestions.map((q) => (
-                  <tr key={q.id} className="hover:bg-[#F4EDE0]/70 transition-colors">
-                    <td className="py-3 px-4 font-mono text-xs text-[#5C5349] whitespace-nowrap">
-                      {q.externalId}
-                      {q.source === 'imported' && (
-                        <span className="block text-[11px] text-[#142B44] font-sans font-medium">
-                          Imported
-                        </span>
-                      )}
-                    </td>
-                    <td className="py-3 px-4 whitespace-nowrap">
-                      <div className="font-medium text-[#142B44]">{q.domain}</div>
-                      <div className="text-xs text-[#5C5349]">
-                        {q.section} · {q.skill}
-                      </div>
-                    </td>
-                    <td className="py-3 px-4 max-w-md">
-                      <div className="flex items-center gap-3">
-                        {q.imageUrl ? (
-                          <img
-                            src={q.imageUrl}
-                            alt={q.imageAlt || `Figure for ${q.externalId}`}
-                            referrerPolicy="no-referrer"
-                            className="w-12 h-10 object-contain rounded border border-[#E5DAC7] bg-white p-0.5 shrink-0"
-                          />
-                        ) : (q.figureRegion || q.promptRegions?.[0]) ? (
-                          <div className="w-12 h-10 rounded border border-[#E5DAC7] bg-white p-0.5 shrink-0 overflow-hidden flex items-center justify-center">
-                            <PdfCropImage
-                              region={(q.figureRegion || q.promptRegions![0])}
-                              scale={0.9}
-                              alt={q.imageAlt || `Visual for ${q.externalId}`}
-                              className="max-h-full max-w-full object-contain"
-                            />
+          ) : (
+            <div className="border border-stone-200 rounded-2xl overflow-x-auto bg-white">
+              <table className="w-full text-left border-collapse">
+                <thead>
+                  <tr className="border-b border-stone-200 bg-stone-50/80 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+                    <th className="py-3 px-4">ID</th>
+                    <th className="py-3 px-4">Section · Domain</th>
+                    <th className="py-3 px-4">Question</th>
+                    <th className="py-3 px-4">Difficulty</th>
+                    <th className="py-3 px-4">Key</th>
+                    <th className="py-3 px-4 text-right w-14">
+                      <span className="sr-only">Actions</span>
+                    </th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-stone-100 text-sm">
+                  {paginatedQuestions.map((q) => {
+                    const hasFigure = Boolean(
+                      q.imageUrl || q.figureRegion || (q.promptRegions && q.promptRegions.length > 0)
+                    );
+                    const difficultyBadge =
+                      q.difficulty === 'Easy'
+                        ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                        : q.difficulty === 'Hard'
+                          ? 'bg-rose-50 text-rose-700 border-rose-200'
+                          : 'bg-amber-50 text-amber-800 border-amber-200';
+                    return (
+                      <tr
+                        key={q.id}
+                        onClick={() => {
+                          setOpenActionRowId(null);
+                          setInspectorStatus('');
+                          setInspectedQuestionId(q.id);
+                        }}
+                        className="cursor-pointer hover:bg-stone-50/80 transition-colors"
+                      >
+                        <td className="py-3.5 px-4 font-mono text-xs text-slate-500 whitespace-nowrap align-top">
+                          {q.externalId}
+                        </td>
+                        <td className="py-3.5 px-4 whitespace-nowrap align-top">
+                          <div className="font-medium text-slate-900 text-xs">{q.domain}</div>
+                          <div className="text-[11px] text-slate-500 mt-0.5">
+                            {q.section} · {q.skill}
                           </div>
-                        ) : null}
-                        <div className="min-w-0">
-                          <p className="text-sm text-[#142B44] line-clamp-2">{q.stem}</p>
-                          {(q.imageUrl || q.figureRegion || (q.promptRegions && q.promptRegions.length > 0)) && (
-                            <span className="text-[11px] font-medium text-[#142B44]">
-                              {q.figureRegion || q.imageUrl ? 'Includes Figure' : 'Includes Visual Math'}
-                            </span>
-                          )}
-                        </div>
-                      </div>
-                    </td>
-                    <td className="py-3 px-4 text-xs font-medium text-[#5C5349] whitespace-nowrap">
-                      {q.difficulty}
-                    </td>
-                    <td className="py-3 px-4 font-mono text-xs font-semibold text-[#15803D] whitespace-nowrap">
-                      {q.correctAnswer}
-                    </td>
-                    <td className="py-3 px-4 text-right whitespace-nowrap">
-                      <div className="inline-flex items-center gap-2">
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setInspectorStatus('');
-                            setInspectedQuestionId(q.id);
-                          }}
-                          className="text-xs font-semibold text-[#142B44] hover:underline"
+                        </td>
+                        <td className="py-3.5 px-4 max-w-lg align-top">
+                          <div className="min-w-0">
+                            {q.section === 'Reading and Writing' && q.passage && (
+                              <p className="text-xs text-slate-500 line-clamp-1 mb-0.5">
+                                {formatQuestionPreview(q.passage)}
+                              </p>
+                            )}
+                            <p className="text-sm text-slate-900 line-clamp-2 leading-snug">
+                              {formatQuestionPreview(q.stem) ||
+                                (hasFigure ? 'Visual question — click row to inspect figure' : '')}
+                            </p>
+                            {hasFigure && (
+                              <span className="inline-flex items-center gap-1 mt-1.5 px-2 py-0.5 rounded-md text-[11px] font-medium bg-indigo-50 text-indigo-700 border border-indigo-200">
+                                Figure
+                              </span>
+                            )}
+                          </div>
+                        </td>
+                        <td className="py-3.5 px-4 whitespace-nowrap align-top">
+                          <span
+                            className={`inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-medium border ${difficultyBadge}`}
+                          >
+                            {q.difficulty}
+                          </span>
+                        </td>
+                        <td className="py-3.5 px-4 font-mono text-xs font-semibold text-emerald-700 whitespace-nowrap align-top">
+                          <span
+                            className={
+                              showKeys
+                                ? ''
+                                : 'blur-sm hover:blur-none select-none transition duration-150 inline-block'
+                            }
+                          >
+                            {q.correctAnswer}
+                          </span>
+                        </td>
+                        <td
+                          className="py-3.5 px-4 text-right whitespace-nowrap align-top relative"
+                          onClick={(e) => e.stopPropagation()}
                         >
-                          Inspect
-                        </button>
-                        {isAdmin && q.source === 'imported' && (
                           <button
                             type="button"
-                            aria-label={`Delete question ${q.externalId}`}
-                            onClick={() => onDeleteQuestion(q.id)}
-                            className="p-1 text-[#64748B] hover:text-[#B91C1C] transition-colors"
+                            aria-label={`Actions for question ${q.externalId}`}
+                            aria-expanded={openActionRowId === q.id}
+                            onClick={() =>
+                              setOpenActionRowId((prev) => (prev === q.id ? null : q.id))
+                            }
+                            className="p-1.5 text-slate-400 hover:text-slate-700 hover:bg-stone-100 rounded-lg transition-colors"
                           >
-                            <Trash2 className="w-3.5 h-3.5" />
+                            <MoreHorizontal className="w-4 h-4" />
                           </button>
-                        )}
-                      </div>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+
+                          {openActionRowId === q.id && (
+                            <>
+                              <div
+                                className="fixed inset-0 z-20"
+                                aria-hidden="true"
+                                onClick={() => setOpenActionRowId(null)}
+                              />
+                              <div
+                                role="menu"
+                                className="absolute right-4 mt-1 w-44 rounded-xl border border-stone-200 bg-white shadow-lg py-1 z-30 text-left text-xs"
+                              >
+                                <button
+                                  type="button"
+                                  role="menuitem"
+                                  onClick={() => {
+                                    setOpenActionRowId(null);
+                                    setInspectorStatus('');
+                                    setInspectedQuestionId(q.id);
+                                  }}
+                                  className="w-full px-3 py-2 font-medium text-slate-700 hover:bg-stone-50 flex items-center gap-2"
+                                >
+                                  <Eye className="w-3.5 h-3.5 text-slate-400" />
+                                  Inspect Question
+                                </button>
+                                {onOpenAssistantForQuestion && (
+                                  <button
+                                    type="button"
+                                    role="menuitem"
+                                    onClick={() => {
+                                      setOpenActionRowId(null);
+                                      onOpenAssistantForQuestion(q);
+                                    }}
+                                    className="w-full px-3 py-2 font-medium text-slate-700 hover:bg-stone-50 flex items-center gap-2"
+                                  >
+                                    <MessageSquare className="w-3.5 h-3.5 text-slate-400" />
+                                    Ask Assistant
+                                  </button>
+                                )}
+                                {isAdmin && q.source === 'imported' && (
+                                  <>
+                                    <div className="my-1 border-t border-stone-100" />
+                                    <button
+                                      type="button"
+                                      role="menuitem"
+                                      onClick={() => {
+                                        setOpenActionRowId(null);
+                                        onDeleteQuestion(q.id);
+                                      }}
+                                      className="w-full px-3 py-2 font-medium text-rose-600 hover:bg-rose-50 flex items-center gap-2"
+                                    >
+                                      <Trash2 className="w-3.5 h-3.5" />
+                                      Delete
+                                    </button>
+                                  </>
+                                )}
+                              </div>
+                            </>
+                          )}
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
             {totalLibraryPages > 1 && (
-              <div className="px-4 py-3 border-t border-[#E5DAC7] bg-[#FAF6EE] flex items-center justify-between gap-4 text-xs text-[#5C5349]">
+            <div className="px-4 py-3 border-t border-stone-200 bg-stone-50/60 flex items-center justify-between gap-4 text-xs text-slate-500">
                 <span className="tabular-nums">
                   Showing {(safeLibraryPage * LIBRARY_PAGE_SIZE + 1).toLocaleString()}–
                   {Math.min(
@@ -2021,9 +2177,13 @@ export const QuestionBankView: React.FC<QuestionBankViewProps> = ({
           role="dialog"
           aria-modal="true"
           aria-labelledby="inspect-modal-title"
-          className="fixed inset-0 z-50 bg-black/40 flex items-center justify-center p-4"
+          className="fixed inset-0 z-50 bg-black/35 backdrop-blur-[1px] flex justify-end font-sans"
+          onClick={() => setInspectedQuestionId(null)}
         >
-          <div className="bg-white border border-[#E5DAC7] rounded-xl shadow-2xl max-w-2xl w-full max-h-[86vh] flex flex-col overflow-hidden">
+          <div
+            className="bg-white border-l border-stone-200 shadow-2xl max-w-2xl w-full h-full flex flex-col overflow-hidden"
+            onClick={(e) => e.stopPropagation()}
+          >
             <div className="px-6 py-4 border-b border-[#E5DAC7] flex items-center justify-between">
               <div>
                 <h2 id="inspect-modal-title" className="text-base font-bold text-[#142B44]">
@@ -2254,6 +2414,7 @@ export const QuestionBankView: React.FC<QuestionBankViewProps> = ({
           </div>
         </div>
       )}
+      </div>
     </main>
   );
 };
