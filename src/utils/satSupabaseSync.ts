@@ -40,19 +40,31 @@ export async function fetchPublicSatQuestions(): Promise<SatPublicLoadResult> {
     return { questions: [], docIds: new Set(), fixCounts: {}, available: false };
   }
   try {
-    const { data, error } = await supabase
-      .from('sat_questions')
-      .select('*');
+    const allRows: Record<string, unknown>[] = [];
+    const PAGE_SIZE = 1000;
+    for (let offset = 0; offset < 20000; offset += PAGE_SIZE) {
+      const { data, error } = await supabase
+        .from('sat_questions')
+        .select('*')
+        .range(offset, offset + PAGE_SIZE - 1);
 
-    if (error) {
-      return { questions: [], docIds: new Set(), fixCounts: {}, available: false };
+      if (error) {
+        if (offset === 0) {
+          return { questions: [], docIds: new Set(), fixCounts: {}, available: false };
+        }
+        break;
+      }
+
+      const batch = (data || []) as Record<string, unknown>[];
+      allRows.push(...batch);
+      if (batch.length < PAGE_SIZE) break;
     }
 
     const questions: SATQuestion[] = [];
     const docIds = new Set<string>();
     const fixCounts: Record<string, number> = {};
 
-    for (const row of (data || []) as Record<string, unknown>[]) {
+    for (const row of allRows) {
       const payload = row.payload as SATQuestion | null | undefined;
       if (payload && payload.id) {
         questions.push(payload);
