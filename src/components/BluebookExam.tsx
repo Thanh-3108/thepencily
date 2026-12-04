@@ -12,7 +12,6 @@ import {
   Flag,
   Highlighter,
   MapPin,
-  MessageSquare,
   MoreVertical,
   MousePointerClick,
   Palette,
@@ -122,11 +121,29 @@ function formatClock(totalSeconds: number): string {
   return `${mins}:${secs.toString().padStart(2, '0')}`;
 }
 
+function renderUnderlinedText(text: string, keyPrefix: string): React.ReactNode {
+  const parts = text.split(/(<u>[\s\S]*?<\/u>)/g);
+  if (parts.length === 1) return text;
+  return parts.map((part, idx) => {
+    if (part.startsWith('<u>') && part.endsWith('</u>')) {
+      return (
+        <u
+          key={`${keyPrefix}-u-${idx}`}
+          className="underline decoration-2 underline-offset-4 decoration-[#0B1F3A]"
+        >
+          {part.slice(3, -4)}
+        </u>
+      );
+    }
+    return <React.Fragment key={`${keyPrefix}-t-${idx}`}>{part}</React.Fragment>;
+  });
+}
+
 function renderPassageWithHighlights(
   passage: string,
   highlights: HighlightAnnotation[]
 ): React.ReactNode {
-  if (!highlights.length) return passage;
+  if (!highlights.length) return renderUnderlinedText(passage, 'p');
 
   const colorMap: Record<HighlightAnnotation['color'], string> = {
     yellow: 'bg-[#FEF08A] text-[#1A1D24]',
@@ -166,10 +183,10 @@ function renderPassageWithHighlights(
         title={seg.highlight.note ? `Note: ${seg.highlight.note}` : 'Highlighted text'}
         className={`${colorMap[seg.highlight.color]} rounded-xs px-0.5`}
       >
-        {seg.text}
+        {renderUnderlinedText(seg.text, `hl-${i}`)}
       </mark>
     ) : (
-      <React.Fragment key={i}>{seg.text}</React.Fragment>
+      <React.Fragment key={i}>{renderUnderlinedText(seg.text, `seg-${i}`)}</React.Fragment>
     )
   );
 }
@@ -325,8 +342,7 @@ export const BluebookExam: React.FC<BluebookExamProps> = ({
   const [lineReaderOn, setLineReaderOn] = useState(false);
   const [lineReaderY, setLineReaderY] = useState(210);
   const [zoomedImageUrl, setZoomedImageUrl] = useState<string | null>(null);
-  const [assistantOpen, setAssistantOpen] = useState(false);
-  const [assistantInitialPrompt, setAssistantInitialPrompt] = useState<string | null>(null);
+  const [reportFixOpen, setReportFixOpen] = useState(false);
   const [liveFixToast, setLiveFixToast] = useState<string | null>(null);
 
   useEffect(() => {
@@ -1477,20 +1493,15 @@ export const BluebookExam: React.FC<BluebookExamProps> = ({
 
   // --- ADAPTIVE DIGITAL SAT ENTRY, DIRECTIONS, TRANSITION & BREAK SCREENS ---
   if (isAdaptiveSAT && adaptivePlan && phase === 'checkin') {
-    const bankRWCount = fullBankPool.filter((q) => q.section === 'Reading and Writing').length;
-    const bankMathCount = fullBankPool.filter((q) => q.section === 'Math').length;
     return (
       <SATExamCheckInScreen
         plan={adaptivePlan}
-        studentName={studentName}
         examTheme={examTheme}
         onChangeExamTheme={onChangeExamTheme}
         lockdownEnabled={proctor.enabled}
         onToggleLockdown={() =>
           setProctor((prev) => createInitialProctorState(!prev.enabled, 3))
         }
-        bankRWCount={bankRWCount}
-        bankMathCount={bankMathCount}
         onProceedToSection1={() => {
           setActiveModuleKey('rw-m1');
           setPhase('section-intro');
@@ -2046,23 +2057,6 @@ export const BluebookExam: React.FC<BluebookExamProps> = ({
             </>
           )}
 
-          <button
-            type="button"
-            onClick={() => setAssistantOpen((o) => !o)}
-            aria-label="SAT Assistant"
-            title="SAT Assistant"
-            className={`hidden md:flex flex-col items-center gap-0.5 p-1 rounded-md text-[11px] font-medium transition-colors shrink-0 ${
-              assistantOpen
-                ? isPencily
-                  ? 'text-[#9A6700]'
-                  : 'text-[#2346D9]'
-                : 'text-[#1A1D24] hover:text-[#2346D9]'
-            }`}
-          >
-            <MessageSquare className="w-4 h-4 shrink-0" />
-            <span className="hidden xl:inline whitespace-nowrap">Assistant</span>
-          </button>
-
           <div className="relative shrink-0">
             <button
               type="button"
@@ -2143,7 +2137,7 @@ export const BluebookExam: React.FC<BluebookExamProps> = ({
                 <button
                   type="button"
                   onClick={() => {
-                    setAssistantOpen((o) => !o);
+                    setReportFixOpen((o) => !o);
                     setMoreMenuOpen(false);
                   }}
                   className="md:hidden w-full px-4 py-2 text-left text-sm text-[#1A1D24] hover:bg-[#F7F8FB]"
@@ -2718,10 +2712,7 @@ export const BluebookExam: React.FC<BluebookExamProps> = ({
 
                   <button
                     type="button"
-                    onClick={() => {
-                      setAssistantInitialPrompt(null);
-                      setAssistantOpen(true);
-                    }}
+                    onClick={() => setReportFixOpen(true)}
                     className="inline-flex items-center gap-1 text-xs font-semibold text-[#9A6E14] bg-[#FEF6DC] border border-[#EED28C] hover:border-[#142B44] hover:text-[#142B44] px-2.5 py-1 rounded-md transition-colors"
                   >
                     <Flag className="w-3.5 h-3.5" />
@@ -3293,17 +3284,16 @@ export const BluebookExam: React.FC<BluebookExamProps> = ({
         </div>
       )}
 
-      {/* SAT Assistant & Live Question Fixer Drawer */}
+      {/* Question report and repair drawer; free-form tutoring stays outside the live test. */}
       <SATAssistantDrawer
-        isOpen={assistantOpen}
-        onClose={() => setAssistantOpen(false)}
+        isOpen={reportFixOpen}
+        onClose={() => setReportFixOpen(false)}
         activeQuestion={currentQuestion}
         userSelectedAnswer={currentQuestion ? answers[currentQuestion.id] : undefined}
         hideAnswerKey={Boolean(
           currentQuestion && phase === 'active' && !checkedIds[currentQuestion.id]
         )}
-        initialPrompt={assistantInitialPrompt}
-        onClearInitialPrompt={() => setAssistantInitialPrompt(null)}
+        repairOnly
         isAdmin={isAdmin}
         onApplyQuestionFix={(updatedQuestion, fixMeta) => {
           if (isAdaptiveSAT) {

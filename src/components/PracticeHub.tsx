@@ -58,8 +58,8 @@ export const PracticeHub: React.FC<PracticeHubProps> = ({
   const [timerMinutes, setTimerMinutes] = useState<number>(12);
   const [lockdownEnabled, setLockdownEnabled] = useState<boolean>(false);
 
-  // Official Digital SAT Practice Test — Single Scale Glider (20% -> 100% Official 98Q SAT)
-  const [satScalePercent, setSatScalePercent] = useState<number>(100);
+  // Official Digital SAT Practice Test — Default to 50% (50Q) diagnostic when user has no score yet
+  const [satScalePercent, setSatScalePercent] = useState<number>(scoreReport.hasData ? 100 : 50);
   const [satLockdownEnabled, setSatLockdownEnabled] = useState<boolean>(true);
   const satPlan = useMemo(() => buildAdaptiveTestPlan(satScalePercent), [satScalePercent]);
 
@@ -111,81 +111,87 @@ export const PracticeHub: React.FC<PracticeHubProps> = ({
     <main className="max-w-[1320px] mx-auto px-4 sm:px-6 py-3 sm:py-4 space-y-2.5">
       <section aria-label='Current Rolling SAT Score' className='pencily-card rounded-2xl border border-[#DCD6C8] bg-white px-4 sm:px-5 py-2.5 flex flex-wrap items-center justify-between gap-3 text-xs'><div className='flex flex-wrap items-center gap-x-5 gap-y-1.5'><div className='flex items-center gap-2'><span className='text-[#526071] font-medium'>Score:</span><span className='font-mono font-extrabold text-base text-[#0B1F3A] tabular-nums'>{scoreReport.hasData ? scoreReport.totalScore : '—'}</span></div><div className='flex items-center gap-1.5'><span className='text-[#526071]'>RW:</span><span className='font-mono font-bold text-[#0B1F3A] tabular-nums'>{scoreReport.hasData ? scoreReport.rwScore : '—'}</span></div><div className='flex items-center gap-1.5'><span className='text-[#526071]'>Math:</span><span className='font-mono font-bold text-[#0B1F3A] tabular-nums'>{scoreReport.hasData ? scoreReport.mathScore : '—'}</span></div><div className='flex items-center gap-1.5'><span className='text-[#526071]'>Target:</span><span className='font-mono font-bold text-[#3A76D8] tabular-nums'>{targetScore}</span></div><div className='flex items-center gap-1.5'><span className='text-[#526071]'>Bank:</span><span className='font-mono font-bold text-[#0B1F3A] tabular-nums'>{questions.length} Qs</span></div></div><div className='flex items-center gap-2 text-[11px] text-[#15803D] font-medium'>{user && (<><CloudCheck className='w-3.5 h-3.5 shrink-0' /><span>{user.displayName || user.email?.split('@')[0] || 'Student'}{isAdmin ? ' (Admin)' : ''} · Synced</span></>)}</div></section>
 
-      {/* Section 1.5: Flagship Official Digital SAT Practice Test (Single Scale Glider) */}
-      <section
-        aria-label="Official Digital SAT Adaptive Practice Test"
-        className="pencily-card rounded-2xl overflow-hidden border border-[#DCD6C8] border-t-4 border-t-[#3A76D8] bg-[#FAF8F2]"
-      >
-        {/* Warm Cream Header with Horizontal Controls */}
-        <div className="bg-[#F4F0E6] border-b-[1.5px] border-[#E2DDD0] px-4 sm:px-6 py-3.5 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
-          <div className="flex items-center gap-4 min-w-0">
-            <div className="hidden sm:flex w-14 h-14 rounded-2xl bg-white border border-[#DCD6C8] items-center justify-center p-1.5 shadow-xs shrink-0">
-              <img
-                src="/assets/pencily/owl-eureka.png"
-                alt="Digital SAT Adaptive Test"
-                referrerPolicy="no-referrer"
-                className="w-full h-full object-contain select-none"
-              />
-            </div>
-            <div className="min-w-0 space-y-1">
-              <div className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.09em] text-[#3A76D8] flex-wrap">
-                <Layers className="w-3.5 h-3.5 shrink-0" />
-                <span>Multistage Adaptive (MST) · 400–1600 Equating</span>
+      {/* Split-Screen Main Workspace: Digital SAT Practice Test (Left) + Configure Practice Drill (Right) */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
+        <section
+          aria-label="Official Digital SAT Adaptive Practice Test"
+          className="lg:col-span-7 pencily-card rounded-2xl overflow-hidden border border-[#DCD6C8] border-t-4 border-t-[#3A76D8] bg-[#FAF8F2] flex flex-col justify-between"
+        >
+          {/* Minimal Warm Cream Header */}
+          <div className="bg-[#F4F0E6] border-b-[1.5px] border-[#E2DDD0] px-4 sm:px-5 py-3 flex flex-wrap items-center justify-between gap-2.5">
+            <div className="flex items-center gap-3 min-w-0">
+              <div className="hidden sm:flex w-10 h-10 rounded-xl bg-white border border-[#DCD6C8] items-center justify-center p-1 shadow-xs shrink-0">
+                <img
+                  src="/assets/pencily/owl-eureka.png"
+                  alt="Digital SAT Practice Test"
+                  referrerPolicy="no-referrer"
+                  className="w-full h-full object-contain select-none"
+                />
               </div>
-              <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-                <h2 className="text-xl sm:text-2xl font-extrabold tracking-tight text-[#0B1F3A]">
-                  Digital SAT Practice Test
-                </h2>
-                <span className="text-xs font-mono text-[#526071] tabular-nums">
-                  {satPlan.totalQuestions} Q · {satPlan.totalTestingMinutes} min · Precision ±{satPlan.precisionBand} pts
+              <h2 className="text-lg sm:text-xl font-extrabold tracking-tight text-[#0B1F3A] truncate">
+                Digital SAT Practice Test
+              </h2>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2 shrink-0">
+              <button
+                type="button"
+                role="switch"
+                aria-checked={satLockdownEnabled}
+                onClick={() => setSatLockdownEnabled((v) => !v)}
+                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold border transition-colors whitespace-nowrap cursor-pointer ${
+                  satLockdownEnabled
+                    ? 'bg-[rgba(217,119,54,0.12)] border-[#D97736] text-[#B45309] hover:bg-[rgba(217,119,54,0.2)]'
+                    : 'bg-white border-[#DCD6C8] text-[#526071] hover:border-[#0B1F3A]/40'
+                }`}
+              >
+                <ShieldAlert className="w-3.5 h-3.5 shrink-0" />
+                <span>Lockdown: {satLockdownEnabled ? 'ON' : 'OFF'}</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() =>
+                  onStartPractice({
+                    title: `Digital SAT Practice Test (${satPlan.scalePercent}% · ${satPlan.totalQuestions}Q)`,
+                    mode: 'timed',
+                    section: 'Mixed',
+                    domain: 'All',
+                    difficulty: 'All',
+                    questionCount: satPlan.totalQuestions,
+                    timerMinutes: satPlan.rwModuleMinutes,
+                    lockdownEnabled: satLockdownEnabled,
+                    isAdaptiveSAT: true,
+                    adaptiveScalePercent: satPlan.scalePercent,
+                  })
+                }
+                className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-xl text-xs sm:text-sm font-bold bg-[#F7C644] hover:bg-[#F2B924] text-[#0B1F3A] border-[1.5px] border-[#0B1F3A] transition-all hover:-translate-y-0.5 shadow-pencily-soft whitespace-nowrap cursor-pointer"
+              >
+                <span>Enter SAT Check-In</span>
+                <ArrowRight className="w-3.5 h-3.5" />
+              </button>
+            </div>
+          </div>
+
+          {/* Body: First-Time 50% Diagnostic Nudge + Scale Glider + 5-Stage Blueprint */}
+          <div className="p-4 sm:px-5 sm:py-4 bg-[#FAF8F2] space-y-3.5 flex-1 flex flex-col justify-between">
+            {!scoreReport.hasData && (
+              <div className="rounded-xl bg-[#FEF6DC] border border-[#E6C775] px-3.5 py-2 flex flex-wrap items-center justify-between gap-2 text-xs text-[#0B1F3A]">
+                <span className="font-semibold">
+                  Chưa có điểm SAT? Làm ngay bài test ngắn <strong>50% (50 câu)</strong> để ước lượng điểm đầu tiên!
                 </span>
+                {satScalePercent !== 50 && (
+                  <button
+                    type="button"
+                    onClick={() => setSatScalePercent(50)}
+                    className="px-2.5 py-1 rounded-lg bg-[#0B1F3A] text-white font-bold text-[11px] cursor-pointer"
+                  >
+                    Chọn 50%
+                  </button>
+                )}
               </div>
-            </div>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-3 shrink-0">
-            <button
-              type="button"
-              role="switch"
-              aria-checked={satLockdownEnabled}
-              onClick={() => setSatLockdownEnabled((v) => !v)}
-              className={`inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-bold border transition-colors whitespace-nowrap cursor-pointer ${
-                satLockdownEnabled
-                  ? 'bg-[rgba(217,119,54,0.12)] border-[#D97736] text-[#B45309] hover:bg-[rgba(217,119,54,0.2)]'
-                  : 'bg-white border-[#DCD6C8] text-[#526071] hover:border-[#0B1F3A]/40'
-              }`}
-            >
-              <ShieldAlert className="w-3.5 h-3.5 shrink-0" />
-              <span>Proctor Lockdown: {satLockdownEnabled ? 'ON' : 'OFF'}</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() =>
-                onStartPractice({
-                  title: `Digital SAT Practice Test (${satPlan.scalePercent}% · ${satPlan.totalQuestions}Q)`,
-                  mode: 'timed',
-                  section: 'Mixed',
-                  domain: 'All',
-                  difficulty: 'All',
-                  questionCount: satPlan.totalQuestions,
-                  timerMinutes: satPlan.rwModuleMinutes,
-                  lockdownEnabled: satLockdownEnabled,
-                  isAdaptiveSAT: true,
-                  adaptiveScalePercent: satPlan.scalePercent,
-                })
-              }
-              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-sm font-bold bg-[#F7C644] hover:bg-[#F2B924] text-[#0B1F3A] border-[1.5px] border-[#0B1F3A] transition-all hover:-translate-y-0.5 shadow-pencily-soft whitespace-nowrap cursor-pointer"
-            >
-              <span>Enter SAT Check-In</span>
-              <ArrowRight className="w-4 h-4" />
-            </button>
-          </div>
-        </div>
-
-        {/* Compact two-column dashboard: scale controls beside the exam blueprint. */}
-        <div className="p-4 sm:px-5 sm:py-4 bg-[#FAF8F2] lg:grid lg:grid-cols-2 lg:gap-5 lg:items-stretch">
-          <div className="space-y-2.5">
+            )}
+            <div className="space-y-2.5">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <label
                 htmlFor="sat-length-glider"
@@ -311,13 +317,11 @@ export const PracticeHub: React.FC<PracticeHubProps> = ({
               <span className="text-[11px] font-semibold text-[#3A76D8]">Adaptive stage</span>
             </div>
           </div>
-        </div>
-      </section>
+          </div>
+        </section>
 
-      {/* Section 2: Balanced 2-Column Practice Builder & Curated Stationery Presets */}
-      <section className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
-        {/* Left: Custom Practice Session Builder (7 cols) */}
-        <div className="lg:col-span-7 pencily-card rounded-2xl p-4 sm:p-5 flex flex-col justify-between">
+        {/* Right: Custom Practice Session Builder (5 cols) */}
+        <div className="lg:col-span-5 pencily-card rounded-2xl p-4 sm:p-5 flex flex-col justify-between">
           <div className="space-y-2.5">
             <div className="flex items-center justify-between gap-4">
               <h2 className="text-2xl font-bold text-[#142B44] text-balance">
@@ -548,7 +552,7 @@ export const PracticeHub: React.FC<PracticeHubProps> = ({
           </div>
         </div>
 
-              </section>
+              </div>
     </main>
   );
 };

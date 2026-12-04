@@ -111,6 +111,12 @@ def parse_pdf():
         raw_blocks = page.get_text("blocks")
         page_imgs = page.get_image_info(xrefs=True)
         page_drawings = page.get_drawings()
+        underline_lines = [
+            dr["rect"]
+            for dr in page_drawings
+            if dr["rect"].height <= 4 and dr["rect"].width >= 10 and 80 < dr["rect"].y0 < 710
+        ]
+        page_words = page.get_text("words") if underline_lines and section == "Reading and Writing" else []
 
         for col_idx, (x_min, x_max) in enumerate([(0, 306), (306, 612)]):
             col_blocks = []
@@ -126,6 +132,50 @@ def parse_pdf():
                     continue
                 if re.fullmatch(r"\d{1,3}", txt) and by0 > 720:
                     continue
+
+                if page_words and any(
+                    ul.x1 >= bx0 and ul.x0 <= bx1 and ul.y0 >= by0 - 2 and ul.y0 <= by1 + 6
+                    for ul in underline_lines
+                ):
+                    bwords = [
+                        w for w in page_words
+                        if w[0] >= bx0 - 2 and w[2] <= bx1 + 2 and w[1] >= by0 - 2 and w[3] <= by1 + 2
+                    ]
+                    if bwords:
+                        bwords.sort(key=lambda w: (w[5], w[6], w[7]))
+                        parts = []
+                        in_u = False
+                        last_line = None
+                        for wx0, wy0, wx1, wy1, wtxt, bno, lno, wno in bwords:
+                            wclean = clean_text(wtxt)
+                            if not wclean:
+                                continue
+                            is_u = any(
+                                -2.5 <= ul.y0 - wy1 <= 5.0 and min(wx1, ul.x1) - max(wx0, ul.x0) >= 3
+                                for ul in underline_lines
+                            )
+                            if last_line is not None and lno != last_line:
+                                parts.append("\n")
+                            elif parts:
+                                parts.append(" ")
+                            if is_u and not in_u:
+                                parts.append("<u>")
+                                in_u = True
+                            elif not is_u and in_u:
+                                # Put closing tag before trailing space/newline
+                                if parts and parts[-1] in (" ", "\n"):
+                                    sep = parts.pop()
+                                    parts.append("</u>")
+                                    parts.append(sep)
+                                else:
+                                    parts.append("</u>")
+                                in_u = False
+                            parts.append(wclean)
+                            last_line = lno
+                        if in_u:
+                            parts.append("</u>")
+                        txt = clean_text("".join(parts))
+
                 col_blocks.append((bx0, by0, bx1, by1, txt))
 
             col_blocks.sort(key=lambda b: b[1])
