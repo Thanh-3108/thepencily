@@ -478,7 +478,7 @@ export function SatStudioApp() {
               Digital SAT Studio
             </h1>
             <p className="text-xs sm:text-sm text-[#526277] leading-relaxed">
-              Vui lòng đăng nhập bằng Google để làm bài thi thử Bluebook, luyện tập 600+ câu hỏi SAT và lưu tiến độ điểm số của bạn.
+              Vui lòng đăng nhập trước.
             </p>
           </div>
           <div className="flex flex-col gap-2.5 pt-1">
