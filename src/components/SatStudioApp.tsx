@@ -74,7 +74,7 @@ function mergeCloudQuestionWithLocalVisuals(
 
 export function SatStudioApp() {
   const router = useRouter();
-  const { user: pencilyUser, isLoggedIn, logout } = usePencily();
+  const { user: pencilyUser, isLoggedIn, authChecked, logout } = usePencily();
   const initialState = useMemo(() => loadPersistedState(), []);
 
   const [questions, setQuestions] = useState<SATQuestion[]>(initialState.questions);
@@ -457,6 +457,24 @@ export function SatStudioApp() {
       });
     }
   };
+
+  if (!authChecked) {
+    return (
+      <div
+        aria-busy="true"
+        className="min-h-screen bg-[#FAF9F6] flex items-center justify-center p-4"
+      >
+        <div className="relative w-14 h-14 flex items-center justify-center">
+          <div className="absolute inset-0 rounded-full border-[3px] border-stone-200 border-t-[#0F172A] animate-spin" />
+          <img
+            src="/brand/logo-badge-new.png"
+            alt=""
+            className="w-8 h-8 object-contain"
+          />
+        </div>
+      </div>
+    );
+  }
 
   if (!isLoggedIn) {
     return (

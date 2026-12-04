@@ -141,6 +141,7 @@ interface PencilyContextType {
   setLanguage: (lang: AppLanguage) => void;
   user: StudentUser;
   isLoggedIn: boolean;
+  authChecked: boolean;
   loginWithDiscord: (discordData: Partial<StudentUser>) => void;
   loginWithCustomDatabase: (userData: {
     email: string;
@@ -212,6 +213,7 @@ export function PencilyProvider({ children }: { children: React.ReactNode }) {
   const [language, setLanguageState] = useState<AppLanguage>("vi");
   const [user, setUser] = useState<StudentUser>(initialUser);
   const [backendAuthenticated, setBackendAuthenticated] = useState(false);
+  const [authChecked, setAuthChecked] = useState(!supabase);
   const [apiNotice, setApiNotice] = useState("");
   const [classes, setClasses] = useState<ClassSession[]>([]);
   const [registeredClassIds, setRegisteredClassIds] = useState<string[]>([]);
@@ -274,12 +276,13 @@ export function PencilyProvider({ children }: { children: React.ReactNode }) {
       // Leave the auth callback before calling SDK methods again.
       queueMicrotask(async () => {
         if (!active || version !== generation) return;
-        if (!session) { setBackendAuthenticated(false); if (event === "SIGNED_OUT") { setUser(initialUser); setRegisteredClassIds([]); } return; }
+        if (!session) { setBackendAuthenticated(false); setAuthChecked(true); if (event === "SIGNED_OUT") { setUser(initialUser); setRegisteredClassIds([]); } return; }
         try {
           const result = await api<{ profile: PlatformProfile }>("/api/profile");
           if (!active || version !== generation) return;
           setUser({ ...profileUser(result.profile), email: session.user.email || "", isDiscordLinked: session.user.identities?.some((identity) => identity.provider === "discord") });
           setBackendAuthenticated(true);
+          setAuthChecked(true);
         } catch (error) {
           if (!active || version !== generation) return;
           const meta = session.user.user_metadata || {};
@@ -291,6 +294,7 @@ export function PencilyProvider({ children }: { children: React.ReactNode }) {
             avatar: String(meta.avatar_url || prev.avatar || ""),
           }));
           setBackendAuthenticated(true);
+          setAuthChecked(true);
           setApiNotice(error instanceof Error ? error.message : "Không thể xác thực hồ sơ backend.");
         }
       });
@@ -485,7 +489,7 @@ export function PencilyProvider({ children }: { children: React.ReactNode }) {
   const addCommentToPost = (id: string, value: string) => { if (!value.trim()) return; setPosts((previous) => previous.map((post) => post.id === id ? { ...post, commentsCount: post.commentsCount + 1, comments: [...(post.comments || []), { id: crypto.randomUUID(), text: value.trim(), authorName: user.name, createdAt: "Vừa xong" }] } : post)); };
   const requestClass: PencilyContextType["requestClass"] = (input) => setClassRequests((previous) => [{ id: crypto.randomUUID(), ...input, requesterName: input.requesterName || user.name, school: input.school || user.school, votes: 1, hasVoted: true, createdAt: "Vừa xong" }, ...previous]);
   const voteClassRequest = (id: string) => setClassRequests((previous) => previous.map((item) => item.id === id ? { ...item, hasVoted: !item.hasVoted, votes: item.votes + (item.hasVoted ? -1 : 1) } : item));
-  return <PencilyContext.Provider value={{ user, language, setLanguage, isLoggedIn: backendAuthenticated, backendAuthenticated,
+  return <PencilyContext.Provider value={{ user, language, setLanguage, isLoggedIn: backendAuthenticated, authChecked, backendAuthenticated,
     apiNotice, clearNotice: () => setApiNotice(""), refreshProfile, refreshClasses, redeemReward,
     loginWithDiscord, loginWithCustomDatabase, logout, updateUser, completeProfile, addPoints, addLearningMinutes, advanceTutorStep,
     classes, addClass, deleteClass, registeredClassIds, registerClass, cancelClassRegistration, isRegistered: (id) => registeredClassIds.includes(id),
