@@ -58,10 +58,10 @@ export function Hero({ onExploreClick }: { onExploreClick?: () => void }) {
             <div className="pt-1 flex flex-wrap items-center gap-3.5">
               <Link
                 href="/signin?mode=register"
-                className="group inline-flex items-center gap-3 pl-7 pr-5 py-3.5 rounded-full bg-[#0F2747] hover:bg-[#193B6B] text-white font-semibold text-sm sm:text-base shadow-tactile-navy transition-all cursor-pointer"
+                className="group inline-flex items-center gap-3 pl-7 pr-5 py-3.5 rounded-full bg-[#F7C644] hover:bg-[#F2B924] hover:-translate-y-0.5 text-[#0B1F3A] font-bold text-sm sm:text-base shadow-pencily-soft transition-all cursor-pointer"
               >
                 <span>{isVi ? "Tham gia học ngay" : "Join for Free"}</span>
-                <span className="w-7 h-7 rounded-full bg-[#FFC83D] text-[#0F2747] flex items-center justify-center transition-transform group-hover:translate-x-0.5">
+                <span className="w-7 h-7 rounded-full bg-[#0B1F3A] text-white flex items-center justify-center transition-transform group-hover:translate-x-0.5">
                   <ArrowRight className="w-4 h-4" />
                 </span>
               </Link>
@@ -69,7 +69,7 @@ export function Hero({ onExploreClick }: { onExploreClick?: () => void }) {
               <a
                 href="#about"
                 onClick={() => onExploreClick && undefined}
-                className="inline-flex items-center gap-2 px-6 py-3.5 rounded-full bg-white/95 hover:bg-white text-[#0F2747] border border-[#E5DEC9] hover:border-[#4F7ECB]/40 font-semibold text-sm sm:text-base shadow-tactile-slate transition-all cursor-pointer"
+                className="inline-flex items-center gap-2 px-6 py-3.5 rounded-full bg-white hover:bg-[#FAF7EE] text-[#0B1F3A] border-[1.5px] border-[#0B1F3A] font-semibold text-sm sm:text-base shadow-pencily-soft transition-all hover:-translate-y-0.5 cursor-pointer"
               >
                 <span>{isVi ? "Khám phá mô hình" : "How It Works"}</span>
               </a>
