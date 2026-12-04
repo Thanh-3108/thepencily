@@ -283,12 +283,12 @@ export const PracticeHub: React.FC<PracticeHubProps> = ({
       {/* Section 1.5: Flagship Official Digital SAT Practice Test (Single Scale Glider) */}
       <section
         aria-label="Official Digital SAT Adaptive Practice Test"
-        className="pencily-card rounded-2xl overflow-hidden"
+        className="pencily-card rounded-2xl overflow-hidden border border-[#DCD6C8] border-t-4 border-t-[#3A76D8] bg-[#FAF8F2]"
       >
-        {/* Crisp Navy Header with Horizontal Controls */}
-        <div className="bg-[#142B44] text-[#FAF6EE] px-5 sm:px-8 py-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+        {/* Warm Cream Header with Horizontal Controls */}
+        <div className="bg-[#F4F0E6] border-b-[1.5px] border-[#E2DDD0] px-5 sm:px-8 py-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
           <div className="flex items-center gap-4 min-w-0">
-            <div className="hidden sm:flex w-14 h-14 rounded-2xl bg-[#FAF6EE] border border-[#EBDAC1] items-center justify-center p-1.5 shadow-sm shrink-0">
+            <div className="hidden sm:flex w-14 h-14 rounded-2xl bg-white border border-[#DCD6C8] items-center justify-center p-1.5 shadow-xs shrink-0">
               <img
                 src="/assets/pencily/owl-eureka.png"
                 alt="Digital SAT Adaptive Test"
@@ -297,15 +297,15 @@ export const PracticeHub: React.FC<PracticeHubProps> = ({
               />
             </div>
             <div className="min-w-0 space-y-1">
-              <div className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.09em] text-[#F5BC38] flex-wrap">
+              <div className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.09em] text-[#3A76D8] flex-wrap">
                 <Layers className="w-3.5 h-3.5 shrink-0" />
                 <span>Multistage Adaptive (MST) · 400–1600 Equating</span>
               </div>
               <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-                <h2 className="text-xl sm:text-2xl font-extrabold tracking-tight text-[#FAF6EE]">
+                <h2 className="text-xl sm:text-2xl font-extrabold tracking-tight text-[#0B1F3A]">
                   Digital SAT Practice Test
                 </h2>
-                <span className="text-xs font-mono text-[#EBDAC1]/85 tabular-nums">
+                <span className="text-xs font-mono text-[#526071] tabular-nums">
                   {satPlan.totalQuestions} Q · {satPlan.totalTestingMinutes} min · Precision ±{satPlan.precisionBand} pts
                 </span>
               </div>
@@ -318,10 +318,10 @@ export const PracticeHub: React.FC<PracticeHubProps> = ({
               role="switch"
               aria-checked={satLockdownEnabled}
               onClick={() => setSatLockdownEnabled((v) => !v)}
-              className={`inline-flex items-center gap-2 px-3.5 py-2.5 rounded-xl text-xs font-bold border transition-colors whitespace-nowrap ${
+              className={`inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-bold border transition-colors whitespace-nowrap cursor-pointer ${
                 satLockdownEnabled
-                  ? 'bg-[#D97836] border-[#F5BC38]/50 text-[#FFFDF9] hover:bg-[#C26323]'
-                  : 'bg-white/10 border-white/20 text-[#EBDAC1] hover:bg-white/15'
+                  ? 'bg-[rgba(217,119,54,0.12)] border-[#D97736] text-[#B45309] hover:bg-[rgba(217,119,54,0.2)]'
+                  : 'bg-white border-[#DCD6C8] text-[#526071] hover:border-[#0B1F3A]/40'
               }`}
             >
               <ShieldAlert className="w-3.5 h-3.5 shrink-0" />
@@ -344,7 +344,7 @@ export const PracticeHub: React.FC<PracticeHubProps> = ({
                   adaptiveScalePercent: satPlan.scalePercent,
                 })
               }
-              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-sm font-bold bg-[#F5BC38] hover:bg-[#E4AC2B] text-[#142B44] transition-all shadow-[0_2px_0_0_rgba(0,0,0,0.25)] whitespace-nowrap"
+              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-sm font-bold bg-[#F7C644] hover:bg-[#F2B924] text-[#0B1F3A] border-[1.5px] border-[#0B1F3A] transition-all hover:-translate-y-0.5 shadow-pencily-soft whitespace-nowrap cursor-pointer"
             >
               <span>Enter SAT Check-In</span>
               <ArrowRight className="w-4 h-4" />
@@ -352,29 +352,39 @@ export const PracticeHub: React.FC<PracticeHubProps> = ({
           </div>
         </div>
 
-        <div className="pencily-stripe" aria-hidden="true" />
-
-        {/* Stationery Body: Single Interactive Glider + Connected 5-Stage Blueprint */}
-        <div className="p-6 sm:px-8 sm:py-6 space-y-5 bg-[#FFFDF9]">
-          <div className="space-y-2">
+        {/* Stationery Body: Custom Range Slider + Connected 5-Stage Blueprint */}
+        <div className="p-6 sm:px-8 sm:py-6 space-y-5 bg-[#FAF8F2]">
+          <div className="space-y-2.5">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <label
                 htmlFor="sat-length-glider"
-                className="text-xs font-bold uppercase tracking-[0.08em] text-[#5C5349]"
+                className="text-xs font-bold uppercase tracking-[0.08em] text-[#526071]"
               >
                 Practice Test Length Scale
               </label>
               <div className="flex items-center gap-2.5 text-sm font-mono tabular-nums">
-                <span className="font-extrabold text-[#142B44]">
+                <span className="font-extrabold text-[#0B1F3A]">
                   {satPlan.scalePercent}% · {satPlan.precisionLabel}
                 </span>
-                <span className="text-xs px-2.5 py-0.5 rounded-md bg-[#FEF6DC] border border-[#E6C775] font-semibold text-[#142B44]">
+                <span className="text-xs px-2.5 py-0.5 rounded-md bg-[#FEF6DC] border border-[#E6C775] font-semibold text-[#0B1F3A]">
                   ±{satPlan.precisionBand} pts band
                 </span>
               </div>
             </div>
 
-            <div className="pt-1">
+            {/* Custom-Styled Tactile Range Slider */}
+            <div className="relative h-7 flex items-center select-none">
+              <div className="w-full h-2 rounded-full bg-[#E5E0D3] overflow-hidden">
+                <div
+                  className="h-full rounded-full bg-[#3A76D8] transition-all duration-100"
+                  style={{ width: `${((satScalePercent - 20) / 80) * 100}%` }}
+                />
+              </div>
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute top-1/2 -translate-y-1/2 -translate-x-1/2 w-5 h-5 rounded-full bg-[#0B1F3A] border-[3px] border-[#F7C644] shadow-sm transition-all duration-100"
+                style={{ left: `${((satScalePercent - 20) / 80) * 100}%` }}
+              />
               <input
                 id="sat-length-glider"
                 type="range"
@@ -384,10 +394,7 @@ export const PracticeHub: React.FC<PracticeHubProps> = ({
                 value={satScalePercent}
                 onChange={(e) => setSatScalePercent(Number(e.target.value))}
                 aria-label="Digital SAT Practice Test Length Scale"
-                style={{
-                  ['--glider-pct' as string]: `${((satScalePercent - 20) / 80) * 100}%`,
-                }}
-                className="pencily-glider"
+                className="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10"
               />
             </div>
 
@@ -432,45 +439,45 @@ export const PracticeHub: React.FC<PracticeHubProps> = ({
           </div>
 
           {/* Unified Horizontal 5-Stage Exam Timeline */}
-          <div className="rounded-xl border border-[#E2D5BF] bg-[#FAF6EE]/80 overflow-hidden grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-[1.15fr_1.15fr_0.8fr_1.15fr_1.15fr] divide-y sm:divide-y-0 sm:divide-x divide-[#E2D5BF] text-xs">
+          <div className="rounded-xl border border-[#DCD6C8] bg-white overflow-hidden grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-[1.15fr_1.15fr_0.8fr_1.15fr_1.15fr] divide-y sm:divide-y-0 sm:divide-x divide-[#DCD6C8] text-xs">
             <div className="px-4 py-3 flex flex-col justify-between gap-1">
-              <span className="text-[11px] font-semibold text-[#5C5349]">1 · RW Module 1</span>
-              <div className="font-mono font-bold text-sm text-[#142B44] tabular-nums">
+              <span className="text-[11px] font-semibold text-[#526071]">1 · RW Module 1</span>
+              <div className="font-mono font-bold text-sm text-[#0B1F3A] tabular-nums">
                 {satPlan.rwModule1Count} Q · {satPlan.rwModuleMinutes} min
               </div>
               <span className="text-[11px] text-[#7A6F62]">Routing stage</span>
             </div>
 
             <div className="px-4 py-3 flex flex-col justify-between gap-1">
-              <span className="text-[11px] font-semibold text-[#5C5349]">2 · RW Module 2</span>
-              <div className="font-mono font-bold text-sm text-[#142B44] tabular-nums">
+              <span className="text-[11px] font-semibold text-[#526071]">2 · RW Module 2</span>
+              <div className="font-mono font-bold text-sm text-[#0B1F3A] tabular-nums">
                 {satPlan.rwModule2Count} Q · {satPlan.rwModuleMinutes} min
               </div>
-              <span className="text-[11px] font-semibold text-[#D97836]">Adaptive stage</span>
+              <span className="text-[11px] font-semibold text-[#3A76D8]">Adaptive stage</span>
             </div>
 
-            <div className="px-4 py-3 bg-[#FFFDF9]/80 flex flex-col justify-between gap-1 col-span-2 sm:col-span-1">
-              <span className="text-[11px] font-semibold text-[#7A6F62]">Break</span>
-              <div className="font-mono font-bold text-sm text-[#5C5349] tabular-nums">
+            <div className="px-4 py-3 bg-[#FAF8F2]/60 flex flex-col justify-between gap-1 col-span-2 sm:col-span-1">
+              <span className="text-[11px] font-semibold text-[#526071]">Break</span>
+              <div className="font-mono font-bold text-sm text-[#526071] tabular-nums">
                 {satPlan.breakMinutes} min
               </div>
               <span className="text-[11px] text-[#7A6F62]">Skippable</span>
             </div>
 
             <div className="px-4 py-3 flex flex-col justify-between gap-1">
-              <span className="text-[11px] font-semibold text-[#5C5349]">3 · Math Module 1</span>
-              <div className="font-mono font-bold text-sm text-[#142B44] tabular-nums">
+              <span className="text-[11px] font-semibold text-[#526071]">3 · Math Module 1</span>
+              <div className="font-mono font-bold text-sm text-[#0B1F3A] tabular-nums">
                 {satPlan.mathModule1Count} Q · {satPlan.mathModuleMinutes} min
               </div>
               <span className="text-[11px] text-[#7A6F62]">Routing stage</span>
             </div>
 
             <div className="px-4 py-3 flex flex-col justify-between gap-1">
-              <span className="text-[11px] font-semibold text-[#5C5349]">4 · Math Module 2</span>
-              <div className="font-mono font-bold text-sm text-[#142B44] tabular-nums">
+              <span className="text-[11px] font-semibold text-[#526071]">4 · Math Module 2</span>
+              <div className="font-mono font-bold text-sm text-[#0B1F3A] tabular-nums">
                 {satPlan.mathModule2Count} Q · {satPlan.mathModuleMinutes} min
               </div>
-              <span className="text-[11px] font-semibold text-[#D97836]">Adaptive stage</span>
+              <span className="text-[11px] font-semibold text-[#3A76D8]">Adaptive stage</span>
             </div>
           </div>
         </div>
