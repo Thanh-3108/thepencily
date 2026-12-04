@@ -186,34 +186,55 @@ export function PencilyScrollReveal({
 // PLAYFUL RULER & PENCIL SCROLL PROGRESS BAR
 // ----------------------------------------------------
 export function PencilyScrollProgressBar() {
-  const [scrollPercent, setScrollPercent] = useState(0);
+  const barRef = useRef<HTMLDivElement>(null);
+  const containerRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    const handleScroll = () => {
+    let rafId = 0;
+
+    const update = () => {
+      rafId = 0;
       const scrollTop = window.scrollY || document.documentElement.scrollTop;
       const scrollHeight = document.documentElement.scrollHeight - window.innerHeight;
-      if (scrollHeight > 0) {
-        const percent = Math.min(100, Math.max(0, (scrollTop / scrollHeight) * 100));
-        setScrollPercent(percent);
+      const percent = scrollHeight > 0 ? Math.min(100, Math.max(0, (scrollTop / scrollHeight) * 100)) : 0;
+
+      if (containerRef.current) {
+        containerRef.current.style.opacity = percent > 0.5 ? "1" : "0";
+      }
+      if (barRef.current) {
+        barRef.current.style.transform = `translate3d(${percent - 100}%, 0, 0)`;
+      }
+    };
+
+    const handleScroll = () => {
+      if (!rafId) {
+        rafId = window.requestAnimationFrame(update);
       }
     };
 
     window.addEventListener("scroll", handleScroll, { passive: true });
-    handleScroll();
-    return () => window.removeEventListener("scroll", handleScroll);
-  }, []);
+    window.addEventListener("resize", handleScroll, { passive: true });
+    update();
 
-  if (scrollPercent <= 0.5) return null;
+    return () => {
+      window.removeEventListener("scroll", handleScroll);
+      window.removeEventListener("resize", handleScroll);
+      if (rafId) window.cancelAnimationFrame(rafId);
+    };
+  }, []);
 
   return (
     <div
+      ref={containerRef}
       aria-hidden="true"
-      className="fixed top-0 left-0 right-0 z-50 h-1.5 bg-[#FAF7EE]/90 border-b border-slate-300 pointer-events-none select-none backdrop-blur-xs overflow-hidden"
+      style={{ opacity: 0 }}
+      className="fixed top-0 left-0 right-0 z-50 h-1.5 bg-[#FAF7EE]/90 border-b border-slate-300 pointer-events-none select-none overflow-hidden transition-opacity duration-150"
     >
-      {/* Golden Pencil Fill Bar */}
+      {/* GPU-accelerated Golden Pencil Fill Bar (zero React re-renders on scroll) */}
       <div
-        className="h-full bg-[#FFC83D] transition-[width] duration-150 ease-out relative flex items-center justify-end"
-        style={{ width: `${scrollPercent}%` }}
+        ref={barRef}
+        className="w-full h-full bg-[#FFC83D] will-change-transform flex items-center justify-end"
+        style={{ transform: "translate3d(-100%, 0, 0)" }}
       >
         {/* Pencil lead indicator (Sharp rectangular nib - strictly flush with yellow bar) */}
         <div className="w-2.5 h-full bg-[#0F2747] shrink-0" />
