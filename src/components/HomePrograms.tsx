@@ -64,7 +64,6 @@ const ENGLISH_PROGRAMS: ProgramItem[] = [
     icon: Award,
     iconBg: "bg-red-50",
     iconColor: "text-red-600",
-    logoUrl: "/brand/ielts-logo.png",
     isFlagship: true,
   },
   {
@@ -97,7 +96,6 @@ const ENGLISH_PROGRAMS: ProgramItem[] = [
     icon: Award,
     iconBg: "bg-blue-50",
     iconColor: "text-[#4F7ECB]",
-    logoUrl: "/brand/sat-logo.png",
     isFlagship: true,
   },
 ];
