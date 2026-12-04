@@ -7,20 +7,34 @@ export default function AuthCallback() {
   const [error, setError] = useState(""); const [recovery, setRecovery] = useState(false);
   const [password, setPassword] = useState(""); const [busy, setBusy] = useState(false);
   useEffect(() => {
-    const code = new URL(window.location.href).searchParams.get("code");
-    if (!code || !supabase) { queueMicrotask(() => setError("Liên kết không hợp lệ hoặc Supabase chưa sẵn sàng.")); return; }
-    if (exchange?.code !== code) exchange = { code, result: supabase.auth.exchangeCodeForSession(code) };
+    if (!supabase) { queueMicrotask(() => setError("Supabase chưa sẵn sàng.")); return; }
+    const url = new URL(window.location.href);
+    const code = url.searchParams.get("code");
+    const nextParam = url.searchParams.get("next");
+    const safeNext = nextParam && nextParam.startsWith("/") ? nextParam : "/onboarding";
+    const isRecovery = url.searchParams.get("recovery") === "1";
+
     let active = true;
-    void exchange.result.then(({ error: result }) => {
-      if (!active) return;
-      if (result) setError(result.message);
-      else if (new URL(window.location.href).searchParams.get("recovery") === "1") setRecovery(true);
-      else {
-        const nextParam = new URL(window.location.href).searchParams.get("next");
-        const safeNext = nextParam && nextParam.startsWith("/") ? nextParam : "/onboarding";
-        window.location.replace(safeNext);
-      }
-    });
+    if (code) {
+      if (exchange?.code !== code) exchange = { code, result: supabase.auth.exchangeCodeForSession(code) };
+      void exchange.result.then(({ error: result }) => {
+        if (!active) return;
+        if (result) setError(result.message);
+        else if (isRecovery) setRecovery(true);
+        else window.location.replace(safeNext);
+      });
+    } else {
+      void supabase.auth.getSession().then(({ data, error: sessionErr }) => {
+        if (!active) return;
+        if (sessionErr) setError(sessionErr.message);
+        else if (data.session) {
+          if (isRecovery) setRecovery(true);
+          else window.location.replace(safeNext);
+        } else {
+          setError("Liên kết đăng nhập không hợp lệ hoặc đã hết hạn.");
+        }
+      });
+    }
     return () => { active = false; };
   }, []);
   async function reset(event: React.FormEvent) {

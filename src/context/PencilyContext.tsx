@@ -270,7 +270,19 @@ export function PencilyProvider({ children }: { children: React.ReactNode }) {
           if (!active || version !== generation) return;
           setUser({ ...profileUser(result.profile), email: session.user.email || "", isDiscordLinked: session.user.identities?.some((identity) => identity.provider === "discord") });
           setBackendAuthenticated(true);
-        } catch (error) { if (active) setApiNotice(error instanceof Error ? error.message : "Không thể xác thực hồ sơ backend."); }
+        } catch (error) {
+          if (!active || version !== generation) return;
+          const meta = session.user.user_metadata || {};
+          setUser((prev) => ({
+            ...prev,
+            id: session.user.id,
+            email: session.user.email || "",
+            name: String(meta.full_name || meta.name || session.user.email?.split("@")[0] || prev.name),
+            avatar: String(meta.avatar_url || prev.avatar || ""),
+          }));
+          setBackendAuthenticated(true);
+          setApiNotice(error instanceof Error ? error.message : "Không thể xác thực hồ sơ backend.");
+        }
       });
     });
     return () => { active = false; data.subscription.unsubscribe(); };
