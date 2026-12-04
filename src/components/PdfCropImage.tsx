@@ -43,11 +43,7 @@ export const PdfCropImage: React.FC<PdfCropImageProps> = ({
   }, [regionKey]);
 
   if (failed) {
-    return (
-      <div className="text-xs text-[#64748B] italic py-2">
-        Source PDF page {region.pageNumber} unavailable in local cache. Re-import PDF to view visual crop.
-      </div>
-    );
+    return null;
   }
 
   if (!dataUrl) {
