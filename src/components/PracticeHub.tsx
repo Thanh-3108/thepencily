@@ -1,18 +1,15 @@
+"use client";
+
 import React, { useMemo, useState } from 'react';
 import {
   ArrowRight,
   Clock,
-  CloudCheck,
-  Layers,
-  LogIn,
-  ShieldAlert,
+  ShieldCheck,
   Target,
-  TrendingUp,
 } from 'lucide-react';
 import type { SatUser } from '../types/sat';
 import {
   ALL_DOMAINS,
-  GrindingSession,
   MATH_DOMAINS,
   PracticeConfig,
   RW_DOMAINS,
@@ -26,7 +23,7 @@ import { RollingScoreReport } from '../utils/scoring';
 
 interface PracticeHubProps {
   questions: SATQuestion[];
-  sessions: GrindingSession[];
+  sessions: unknown[];
   scoreReport: RollingScoreReport;
   targetScore: number;
   user?: SatUser | null;
@@ -38,29 +35,35 @@ interface PracticeHubProps {
   onOpenAnalytics: () => void;
 }
 
+const FULL_TEST_OPTIONS = [
+  { scale: 20, label: 'Rapid', badge: '18Q', desc: 'Quick check-up' },
+  { scale: 50, label: 'Half', badge: '50Q', desc: 'Recommended baseline' },
+  { scale: 75, label: 'Extended', badge: '74Q', desc: 'Extra stamina' },
+  { scale: 100, label: 'Official', badge: '98Q', desc: 'Full-length SAT' },
+] as const;
+
 export const PracticeHub: React.FC<PracticeHubProps> = ({
   questions,
-  sessions,
   scoreReport,
   targetScore,
-  user = null,
-  isAdmin = false,
-  accountSyncNote = '',
-  onSignIn,
   onStartPractice,
-  onOpenAnalytics,
 }) => {
+  const [practiceTab, setPracticeTab] = useState<'drill' | 'full'>('drill');
+
+  // Custom Drill states
   const [section, setSection] = useState<SATSection | 'Mixed'>('Mixed');
   const [mode, setMode] = useState<'grind' | 'timed'>('grind');
   const [domain, setDomain] = useState<SATDomain | 'All'>('All');
   const [difficulty, setDifficulty] = useState<SATDifficulty | 'All'>('All');
-  const [questionCount, setQuestionCount] = useState<number>(6);
-  const [timerMinutes, setTimerMinutes] = useState<number>(12);
+  const [questionCount, setQuestionCount] = useState<number>(10);
+  const [timerMinutes, setTimerMinutes] = useState<number>(15);
   const [lockdownEnabled, setLockdownEnabled] = useState<boolean>(false);
 
-  // Official Digital SAT Practice Test — Default to 50% (50Q) diagnostic when user has no score yet
-  const [satScalePercent, setSatScalePercent] = useState<number>(scoreReport.hasData ? 100 : 50);
-  const [satLockdownEnabled, setSatLockdownEnabled] = useState<boolean>(true);
+  // Full Practice Test states (default 50% when user has no score yet)
+  const [satScalePercent, setSatScalePercent] = useState<number>(
+    scoreReport.hasData ? 100 : 50
+  );
+  const [satLockdownEnabled, setSatLockdownEnabled] = useState<boolean>(false);
   const satPlan = useMemo(() => buildAdaptiveTestPlan(satScalePercent), [satScalePercent]);
 
   const availableDomains = useMemo(() => {
@@ -79,9 +82,8 @@ export const PracticeHub: React.FC<PracticeHubProps> = ({
   }, [questions, section, domain, difficulty]);
 
   const effectiveCount = Math.min(questionCount, matchingQuestionsCount);
-  const gapToTarget = targetScore - scoreReport.totalScore;
-  const targetReached = scoreReport.hasData && gapToTarget <= 0;
-  const importedCount = questions.filter((q) => q.source === 'imported').length;
+  const estimatedDrillMinutes =
+    mode === 'timed' ? timerMinutes : Math.max(4, Math.round(effectiveCount * 1.4));
 
   const handleLaunchCustom = () => {
     if (matchingQuestionsCount === 0) return;
@@ -89,7 +91,7 @@ export const PracticeHub: React.FC<PracticeHubProps> = ({
       domain !== 'All'
         ? domain
         : section === 'Mixed'
-          ? 'Mixed SAT Grind'
+          ? 'Mixed SAT Drill'
           : `${section} Drill`;
     onStartPractice({
       title: `${labelPart} (${effectiveCount}Q)`,
@@ -98,56 +100,465 @@ export const PracticeHub: React.FC<PracticeHubProps> = ({
       domain,
       difficulty,
       questionCount: effectiveCount,
-      timerMinutes,
+      timerMinutes: mode === 'timed' ? timerMinutes : 0,
       lockdownEnabled,
     });
   };
 
-  const recentSessions = [...sessions]
-    .sort((a, b) => new Date(b.completedAt).getTime() - new Date(a.completedAt).getTime())
-    .slice(0, 5);
-
   return (
-    <main className="max-w-[1320px] mx-auto px-4 sm:px-6 py-3 sm:py-4 space-y-2.5">
-      <section aria-label='Current Rolling SAT Score' className='pencily-card rounded-2xl border border-[#DCD6C8] bg-white px-4 sm:px-5 py-2.5 flex flex-wrap items-center justify-between gap-3 text-xs'><div className='flex flex-wrap items-center gap-x-5 gap-y-1.5'><div className='flex items-center gap-2'><span className='text-[#526071] font-medium'>Score:</span><span className='font-mono font-extrabold text-base text-[#0B1F3A] tabular-nums'>{scoreReport.hasData ? scoreReport.totalScore : '—'}</span></div><div className='flex items-center gap-1.5'><span className='text-[#526071]'>RW:</span><span className='font-mono font-bold text-[#0B1F3A] tabular-nums'>{scoreReport.hasData ? scoreReport.rwScore : '—'}</span></div><div className='flex items-center gap-1.5'><span className='text-[#526071]'>Math:</span><span className='font-mono font-bold text-[#0B1F3A] tabular-nums'>{scoreReport.hasData ? scoreReport.mathScore : '—'}</span></div><div className='flex items-center gap-1.5'><span className='text-[#526071]'>Target:</span><span className='font-mono font-bold text-[#3A76D8] tabular-nums'>{targetScore}</span></div><div className='flex items-center gap-1.5'><span className='text-[#526071]'>Bank:</span><span className='font-mono font-bold text-[#0B1F3A] tabular-nums'>{questions.length} Qs</span></div></div><div className='flex items-center gap-2 text-[11px] text-[#15803D] font-medium'>{user && (<><CloudCheck className='w-3.5 h-3.5 shrink-0' /><span>{user.displayName || user.email?.split('@')[0] || 'Student'}{isAdmin ? ' (Admin)' : ''} · Synced</span></>)}</div></section>
+    <main className="min-h-[calc(100dvh-64px)] bg-[#FAF9F6]">
+      <div className="max-w-5xl mx-auto px-4 sm:px-6 py-6 sm:py-8 space-y-6">
+        {/* Clean Page Header + Segmented Tab Switcher */}
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="flex flex-wrap items-center gap-3">
+            <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-[#0F172A]">
+              Practice Studio
+            </h1>
+            <span className="font-sans inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white border border-stone-200 text-xs font-medium text-slate-600 tabular-nums">
+              <Target className="w-3.5 h-3.5 text-indigo-600 shrink-0" />
+              <span>Target: {targetScore}</span>
+            </span>
+            {scoreReport.hasData && (
+              <span className="font-sans inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-50 border border-amber-200 text-xs font-semibold text-amber-900 tabular-nums">
+                <span>Est. Score: {scoreReport.totalScore}</span>
+              </span>
+            )}
+          </div>
 
-      {/* Split-Screen Main Workspace: Digital SAT Practice Test (Left) + Configure Practice Drill (Right) */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
-        <section
-          aria-label="Official Digital SAT Adaptive Practice Test"
-          className="lg:col-span-7 pencily-card rounded-2xl overflow-hidden border border-[#DCD6C8] border-t-4 border-t-[#3A76D8] bg-[#FAF8F2] flex flex-col justify-between"
-        >
-          {/* Minimal Warm Cream Header */}
-          <div className="bg-[#F4F0E6] border-b-[1.5px] border-[#E2DDD0] px-4 sm:px-5 py-3 flex flex-wrap items-center justify-between gap-2.5">
-            <div className="flex items-center gap-3 min-w-0">
-              <div className="hidden sm:flex w-10 h-10 rounded-xl bg-white border border-[#DCD6C8] items-center justify-center p-1 shadow-xs shrink-0">
-                <img
-                  src="/assets/pencily/owl-eureka.png"
-                  alt="Digital SAT Practice Test"
-                  referrerPolicy="no-referrer"
-                  className="w-full h-full object-contain select-none"
-                />
+          {/* Segmented Tab Switcher */}
+          <div
+            role="tablist"
+            aria-label="Practice mode tabs"
+            className="font-sans inline-flex p-1 rounded-xl bg-stone-200/70 border border-stone-200 self-start sm:self-auto"
+          >
+            <button
+              type="button"
+              role="tab"
+              aria-selected={practiceTab === 'drill'}
+              onClick={() => setPracticeTab('drill')}
+              className={`px-4 py-1.5 rounded-lg text-sm font-medium transition-all cursor-pointer ${
+                practiceTab === 'drill'
+                  ? 'bg-white text-[#0F172A] shadow-xs'
+                  : 'text-slate-600 hover:text-[#0F172A]'
+              }`}
+            >
+              Custom Drill
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={practiceTab === 'full'}
+              onClick={() => setPracticeTab('full')}
+              className={`px-4 py-1.5 rounded-lg text-sm font-medium transition-all cursor-pointer ${
+                practiceTab === 'full'
+                  ? 'bg-white text-[#0F172A] shadow-xs'
+                  : 'text-slate-600 hover:text-[#0F172A]'
+              }`}
+            >
+              Full Practice Test
+            </button>
+          </div>
+        </div>
+
+        {/* TAB 1: CUSTOM DRILL (65% Config / 35% Sticky Preview) */}
+        {practiceTab === 'drill' && (
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+            {/* Left Column (65%): Drill Configuration */}
+            <section className="lg:col-span-8 rounded-2xl border border-stone-200 bg-white p-6 space-y-5">
+              <div className="border-b border-stone-100 pb-3">
+                <h2 className="text-xl font-bold text-[#0F172A]">
+                  Configure Practice Drill
+                </h2>
               </div>
-              <h2 className="text-lg sm:text-xl font-extrabold tracking-tight text-[#0B1F3A] truncate">
-                Digital SAT Practice Test
-              </h2>
-            </div>
 
-            <div className="flex flex-wrap items-center gap-2 shrink-0">
+              <div className="font-sans space-y-5 text-sm">
+                {/* Section */}
+                <div className="space-y-2">
+                  <label className="block text-xs font-semibold uppercase tracking-wider text-slate-500">
+                    Section
+                  </label>
+                  <div className="grid grid-cols-3 gap-2">
+                    {(['Mixed', 'Reading and Writing', 'Math'] as const).map((sec) => {
+                      const active = section === sec;
+                      return (
+                        <button
+                          key={sec}
+                          type="button"
+                          onClick={() => {
+                            setSection(sec);
+                            setDomain('All');
+                          }}
+                          className={`py-2 px-3 rounded-xl border text-xs sm:text-sm font-medium transition-colors cursor-pointer ${
+                            active
+                              ? 'bg-amber-50 border-amber-300 text-amber-950 font-semibold'
+                              : 'bg-white border-stone-200 text-slate-600 hover:border-stone-300 hover:text-[#0F172A]'
+                          }`}
+                        >
+                          {sec === 'Reading and Writing' ? 'Reading & Writing' : sec}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                {/* Practice Mode */}
+                <div className="space-y-2">
+                  <label className="block text-xs font-semibold uppercase tracking-wider text-slate-500">
+                    Practice Mode
+                  </label>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                    <button
+                      type="button"
+                      onClick={() => setMode('grind')}
+                      className={`p-3 rounded-xl border text-left transition-colors cursor-pointer ${
+                        mode === 'grind'
+                          ? 'bg-indigo-50/80 border-indigo-300 text-indigo-950'
+                          : 'bg-white border-stone-200 text-slate-600 hover:border-stone-300'
+                      }`}
+                    >
+                      <div className="text-sm font-semibold">Grinding Drill</div>
+                      <div className="text-xs text-slate-500 mt-0.5">
+                        Untimed with instant answer checks
+                      </div>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setMode('timed')}
+                      className={`p-3 rounded-xl border text-left transition-colors cursor-pointer ${
+                        mode === 'timed'
+                          ? 'bg-indigo-50/80 border-indigo-300 text-indigo-950'
+                          : 'bg-white border-stone-200 text-slate-600 hover:border-stone-300'
+                      }`}
+                    >
+                      <div className="text-sm font-semibold">Timed Exam Module</div>
+                      <div className="text-xs text-slate-500 mt-0.5">
+                        Countdown timer with end-of-set review
+                      </div>
+                    </button>
+                  </div>
+                </div>
+
+                {/* Domain & Difficulty */}
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div className="space-y-1.5">
+                    <label
+                      htmlFor="drill-domain"
+                      className="block text-xs font-semibold uppercase tracking-wider text-slate-500"
+                    >
+                      Domain
+                    </label>
+                    <select
+                      id="drill-domain"
+                      value={domain}
+                      onChange={(e) => setDomain(e.target.value as SATDomain | 'All')}
+                      className="w-full px-3 py-2 rounded-xl border border-stone-200 bg-white text-sm text-[#0F172A] focus:outline-none focus:border-indigo-400"
+                    >
+                      <option value="All">All Domains</option>
+                      {availableDomains.map((d) => (
+                        <option key={d} value={d}>
+                          {d}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <label
+                      htmlFor="drill-difficulty"
+                      className="block text-xs font-semibold uppercase tracking-wider text-slate-500"
+                    >
+                      Difficulty
+                    </label>
+                    <select
+                      id="drill-difficulty"
+                      value={difficulty}
+                      onChange={(e) => setDifficulty(e.target.value as SATDifficulty | 'All')}
+                      className="w-full px-3 py-2 rounded-xl border border-stone-200 bg-white text-sm text-[#0F172A] focus:outline-none focus:border-indigo-400"
+                    >
+                      <option value="All">All Difficulties</option>
+                      <option value="Easy">Easy</option>
+                      <option value="Medium">Medium</option>
+                      <option value="Hard">Hard</option>
+                    </select>
+                  </div>
+                </div>
+
+                {/* Question Count & Timer */}
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div className="space-y-2">
+                    <label className="block text-xs font-semibold uppercase tracking-wider text-slate-500">
+                      Question Count
+                    </label>
+                    <div className="grid grid-cols-4 gap-2 tabular-nums">
+                      {[5, 10, 15, 20].map((cnt) => {
+                        const active = questionCount === cnt;
+                        return (
+                          <button
+                            key={cnt}
+                            type="button"
+                            onClick={() => setQuestionCount(cnt)}
+                            className={`py-2 rounded-xl border text-sm font-medium transition-colors cursor-pointer ${
+                              active
+                                ? 'bg-amber-50 border-amber-300 text-amber-950 font-semibold'
+                                : 'bg-white border-stone-200 text-slate-600 hover:border-stone-300'
+                            }`}
+                          >
+                            {cnt}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+
+                  {mode === 'timed' && (
+                    <div className="space-y-2">
+                      <label className="block text-xs font-semibold uppercase tracking-wider text-slate-500">
+                        Timer (Minutes)
+                      </label>
+                      <div className="grid grid-cols-4 gap-2 tabular-nums">
+                        {[10, 15, 25, 35].map((mins) => {
+                          const active = timerMinutes === mins;
+                          return (
+                            <button
+                              key={mins}
+                              type="button"
+                              onClick={() => setTimerMinutes(mins)}
+                              className={`py-2 rounded-xl border text-sm font-medium transition-colors cursor-pointer ${
+                                active
+                                  ? 'bg-amber-50 border-amber-300 text-amber-950 font-semibold'
+                                  : 'bg-white border-stone-200 text-slate-600 hover:border-stone-300'
+                              }`}
+                            >
+                              {mins}m
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  )}
+                </div>
+
+                {/* Proctor Lockdown Toggle Switch */}
+                <div className="pt-2 border-t border-stone-100 flex items-center justify-between gap-4">
+                  <div>
+                    <div className="text-sm font-semibold text-[#0F172A] flex items-center gap-1.5">
+                      <ShieldCheck className="w-4 h-4 text-slate-500" />
+                      <span>Proctor Lockdown</span>
+                    </div>
+                    <p className="text-xs text-slate-500 mt-0.5">
+                      Fullscreen focus mode to prevent tab switching
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    role="switch"
+                    aria-checked={lockdownEnabled}
+                    aria-label="Toggle Proctor Lockdown"
+                    onClick={() => setLockdownEnabled((v) => !v)}
+                    className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors cursor-pointer ${
+                      lockdownEnabled ? 'bg-[#0F172A]' : 'bg-stone-300'
+                    }`}
+                  >
+                    <span
+                      className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${
+                        lockdownEnabled ? 'translate-x-6' : 'translate-x-1'
+                      }`}
+                    />
+                  </button>
+                </div>
+              </div>
+            </section>
+
+            {/* Right Column (35%): Sticky Session Preview */}
+            <aside className="lg:col-span-4 rounded-2xl border border-stone-200 bg-white p-6 space-y-5 lg:sticky lg:top-20 font-sans">
+              <div className="border-b border-stone-100 pb-3">
+                <h3 className="text-base font-bold text-[#0F172A]">Session Preview</h3>
+                <p className="text-xs text-slate-500 mt-0.5">
+                  Review your custom drill setup
+                </p>
+              </div>
+
+              <dl className="space-y-3 text-sm tabular-nums">
+                <div className="flex items-center justify-between">
+                  <dt className="text-slate-500">Mode</dt>
+                  <dd className="font-semibold text-[#0F172A]">
+                    {mode === 'grind' ? 'Grinding Drill' : 'Timed Module'}
+                  </dd>
+                </div>
+                <div className="flex items-center justify-between">
+                  <dt className="text-slate-500">Section</dt>
+                  <dd className="font-semibold text-[#0F172A]">
+                    {section === 'Reading and Writing' ? 'Reading & Writing' : section}
+                  </dd>
+                </div>
+                <div className="flex items-center justify-between">
+                  <dt className="text-slate-500">Questions</dt>
+                  <dd className="font-semibold text-[#0F172A]">
+                    {effectiveCount} of {matchingQuestionsCount.toLocaleString()}
+                  </dd>
+                </div>
+                <div className="flex items-center justify-between">
+                  <dt className="text-slate-500">Estimated Time</dt>
+                  <dd className="font-semibold text-[#0F172A] flex items-center gap-1">
+                    <Clock className="w-3.5 h-3.5 text-slate-400" />
+                    <span>~{estimatedDrillMinutes} min</span>
+                  </dd>
+                </div>
+              </dl>
+
+              {matchingQuestionsCount === 0 && (
+                <p className="text-xs text-rose-600 bg-rose-50 border border-rose-200 rounded-xl p-3">
+                  No questions match this filter. Try widening your domain or difficulty.
+                </p>
+              )}
+
               <button
                 type="button"
-                role="switch"
-                aria-checked={satLockdownEnabled}
-                onClick={() => setSatLockdownEnabled((v) => !v)}
-                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold border transition-colors whitespace-nowrap cursor-pointer ${
-                  satLockdownEnabled
-                    ? 'bg-[rgba(217,119,54,0.12)] border-[#D97736] text-[#B45309] hover:bg-[rgba(217,119,54,0.2)]'
-                    : 'bg-white border-[#DCD6C8] text-[#526071] hover:border-[#0B1F3A]/40'
-                }`}
+                disabled={matchingQuestionsCount === 0}
+                onClick={handleLaunchCustom}
+                className="w-full py-3 px-4 rounded-xl bg-[#0F172A] hover:bg-[#1E293B] disabled:bg-stone-300 text-white text-sm font-semibold transition-colors flex items-center justify-center gap-2 cursor-pointer"
               >
-                <ShieldAlert className="w-3.5 h-3.5 shrink-0" />
-                <span>Lockdown: {satLockdownEnabled ? 'ON' : 'OFF'}</span>
+                <span>Start Practice Session</span>
+                <ArrowRight className="w-4 h-4" />
               </button>
+            </aside>
+          </div>
+        )}
+
+        {/* TAB 2: FULL PRACTICE TEST */}
+        {practiceTab === 'full' && (
+          <section className="rounded-2xl border border-stone-200 bg-white p-6 space-y-6">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-stone-100 pb-4">
+              <div>
+                <h2 className="text-xl sm:text-2xl font-bold text-[#0F172A]">
+                  Digital SAT Practice Test
+                </h2>
+                <p className="font-sans text-sm text-slate-500 mt-1">
+                  Full Bluebook-style exam experience with adaptive module difficulty.
+                </p>
+              </div>
+              <div className="font-sans text-xs font-medium text-slate-600 bg-stone-100 px-3 py-1.5 rounded-lg tabular-nums self-start sm:self-auto">
+                {satPlan.totalQuestions} questions · {satPlan.totalTestingMinutes} min
+              </div>
+            </div>
+
+            {!scoreReport.hasData && (
+              <div className="font-sans rounded-xl bg-amber-50 border border-amber-200 px-4 py-3 text-xs sm:text-sm text-amber-950 flex flex-wrap items-center justify-between gap-2">
+                <span>
+                  New to Digital SAT here? We recommend starting with the <strong>Half (50Q)</strong> test to get your baseline score.
+                </span>
+                {satScalePercent !== 50 && (
+                  <button
+                    type="button"
+                    onClick={() => setSatScalePercent(50)}
+                    className="px-3 py-1 rounded-lg bg-[#0F172A] text-white text-xs font-semibold cursor-pointer"
+                  >
+                    Select Half (50Q)
+                  </button>
+                )}
+              </div>
+            )}
+
+            {/* 4-Option Horizontal Selector */}
+            <div className="font-sans space-y-2.5">
+              <label className="block text-xs font-semibold uppercase tracking-wider text-slate-500">
+                Choose Test Length
+              </label>
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 tabular-nums">
+                {FULL_TEST_OPTIONS.map((opt) => {
+                  const active = satScalePercent === opt.scale;
+                  return (
+                    <button
+                      key={opt.scale}
+                      type="button"
+                      onClick={() => setSatScalePercent(opt.scale)}
+                      className={`p-3.5 rounded-xl border text-left transition-colors cursor-pointer ${
+                        active
+                          ? 'bg-indigo-50/80 border-indigo-300 text-indigo-950'
+                          : 'bg-white border-stone-200 text-slate-700 hover:border-stone-300'
+                      }`}
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-sm font-bold">{opt.label}</span>
+                        <span
+                          className={`text-xs font-semibold px-2 py-0.5 rounded-md ${
+                            active
+                              ? 'bg-indigo-100 text-indigo-800'
+                              : 'bg-stone-100 text-slate-600'
+                          }`}
+                        >
+                          {opt.badge}
+                        </span>
+                      </div>
+                      <div className="text-xs text-slate-500 mt-1">{opt.desc}</div>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* Clean Horizontal 5-Step Timeline Strip */}
+            <div className="font-sans space-y-2.5">
+              <label className="block text-xs font-semibold uppercase tracking-wider text-slate-500">
+                Exam Schedule
+              </label>
+              <div className="rounded-xl border border-stone-200 bg-[#FAF9F6] grid grid-cols-2 sm:grid-cols-5 divide-y sm:divide-y-0 sm:divide-x divide-stone-200 text-xs tabular-nums">
+                <div className="p-3.5 space-y-1">
+                  <div className="text-slate-500 font-medium">1. RW Module 1</div>
+                  <div className="text-sm font-bold text-[#0F172A]">
+                    {satPlan.rwModule1Count} Q · {satPlan.rwModuleMinutes}m
+                  </div>
+                </div>
+                <div className="p-3.5 space-y-1">
+                  <div className="text-slate-500 font-medium">2. RW Module 2</div>
+                  <div className="text-sm font-bold text-[#0F172A]">
+                    {satPlan.rwModule2Count} Q · {satPlan.rwModuleMinutes}m
+                  </div>
+                </div>
+                <div className="p-3.5 space-y-1 col-span-2 sm:col-span-1 bg-white/60">
+                  <div className="text-slate-500 font-medium">Break</div>
+                  <div className="text-sm font-bold text-slate-700">
+                    {satPlan.breakMinutes}m Break
+                  </div>
+                </div>
+                <div className="p-3.5 space-y-1">
+                  <div className="text-slate-500 font-medium">3. Math Module 1</div>
+                  <div className="text-sm font-bold text-[#0F172A]">
+                    {satPlan.mathModule1Count} Q · {satPlan.mathModuleMinutes}m
+                  </div>
+                </div>
+                <div className="p-3.5 space-y-1">
+                  <div className="text-slate-500 font-medium">4. Math Module 2</div>
+                  <div className="text-sm font-bold text-[#0F172A]">
+                    {satPlan.mathModule2Count} Q · {satPlan.mathModuleMinutes}m
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            {/* Footer Controls */}
+            <div className="font-sans pt-4 border-t border-stone-100 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <div className="flex items-center gap-3">
+                <button
+                  type="button"
+                  role="switch"
+                  aria-checked={satLockdownEnabled}
+                  aria-label="Toggle Proctor Lockdown"
+                  onClick={() => setSatLockdownEnabled((v) => !v)}
+                  className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors cursor-pointer ${
+                    satLockdownEnabled ? 'bg-[#0F172A]' : 'bg-stone-300'
+                  }`}
+                >
+                  <span
+                    className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${
+                      satLockdownEnabled ? 'translate-x-6' : 'translate-x-1'
+                    }`}
+                  />
+                </button>
+                <span className="text-sm font-medium text-slate-700">
+                  Proctor Lockdown ({satLockdownEnabled ? 'On' : 'Off'})
+                </span>
+              </div>
 
               <button
                 type="button"
@@ -165,394 +576,15 @@ export const PracticeHub: React.FC<PracticeHubProps> = ({
                     adaptiveScalePercent: satPlan.scalePercent,
                   })
                 }
-                className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-xl text-xs sm:text-sm font-bold bg-[#F7C644] hover:bg-[#F2B924] text-[#0B1F3A] border-[1.5px] border-[#0B1F3A] transition-all hover:-translate-y-0.5 shadow-pencily-soft whitespace-nowrap cursor-pointer"
+                className="px-6 py-3 rounded-xl bg-[#0F172A] hover:bg-[#1E293B] text-white text-sm font-semibold transition-colors inline-flex items-center justify-center gap-2 cursor-pointer"
               >
                 <span>Enter SAT Check-In</span>
-                <ArrowRight className="w-3.5 h-3.5" />
+                <ArrowRight className="w-4 h-4" />
               </button>
             </div>
-          </div>
-
-          {/* Body: First-Time 50% Diagnostic Nudge + Scale Glider + 5-Stage Blueprint */}
-          <div className="p-4 sm:px-5 sm:py-4 bg-[#FAF8F2] space-y-3.5 flex-1 flex flex-col justify-between">
-            {!scoreReport.hasData && (
-              <div className="rounded-xl bg-[#FEF6DC] border border-[#E6C775] px-3.5 py-2 flex flex-wrap items-center justify-between gap-2 text-xs text-[#0B1F3A]">
-                <span className="font-semibold">
-                  Chưa có điểm SAT? Làm ngay bài test ngắn <strong>50% (50 câu)</strong> để ước lượng điểm đầu tiên!
-                </span>
-                {satScalePercent !== 50 && (
-                  <button
-                    type="button"
-                    onClick={() => setSatScalePercent(50)}
-                    className="px-2.5 py-1 rounded-lg bg-[#0B1F3A] text-white font-bold text-[11px] cursor-pointer"
-                  >
-                    Chọn 50%
-                  </button>
-                )}
-              </div>
-            )}
-            <div className="space-y-2.5">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <label
-                htmlFor="sat-length-glider"
-                className="text-xs font-bold uppercase tracking-[0.08em] text-[#526071]"
-              >
-                Practice Test Length Scale
-              </label>
-              <div className="flex items-center gap-2.5 text-sm font-mono tabular-nums">
-                <span className="font-extrabold text-[#0B1F3A]">
-                  {satPlan.scalePercent}% · {satPlan.precisionLabel}
-                </span>
-                <span className="text-xs px-2.5 py-0.5 rounded-md bg-[#FEF6DC] border border-[#E6C775] font-semibold text-[#0B1F3A]">
-                  ±{satPlan.precisionBand} pts band
-                </span>
-              </div>
-            </div>
-
-            {/* Custom-Styled Tactile Range Slider */}
-            <div className="relative h-7 flex items-center select-none">
-              <div className="w-full h-2 rounded-full bg-[#E5E0D3] overflow-hidden">
-                <div
-                  className="h-full rounded-full bg-[#3A76D8] transition-all duration-100"
-                  style={{ width: `${((satScalePercent - 20) / 80) * 100}%` }}
-                />
-              </div>
-              <div
-                aria-hidden="true"
-                className="pointer-events-none absolute top-1/2 -translate-y-1/2 -translate-x-1/2 w-5 h-5 rounded-full bg-[#0B1F3A] border-[3px] border-[#F7C644] shadow-sm transition-all duration-100"
-                style={{ left: `${((satScalePercent - 20) / 80) * 100}%` }}
-              />
-              <input
-                id="sat-length-glider"
-                type="range"
-                min={20}
-                max={100}
-                step={5}
-                value={satScalePercent}
-                onChange={(e) => setSatScalePercent(Number(e.target.value))}
-                aria-label="Digital SAT Practice Test Length Scale"
-                className="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10"
-              />
-            </div>
-
-            <div className="grid grid-cols-2 gap-x-3 gap-y-1.5 text-[11px] font-mono text-[#7A6F62] tabular-nums">
-              <button
-                type="button"
-                onClick={() => setSatScalePercent(20)}
-                className={`text-left hover:text-[#142B44] transition-colors ${
-                  satScalePercent === 20 ? 'font-bold text-[#D97836]' : ''
-                }`}
-              >
-                20% Rapid (18Q)
-              </button>
-              <button
-                type="button"
-                onClick={() => setSatScalePercent(50)}
-                className={`text-right hover:text-[#142B44] transition-colors ${
-                  satScalePercent === 50 ? 'font-bold text-[#D97836]' : ''
-                }`}
-              >
-                50% Half (50Q)
-              </button>
-              <button
-                type="button"
-                onClick={() => setSatScalePercent(75)}
-                className={`text-left hover:text-[#142B44] transition-colors ${
-                  satScalePercent === 75 ? 'font-bold text-[#D97836]' : ''
-                }`}
-              >
-                75% Extended (74Q)
-              </button>
-              <button
-                type="button"
-                onClick={() => setSatScalePercent(100)}
-                className={`text-right hover:text-[#142B44] transition-colors ${
-                  satScalePercent === 100 ? 'font-bold text-[#142B44]' : ''
-                }`}
-              >
-                100% Official (98Q)
-              </button>
-            </div>
-          </div>
-
-          {/* Compact 2-column exam blueprint */}
-          <div className="mt-3 lg:mt-0 rounded-xl border border-[#DCD6C8] bg-white overflow-hidden grid grid-cols-2 divide-x divide-y divide-[#DCD6C8] text-xs">
-            <div className="px-3 py-2.5 flex flex-col justify-between gap-1">
-              <span className="text-[11px] font-semibold text-[#526071]">1 · RW Module 1</span>
-              <div className="font-mono font-bold text-sm text-[#0B1F3A] tabular-nums">
-                {satPlan.rwModule1Count} Q · {satPlan.rwModuleMinutes} min
-              </div>
-              <span className="text-[11px] text-[#7A6F62]">Routing stage</span>
-            </div>
-
-            <div className="px-3 py-2.5 flex flex-col justify-between gap-1">
-              <span className="text-[11px] font-semibold text-[#526071]">2 · RW Module 2</span>
-              <div className="font-mono font-bold text-sm text-[#0B1F3A] tabular-nums">
-                {satPlan.rwModule2Count} Q · {satPlan.rwModuleMinutes} min
-              </div>
-              <span className="text-[11px] font-semibold text-[#3A76D8]">Adaptive stage</span>
-            </div>
-
-            <div className="px-3 py-2.5 bg-[#FAF8F2]/60 flex flex-col justify-between gap-1">
-              <span className="text-[11px] font-semibold text-[#526071]">Break</span>
-              <div className="font-mono font-bold text-sm text-[#526071] tabular-nums">
-                {satPlan.breakMinutes} min
-              </div>
-              <span className="text-[11px] text-[#7A6F62]">Skippable</span>
-            </div>
-
-            <div className="px-3 py-2.5 flex flex-col justify-between gap-1">
-              <span className="text-[11px] font-semibold text-[#526071]">3 · Math Module 1</span>
-              <div className="font-mono font-bold text-sm text-[#0B1F3A] tabular-nums">
-                {satPlan.mathModule1Count} Q · {satPlan.mathModuleMinutes} min
-              </div>
-              <span className="text-[11px] text-[#7A6F62]">Routing stage</span>
-            </div>
-
-            <div className="px-3 py-2.5 flex flex-col justify-between gap-1 col-span-2">
-              <span className="text-[11px] font-semibold text-[#526071]">4 · Math Module 2</span>
-              <div className="font-mono font-bold text-sm text-[#0B1F3A] tabular-nums">
-                {satPlan.mathModule2Count} Q · {satPlan.mathModuleMinutes} min
-              </div>
-              <span className="text-[11px] font-semibold text-[#3A76D8]">Adaptive stage</span>
-            </div>
-          </div>
-          </div>
-        </section>
-
-        {/* Right: Custom Practice Session Builder (5 cols) */}
-        <div className="lg:col-span-5 pencily-card rounded-2xl p-4 sm:p-5 flex flex-col justify-between">
-          <div className="space-y-2.5">
-            <div className="flex items-center justify-between gap-4">
-              <h2 className="text-2xl font-bold text-[#142B44] text-balance">
-                Configure Practice Drill
-              </h2>
-              <img
-                src="/assets/pencily/pencil-scribble.png"
-                alt=""
-                aria-hidden="true"
-                referrerPolicy="no-referrer"
-                className="w-12 h-auto shrink-0 select-none pointer-events-none"
-              />
-            </div>
-
-            {/* Section Selector */}
-            <div>
-              <span className="block text-xs font-semibold text-[#5C5349] mb-2">Section</span>
-              <div className="inline-flex flex-wrap gap-1 p-1 bg-[#F3EAD8] border border-[#E2D5BF] rounded-xl">
-                {(['Mixed', 'Reading and Writing', 'Math'] as const).map((sec) => (
-                  <button
-                    key={sec}
-                    type="button"
-                    onClick={() => {
-                      setSection(sec);
-                      setDomain('All');
-                    }}
-                    className={`px-3.5 py-1.5 text-sm font-medium rounded-lg transition-colors whitespace-nowrap shrink-0 ${
-                      section === sec
-                        ? 'bg-[#FFFDF9] text-[#142B44] shadow-xs border border-[#E2D5BF] font-semibold'
-                        : 'text-[#5C5349] hover:text-[#142B44]'
-                    }`}
-                  >
-                    {sec}
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            {/* Practice Mode Selector */}
-            <div>
-              <span className="block text-xs font-semibold text-[#5C5349] mb-2">Practice Mode</span>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <button
-                  type="button"
-                  onClick={() => setMode('grind')}
-                  className={`p-3.5 text-left rounded-xl border transition-all ${
-                    mode === 'grind'
-                      ? 'border-[#142B44] bg-[#FEF6DC] shadow-[0_2px_0_0_#E6C775]'
-                      : 'border-[#E2D5BF] bg-white hover:border-[#C9B79C]'
-                  }`}
-                >
-                  <div className="text-sm font-bold text-[#142B44]">Grinding Drill</div>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setMode('timed');
-                    setLockdownEnabled(true);
-                  }}
-                  className={`p-3.5 text-left rounded-xl border transition-all ${
-                    mode === 'timed'
-                      ? 'border-[#142B44] bg-[#FEF6DC] shadow-[0_2px_0_0_#E6C775]'
-                      : 'border-[#E2D5BF] bg-white hover:border-[#C9B79C]'
-                  }`}
-                >
-                  <div className="text-sm font-bold text-[#142B44]">Timed Exam Module</div>
-                </button>
-              </div>
-            </div>
-
-            {/* Lockdown Toggle with Peeking Owl Proctor */}
-            <div
-              className={`rounded-xl border p-3.5 transition-colors flex items-center justify-between gap-4 ${
-                lockdownEnabled
-                  ? 'border-[#B91C1C]/50 bg-[#FEF2F2]/80'
-                  : 'border-[#E2D5BF] bg-[#FAF6EE]'
-              }`}
-            >
-              <div className="flex items-center gap-3">
-                {lockdownEnabled ? (
-                  <img
-                    src="/assets/pencily/owl-peeking.png"
-                    alt="Owl Proctor armed"
-                    referrerPolicy="no-referrer"
-                    className="w-9 h-auto shrink-0"
-                  />
-                ) : (
-                  <ShieldAlert className="w-5 h-5 shrink-0 text-[#5C5349]" />
-                )}
-                <label
-                  htmlFor="lockdown-toggle"
-                  className="text-sm font-bold text-[#142B44] cursor-pointer"
-                >
-                  Lockdown
-                </label>
-              </div>
-              <button
-                id="lockdown-toggle"
-                type="button"
-                role="switch"
-                aria-checked={lockdownEnabled}
-                onClick={() => setLockdownEnabled((v) => !v)}
-                className={`px-3.5 py-1.5 text-xs font-bold rounded-lg border transition-colors whitespace-nowrap shrink-0 ${
-                  lockdownEnabled
-                    ? 'bg-[#B91C1C] text-white border-[#B91C1C]'
-                    : 'bg-white text-[#142B44] border-[#C9B79C] hover:border-[#142B44]'
-                }`}
-              >
-                {lockdownEnabled ? 'Armed: ON' : 'Off'}
-              </button>
-            </div>
-
-            {/* Domain & Difficulty Selects */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <div>
-                <label htmlFor="hub-domain-select" className="block text-xs font-semibold text-[#5C5349] mb-1.5">
-                  Domain
-                </label>
-                <select
-                  id="hub-domain-select"
-                  value={domain}
-                  onChange={(e) => setDomain(e.target.value as SATDomain | 'All')}
-                  className="w-full px-3 py-2 text-sm bg-white border border-[#D8CBB6] rounded-lg focus:outline-none focus:border-[#142B44]"
-                >
-                  <option value="All">All Domains</option>
-                  {availableDomains.map((d) => (
-                    <option key={d} value={d}>
-                      {d}
-                    </option>
-                  ))}
-                </select>
-              </div>
-
-              <div>
-                <label htmlFor="hub-difficulty-select" className="block text-xs font-semibold text-[#5C5349] mb-1.5">
-                  Difficulty
-                </label>
-                <select
-                  id="hub-difficulty-select"
-                  value={difficulty}
-                  onChange={(e) => setDifficulty(e.target.value as SATDifficulty | 'All')}
-                  className="w-full px-3 py-2 text-sm bg-white border border-[#D8CBB6] rounded-lg focus:outline-none focus:border-[#142B44]"
-                >
-                  <option value="All">All Difficulties</option>
-                  <option value="Easy">Easy</option>
-                  <option value="Medium">Medium</option>
-                  <option value="Hard">Hard</option>
-                </select>
-              </div>
-            </div>
-
-            {/* Question Count & Timer */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <div>
-                <span className="block text-xs font-semibold text-[#5C5349] mb-1.5">Questions</span>
-                <div className="flex items-center gap-1.5">
-                  {[5, 6, 10, 17].map((cnt) => (
-                    <button
-                      key={cnt}
-                      type="button"
-                      onClick={() => setQuestionCount(cnt)}
-                      className={`flex-1 py-2 text-sm font-mono font-medium rounded-lg border transition-colors ${
-                        questionCount === cnt
-                          ? 'border-[#142B44] bg-[#FEF6DC] text-[#142B44] font-semibold'
-                          : 'border-[#E2D5BF] bg-white text-[#5C5349] hover:text-[#142B44]'
-                      }`}
-                    >
-                      {cnt === 17 ? 'All' : cnt}
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              <div>
-                <span className="block text-xs font-semibold text-[#5C5349] mb-1.5">Integrated Timer</span>
-                <div className="flex items-center gap-1.5">
-                  {[
-                    { label: '8m', mins: 8 },
-                    { label: '12m', mins: 12 },
-                    { label: '32m', mins: 32 },
-                    { label: '35m', mins: 35 },
-                  ].map((t) => (
-                    <button
-                      key={t.mins}
-                      type="button"
-                      onClick={() => setTimerMinutes(t.mins)}
-                      className={`flex-1 py-2 text-sm font-mono font-medium rounded-lg border transition-colors ${
-                        timerMinutes === t.mins
-                          ? 'border-[#142B44] bg-[#FEF6DC] text-[#142B44] font-semibold'
-                          : 'border-[#E2D5BF] bg-white text-[#5C5349] hover:text-[#142B44]'
-                      }`}
-                    >
-                      {t.label}
-                    </button>
-                  ))}
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <div className="mt-6 pt-5 border-t border-[#E5DAC7] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-            <div className="text-sm text-[#5C5349] tabular-nums">
-              {matchingQuestionsCount > 0 ? (
-                <>
-                  <span className="font-semibold text-[#142B44]">{effectiveCount}</span> of{' '}
-                  {matchingQuestionsCount} matching questions ready
-                </>
-              ) : (
-                <span className="text-[#B91C1C] font-medium">
-                  No questions match this filter. Adjust filters or import from Question Bank.
-                </span>
-              )}
-            </div>
-
-            <button
-              type="button"
-              disabled={matchingQuestionsCount === 0}
-              onClick={handleLaunchCustom}
-              className={`inline-flex items-center justify-center gap-2 px-5 py-2.5 text-sm font-semibold text-[#FFFDF9] rounded-xl transition-all whitespace-nowrap shrink-0 shadow-[0_2px_0_0_rgba(20,43,68,0.28)] disabled:bg-[#A69B8C] ${
-                lockdownEnabled
-                  ? 'bg-[#D97836] hover:bg-[#C26323]'
-                  : 'bg-[#142B44] hover:bg-[#1E3E60]'
-              }`}
-            >
-              {lockdownEnabled ? 'Launch Lockdown Session' : 'Launch Practice Session'}
-              <ArrowRight className="w-4 h-4" />
-            </button>
-          </div>
-        </div>
-
-              </div>
+          </section>
+        )}
+      </div>
     </main>
   );
 };

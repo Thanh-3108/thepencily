@@ -1,6 +1,6 @@
 import React from 'react';
 import Link from 'next/link';
-import { ArrowLeft, LogIn, LogOut, MessageSquare, ShieldCheck, UserCheck } from 'lucide-react';
+import { ArrowLeft, LogIn, LogOut, MessageSquare, UserCheck } from 'lucide-react';
 import type { SatUser } from '../types/sat';
 
 export type AppTab = 'practice' | 'bank' | 'analytics';
@@ -37,9 +37,7 @@ export const TopNav: React.FC<TopNavProps> = ({
   ];
 
   const accountShortName = user
-    ? isAdmin
-      ? 'Admin'
-      : (user.displayName?.split(' ')[0] || user.email?.split('@')[0] || 'Student')
+    ? user.displayName?.split(' ')[0] || user.email?.split('@')[0] || 'Student'
     : '';
 
   return (
@@ -119,46 +117,26 @@ export const TopNav: React.FC<TopNavProps> = ({
               <button
                 type="button"
                 onClick={onSignOut}
-                title={
-                  isAdmin
-                    ? `Admin account (${user.email}). Scores synced + ${cloudQuestionCount} shared questions live. Click to sign out.`
-                    : `Signed in as ${user.displayName || user.email}. SAT scores & drills synced to your account. Click to sign out.`
-                }
-                className={`inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-2 text-xs font-semibold rounded-lg border transition-colors whitespace-nowrap shrink-0 ${
-                  isAdmin
-                    ? 'text-[#15803D] bg-[#F0FDF4] border-[#BBF7D0] hover:border-[#15803D]'
-                    : 'text-[#142B44] bg-[#EFF6FF] border-[#BFDBFE] hover:border-[#142B44]'
-                }`}
+                title={`Signed in as ${user.displayName || user.email}. Click to sign out.`}
+                className="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-2 text-xs font-semibold rounded-lg border transition-colors whitespace-nowrap shrink-0 text-[#0F172A] bg-white border-stone-200 hover:border-stone-400"
               >
-                {isAdmin ? (
-                  <ShieldCheck className="w-3.5 h-3.5 shrink-0 text-[#15803D]" />
-                ) : (
-                  <UserCheck className="w-3.5 h-3.5 shrink-0 text-[#1D4ED8]" />
-                )}
-                <span className="hidden sm:inline max-w-[92px] truncate">
+                <UserCheck className="w-3.5 h-3.5 shrink-0 text-indigo-600" />
+                <span className="hidden sm:inline max-w-[96px] truncate">
                   {accountShortName}
                 </span>
-                <LogOut className="w-3 h-3 text-[#5C5349] shrink-0" />
+                <LogOut className="w-3 h-3 text-slate-500 shrink-0" />
               </button>
             ) : (
               <button
                 type="button"
                 onClick={onSignIn}
-                title="Sign in with Google to save your SAT scores across devices (Admin account also unlocks Question Bank editing)"
-                className="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-2 text-xs font-semibold text-[#142B44] bg-white border border-[#DFD0B7] hover:border-[#142B44] rounded-lg transition-colors whitespace-nowrap shrink-0"
+                title="Sign in with Google to save your SAT scores"
+                className="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-2 text-xs font-semibold text-[#0F172A] bg-white border border-stone-200 hover:border-stone-400 rounded-lg transition-colors whitespace-nowrap shrink-0"
               >
-                <LogIn className="w-3.5 h-3.5 text-[#142B44] shrink-0" />
+                <LogIn className="w-3.5 h-3.5 text-[#0F172A] shrink-0" />
                 <span>Sign In</span>
               </button>
             ))}
-
-          <button
-            type="button"
-            onClick={onQuickStart}
-            className="px-3 sm:px-4 py-2 text-xs sm:text-sm font-semibold text-[#FFFDF9] bg-[#142B44] hover:bg-[#1E3E60] rounded-lg transition-colors whitespace-nowrap shrink-0 shadow-[0_2px_0_0_#0B1826] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#142B44]"
-          >
-            Start Drill
-          </button>
         </div>
       </div>
 
