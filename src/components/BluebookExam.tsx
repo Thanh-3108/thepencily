@@ -1007,7 +1007,7 @@ export const BluebookExam: React.FC<BluebookExamProps> = ({
     [highlights, currentQuestion]
   );
 
-  if (!currentQuestion) {
+  if (!currentQuestion && (phase === 'active' || phase === 'review-rationales')) {
     return (
       <div className="min-h-screen flex items-center justify-center p-6">
         <div className="text-center space-y-3">
