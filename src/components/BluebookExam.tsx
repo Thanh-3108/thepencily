@@ -1024,20 +1024,24 @@ export const BluebookExam: React.FC<BluebookExamProps> = ({
     );
   }
 
-  const selectedAnswer = answers[currentQuestion.id] || '';
-  const isChecked = phase === 'review-rationales' || Boolean(checkedIds[currentQuestion.id]);
-  const isCurrentCorrect = selectedAnswer
+  // Check-in and directions render before an adaptive module has been assembled.
+  // Keep their derived question state safe until the first module is started.
+  const selectedAnswer = currentQuestion ? answers[currentQuestion.id] || '' : '';
+  const isChecked = Boolean(currentQuestion) &&
+    (phase === 'review-rationales' || Boolean(checkedIds[currentQuestion.id]));
+  const isCurrentCorrect = currentQuestion && selectedAnswer
     ? checkAnswerCorrect(currentQuestion.format, selectedAnswer, currentQuestion.correctAnswer)
     : false;
-  const eliminatedForQ = eliminated[currentQuestion.id] || {};
+  const eliminatedForQ = currentQuestion ? eliminated[currentQuestion.id] || {} : {};
 
   const handleSelectChoice = (label: string) => {
-    if (phase === 'review-rationales') return;
+    if (!currentQuestion || phase === 'review-rationales') return;
     if (eliminatedForQ[label]) return;
     setAnswers((prev) => ({ ...prev, [currentQuestion.id]: label }));
   };
 
   const handleToggleEliminate = (label: string) => {
+    if (!currentQuestion) return;
     setEliminated((prev) => {
       const qMap = { ...(prev[currentQuestion.id] || {}) };
       const willEliminate = !qMap[label];

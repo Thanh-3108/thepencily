@@ -183,8 +183,8 @@ export const PracticeHub: React.FC<PracticeHubProps> = ({
           </div>
         </div>
 
-        {/* Stationery Body: Custom Range Slider + Connected 5-Stage Blueprint */}
-        <div className="p-4 sm:px-6 sm:py-4 space-y-2.5 bg-[#FAF8F2]">
+        {/* Compact two-column dashboard: scale controls beside the exam blueprint. */}
+        <div className="p-4 sm:px-5 sm:py-4 bg-[#FAF8F2] lg:grid lg:grid-cols-2 lg:gap-5 lg:items-stretch">
           <div className="space-y-2.5">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <label
@@ -229,7 +229,7 @@ export const PracticeHub: React.FC<PracticeHubProps> = ({
               />
             </div>
 
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-x-2 gap-y-1.5 text-[11px] font-mono text-[#7A6F62] tabular-nums">
+            <div className="grid grid-cols-2 gap-x-3 gap-y-1.5 text-[11px] font-mono text-[#7A6F62] tabular-nums">
               <button
                 type="button"
                 onClick={() => setSatScalePercent(20)}
@@ -242,7 +242,7 @@ export const PracticeHub: React.FC<PracticeHubProps> = ({
               <button
                 type="button"
                 onClick={() => setSatScalePercent(50)}
-                className={`text-right sm:text-center hover:text-[#142B44] transition-colors ${
+                className={`text-right hover:text-[#142B44] transition-colors ${
                   satScalePercent === 50 ? 'font-bold text-[#D97836]' : ''
                 }`}
               >
@@ -251,7 +251,7 @@ export const PracticeHub: React.FC<PracticeHubProps> = ({
               <button
                 type="button"
                 onClick={() => setSatScalePercent(75)}
-                className={`text-left sm:text-center hover:text-[#142B44] transition-colors ${
+                className={`text-left hover:text-[#142B44] transition-colors ${
                   satScalePercent === 75 ? 'font-bold text-[#D97836]' : ''
                 }`}
               >
@@ -269,9 +269,9 @@ export const PracticeHub: React.FC<PracticeHubProps> = ({
             </div>
           </div>
 
-          {/* Unified Horizontal 5-Stage Exam Timeline */}
-          <div className="rounded-xl border border-[#DCD6C8] bg-white overflow-hidden grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-[1.15fr_1.15fr_0.8fr_1.15fr_1.15fr] divide-y sm:divide-y-0 sm:divide-x divide-[#DCD6C8] text-xs">
-            <div className="px-4 py-3 flex flex-col justify-between gap-1">
+          {/* Compact 2-column exam blueprint */}
+          <div className="mt-3 lg:mt-0 rounded-xl border border-[#DCD6C8] bg-white overflow-hidden grid grid-cols-2 divide-x divide-y divide-[#DCD6C8] text-xs">
+            <div className="px-3 py-2.5 flex flex-col justify-between gap-1">
               <span className="text-[11px] font-semibold text-[#526071]">1 · RW Module 1</span>
               <div className="font-mono font-bold text-sm text-[#0B1F3A] tabular-nums">
                 {satPlan.rwModule1Count} Q · {satPlan.rwModuleMinutes} min
@@ -279,7 +279,7 @@ export const PracticeHub: React.FC<PracticeHubProps> = ({
               <span className="text-[11px] text-[#7A6F62]">Routing stage</span>
             </div>
 
-            <div className="px-4 py-3 flex flex-col justify-between gap-1">
+            <div className="px-3 py-2.5 flex flex-col justify-between gap-1">
               <span className="text-[11px] font-semibold text-[#526071]">2 · RW Module 2</span>
               <div className="font-mono font-bold text-sm text-[#0B1F3A] tabular-nums">
                 {satPlan.rwModule2Count} Q · {satPlan.rwModuleMinutes} min
@@ -287,7 +287,7 @@ export const PracticeHub: React.FC<PracticeHubProps> = ({
               <span className="text-[11px] font-semibold text-[#3A76D8]">Adaptive stage</span>
             </div>
 
-            <div className="px-4 py-3 bg-[#FAF8F2]/60 flex flex-col justify-between gap-1 col-span-2 sm:col-span-1">
+            <div className="px-3 py-2.5 bg-[#FAF8F2]/60 flex flex-col justify-between gap-1">
               <span className="text-[11px] font-semibold text-[#526071]">Break</span>
               <div className="font-mono font-bold text-sm text-[#526071] tabular-nums">
                 {satPlan.breakMinutes} min
@@ -295,7 +295,7 @@ export const PracticeHub: React.FC<PracticeHubProps> = ({
               <span className="text-[11px] text-[#7A6F62]">Skippable</span>
             </div>
 
-            <div className="px-4 py-3 flex flex-col justify-between gap-1">
+            <div className="px-3 py-2.5 flex flex-col justify-between gap-1">
               <span className="text-[11px] font-semibold text-[#526071]">3 · Math Module 1</span>
               <div className="font-mono font-bold text-sm text-[#0B1F3A] tabular-nums">
                 {satPlan.mathModule1Count} Q · {satPlan.mathModuleMinutes} min
@@ -303,7 +303,7 @@ export const PracticeHub: React.FC<PracticeHubProps> = ({
               <span className="text-[11px] text-[#7A6F62]">Routing stage</span>
             </div>
 
-            <div className="px-4 py-3 flex flex-col justify-between gap-1">
+            <div className="px-3 py-2.5 flex flex-col justify-between gap-1 col-span-2">
               <span className="text-[11px] font-semibold text-[#526071]">4 · Math Module 2</span>
               <div className="font-mono font-bold text-sm text-[#0B1F3A] tabular-nums">
                 {satPlan.mathModule2Count} Q · {satPlan.mathModuleMinutes} min
