@@ -108,7 +108,7 @@ export const PracticeHub: React.FC<PracticeHubProps> = ({
     .slice(0, 5);
 
   return (
-    <main className="max-w-[1320px] mx-auto px-4 sm:px-6 py-3 sm:py-4 space-y-3.5">
+    <main className="max-w-[1320px] mx-auto px-4 sm:px-6 py-3 sm:py-4 space-y-2.5">
       <section aria-label='Current Rolling SAT Score' className='pencily-card rounded-2xl border border-[#DCD6C8] bg-white px-4 sm:px-5 py-2.5 flex flex-wrap items-center justify-between gap-3 text-xs'><div className='flex flex-wrap items-center gap-x-5 gap-y-1.5'><div className='flex items-center gap-2'><span className='text-[#526071] font-medium'>Score:</span><span className='font-mono font-extrabold text-base text-[#0B1F3A] tabular-nums'>{scoreReport.hasData ? scoreReport.totalScore : '—'}</span></div><div className='flex items-center gap-1.5'><span className='text-[#526071]'>RW:</span><span className='font-mono font-bold text-[#0B1F3A] tabular-nums'>{scoreReport.hasData ? scoreReport.rwScore : '—'}</span></div><div className='flex items-center gap-1.5'><span className='text-[#526071]'>Math:</span><span className='font-mono font-bold text-[#0B1F3A] tabular-nums'>{scoreReport.hasData ? scoreReport.mathScore : '—'}</span></div><div className='flex items-center gap-1.5'><span className='text-[#526071]'>Target:</span><span className='font-mono font-bold text-[#3A76D8] tabular-nums'>{targetScore}</span></div><div className='flex items-center gap-1.5'><span className='text-[#526071]'>Bank:</span><span className='font-mono font-bold text-[#0B1F3A] tabular-nums'>{questions.length} Qs</span></div></div><div className='flex items-center gap-2 text-[11px] text-[#15803D] font-medium'>{user && (<><CloudCheck className='w-3.5 h-3.5 shrink-0' /><span>{user.displayName || user.email?.split('@')[0] || 'Student'}{isAdmin ? ' (Admin)' : ''} · Synced</span></>)}</div></section>
 
       {/* Section 1.5: Flagship Official Digital SAT Practice Test (Single Scale Glider) */}
@@ -184,7 +184,7 @@ export const PracticeHub: React.FC<PracticeHubProps> = ({
         </div>
 
         {/* Stationery Body: Custom Range Slider + Connected 5-Stage Blueprint */}
-        <div className="p-4 sm:px-6 sm:py-4 space-y-3.5 bg-[#FAF8F2]">
+        <div className="p-4 sm:px-6 sm:py-4 space-y-2.5 bg-[#FAF8F2]">
           <div className="space-y-2.5">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <label
@@ -318,7 +318,7 @@ export const PracticeHub: React.FC<PracticeHubProps> = ({
       <section className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
         {/* Left: Custom Practice Session Builder (7 cols) */}
         <div className="lg:col-span-7 pencily-card rounded-2xl p-4 sm:p-5 flex flex-col justify-between">
-          <div className="space-y-3.5">
+          <div className="space-y-2.5">
             <div className="flex items-center justify-between gap-4">
               <h2 className="text-2xl font-bold text-[#142B44] text-balance">
                 Configure Practice Drill
@@ -548,247 +548,7 @@ export const PracticeHub: React.FC<PracticeHubProps> = ({
           </div>
         </div>
 
-        {/* Right: Tactile Stationery Quick Presets (5 cols) */}
-        <div className="lg:col-span-5 flex flex-col">
-          <div className="pencily-kraft-card rounded-2xl p-6 flex-1 flex flex-col justify-between gap-5 relative overflow-hidden">
-            <div className="space-y-4">
-              <div className="flex items-center justify-between gap-3">
-                <h2 className="text-lg font-bold text-[#142B44]">Quick Grinding Presets</h2>
-                <img
-                  src="/assets/pencily/tape-kraft.png"
-                  alt=""
-                  aria-hidden="true"
-                  referrerPolicy="no-referrer"
-                  className="w-14 h-auto opacity-85 select-none pointer-events-none"
-                />
-              </div>
-
-              <div className="space-y-3">
-                {scoreReport.weakestDomain && (
-                  <button
-                    type="button"
-                    onClick={() =>
-                      onStartPractice({
-                        title: `Focus: ${scoreReport.weakestDomain!.domain}`,
-                        mode: 'grind',
-                        section: scoreReport.weakestDomain!.section,
-                        domain: scoreReport.weakestDomain!.domain,
-                        difficulty: 'All',
-                        questionCount: 5,
-                        timerMinutes: 8,
-                        lockdownEnabled: false,
-                      })
-                    }
-                    className="w-full p-4 bg-[#FFFDF9] border border-[#E2D5BF] hover:border-[#D97836] rounded-xl flex items-center gap-3.5 text-left group transition-all hover:-translate-y-0.5 shadow-[0_2px_0_0_#DFD0B7]"
-                  >
-                    <img
-                      src="/assets/pencily/sticky-yellow.png"
-                      alt=""
-                      aria-hidden="true"
-                      referrerPolicy="no-referrer"
-                      className="w-10 h-10 object-contain shrink-0"
-                    />
-                    <div className="flex-1 min-w-0">
-                      <div className="text-sm font-bold text-[#142B44] group-hover:text-[#D97836] transition-colors truncate">
-                        Drill Weakest: {scoreReport.weakestDomain.domain}
-                      </div>
-                      <div className="text-xs text-[#5C5349] mt-0.5 tabular-nums">
-                        Accuracy {scoreReport.weakestDomain.accuracy}% · 8 min · Instant check
-                      </div>
-                    </div>
-                    <Target className="w-4 h-4 text-[#D97836] shrink-0" />
-                  </button>
-                )}
-
-                <button
-                  type="button"
-                  onClick={() =>
-                    onStartPractice({
-                      title: 'Reading & Writing Proctored Module',
-                      mode: 'timed',
-                      section: 'Reading and Writing',
-                      domain: 'All',
-                      difficulty: 'All',
-                      questionCount: Math.min(8, questions.filter((q) => q.section === 'Reading and Writing').length),
-                      timerMinutes: 32,
-                      lockdownEnabled: true,
-                    })
-                  }
-                  className="w-full p-4 bg-[#FFFDF9] border border-[#E2D5BF] hover:border-[#142B44] rounded-xl flex items-center gap-3.5 text-left group transition-all hover:-translate-y-0.5 shadow-[0_2px_0_0_#DFD0B7]"
-                >
-                  <img
-                    src="/assets/pencily/sticky-lined.png"
-                    alt=""
-                    aria-hidden="true"
-                    referrerPolicy="no-referrer"
-                    className="w-10 h-10 object-contain shrink-0"
-                  />
-                  <div className="flex-1 min-w-0">
-                    <div className="text-sm font-bold text-[#142B44] group-hover:text-[#D97836] transition-colors">
-                      Reading &amp; Writing Lockdown Module
-                    </div>
-                    <div className="text-xs text-[#5C5349] mt-0.5">
-                      Split-pane passage, highlighter, eliminator &amp; Proctor · 32 min
-                    </div>
-                  </div>
-                  <Clock className="w-4 h-4 text-[#5C5349] group-hover:text-[#142B44] shrink-0" />
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() =>
-                    onStartPractice({
-                      title: 'Math Calculator & SPR Sprint',
-                      mode: 'grind',
-                      section: 'Math',
-                      domain: 'All',
-                      difficulty: 'All',
-                      questionCount: Math.min(8, questions.filter((q) => q.section === 'Math').length),
-                      timerMinutes: 35,
-                      lockdownEnabled: false,
-                    })
-                  }
-                  className="w-full p-4 bg-[#FFFDF9] border border-[#E2D5BF] hover:border-[#142B44] rounded-xl flex items-center gap-3.5 text-left group transition-all hover:-translate-y-0.5 shadow-[0_2px_0_0_#DFD0B7]"
-                >
-                  <img
-                    src="/assets/pencily/sticky-grid.png"
-                    alt=""
-                    aria-hidden="true"
-                    referrerPolicy="no-referrer"
-                    className="w-10 h-10 object-contain shrink-0"
-                  />
-                  <div className="flex-1 min-w-0">
-                    <div className="text-sm font-bold text-[#142B44] group-hover:text-[#D97836] transition-colors">
-                      Math Graphing &amp; Grid-In Sprint
-                    </div>
-                    <div className="text-xs text-[#5C5349] mt-0.5">
-                      Graphing Calculator, Reference Sheet &amp; SPR · 35 min
-                    </div>
-                  </div>
-                  <TrendingUp className="w-4 h-4 text-[#5C5349] group-hover:text-[#142B44] shrink-0" />
-                </button>
-              </div>
-            </div>
-
-            {/* Bottom Stationery Wave Accent */}
-            <div className="pt-2 flex items-end justify-between gap-3">
-              <img
-                src="/assets/pencily/wave-navy-plane.png"
-                alt=""
-                aria-hidden="true"
-                referrerPolicy="no-referrer"
-                className="w-36 sm:w-44 max-w-[75%] h-auto select-none pointer-events-none"
-              />
-              <img
-                src="/assets/pencily/star-gold.png"
-                alt=""
-                aria-hidden="true"
-                referrerPolicy="no-referrer"
-                className="w-6 h-auto opacity-90 shrink-0 select-none pointer-events-none"
-              />
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* Section 3: Recent Grinding History Ledger */}
-      <section aria-label="Recent Grinding Sessions" className="space-y-4">
-        <div className="flex items-center justify-between">
-          <h2 className="text-xl font-bold text-[#142B44]">Recent Grinding Sessions</h2>
-          <button
-            type="button"
-            onClick={onOpenAnalytics}
-            className="text-sm font-semibold text-[#142B44] hover:text-[#D97836] transition-colors"
-          >
-            Score trajectory &amp; breakdown
-          </button>
-        </div>
-
-        {recentSessions.length === 0 ? (
-          <div className="pencily-card rounded-2xl p-8 flex flex-col sm:flex-row items-center justify-center gap-5 text-center sm:text-left">
-            <img
-              src="/assets/pencily/owl-reading.png"
-              alt="Owl reading SAT book"
-              referrerPolicy="no-referrer"
-              className="w-16 h-auto shrink-0"
-            />
-            <div className="space-y-1.5 max-w-md">
-              <div className="text-sm font-bold text-[#142B44]">No drills recorded yet</div>
-              <p className="text-sm text-[#5C5349]">
-                Complete a quick 5-question practice drill to establish your rolling SAT estimate and unlock domain mastery insights.
-              </p>
-            </div>
-            <img
-              src="/assets/pencily/doodles-top.png"
-              alt=""
-              aria-hidden="true"
-              referrerPolicy="no-referrer"
-              className="hidden md:block w-36 h-auto opacity-85 shrink-0 select-none pointer-events-none"
-            />
-          </div>
-        ) : (
-          <div className="pencily-card rounded-2xl overflow-x-auto">
-            <table className="w-full text-left border-collapse">
-              <thead>
-                <tr className="border-b border-[#E2D5BF] bg-[#F4ECDC] text-xs font-semibold text-[#5C5349]">
-                  <th className="py-3 px-4">Date</th>
-                  <th className="py-3 px-4">Session</th>
-                  <th className="py-3 px-4">Section · Mode</th>
-                  <th className="py-3 px-4">Proctor</th>
-                  <th className="py-3 px-4 text-right">Accuracy</th>
-                  <th className="py-3 px-4 text-right">Rolling Score After</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-[#EDE4D3] text-sm">
-                {recentSessions.map((s) => {
-                  const pct =
-                    s.totalQuestions > 0 ? Math.round((s.correctCount / s.totalQuestions) * 100) : 0;
-                  const dateLabel = new Date(s.completedAt).toLocaleDateString('en-US', {
-                    month: 'short',
-                    day: 'numeric',
-                  });
-                  return (
-                    <tr key={s.id} className="hover:bg-[#FAF6EE] transition-colors">
-                      <td className="py-3 px-4 font-mono text-xs text-[#5C5349] whitespace-nowrap tabular-nums">
-                        {dateLabel}
-                      </td>
-                      <td className="py-3 px-4 font-medium text-[#142B44]">{s.title}</td>
-                      <td className="py-3 px-4 text-[#5C5349] whitespace-nowrap">
-                        {s.sectionFilter} · {s.mode === 'grind' ? 'Grinding Drill' : 'Timed Module'}
-                      </td>
-                      <td className="py-3 px-4 text-xs font-mono whitespace-nowrap tabular-nums">
-                        {s.proctorAudit?.enabled ? (
-                          <span
-                            className={
-                              s.proctorAudit.strikes > 0
-                                ? 'text-[#B91C1C] font-semibold'
-                                : 'text-[#15803D] font-semibold'
-                            }
-                          >
-                            {s.proctorAudit.integrityScore}% · {s.proctorAudit.strikes}/
-                            {s.proctorAudit.maxStrikes} strikes
-                          </span>
-                        ) : (
-                          <span className="text-[#8A7F72]">Standard</span>
-                        )}
-                      </td>
-                      <td className="py-3 px-4 text-right font-mono tabular-nums text-[#142B44]">
-                        {s.correctCount}/{s.totalQuestions} ({pct}%)
-                      </td>
-                      <td className="py-3 px-4 text-right font-mono font-semibold tabular-nums text-[#142B44]">
-                        {s.estimatedTotalAfter}{' '}
-                        <span className="text-xs font-normal text-[#5C5349]">
-                          ({s.estimatedRWAfter} RW / {s.estimatedMathAfter} M)
-                        </span>
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
-        )}
-      </section>
+              </section>
     </main>
   );
 };
