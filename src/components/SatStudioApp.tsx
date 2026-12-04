@@ -204,21 +204,17 @@ export function SatStudioApp() {
     };
   }, [satUser?.uid]);
 
-  // Persist local state whenever questions/attempts/sessions/preferences change
+  // Persist user progress & preferences locally (never serialize 4000+ cloud questions into 5MB localStorage)
   useEffect(() => {
     savePersistedState({
-      questions,
+      questions: [],
       attempts,
       sessions,
       targetScore,
       studentName: effectiveStudentName,
       examTheme,
     });
-    if (dbHydrated) {
-      const imported = questions.filter((q) => q.source === 'imported');
-      void saveImportedQuestionsToDb(imported);
-    }
-  }, [questions, attempts, sessions, targetScore, effectiveStudentName, examTheme, dbHydrated]);
+  }, [attempts, sessions, targetScore, effectiveStudentName, examTheme, dbHydrated]);
 
   const scoreReport = useMemo(
     () => calculateRollingScore(attempts, sessions),
