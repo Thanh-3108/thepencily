@@ -108,7 +108,7 @@ export const PracticeHub: React.FC<PracticeHubProps> = ({
     .slice(0, 5);
 
   return (
-    <main className="max-w-[1280px] mx-auto px-4 sm:px-6 py-6 sm:py-8 space-y-8 sm:space-y-9">
+    <main className="max-w-[1320px] mx-auto px-4 sm:px-6 py-3 sm:py-4 space-y-3.5">
       {/* Section 1: Editorial Stationery Rolling Score Hero Studio */}
       <section
         aria-label="Current Rolling SAT Score"
@@ -286,7 +286,7 @@ export const PracticeHub: React.FC<PracticeHubProps> = ({
         className="pencily-card rounded-2xl overflow-hidden border border-[#DCD6C8] border-t-4 border-t-[#3A76D8] bg-[#FAF8F2]"
       >
         {/* Warm Cream Header with Horizontal Controls */}
-        <div className="bg-[#F4F0E6] border-b-[1.5px] border-[#E2DDD0] px-5 sm:px-8 py-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+        <div className="bg-[#F4F0E6] border-b-[1.5px] border-[#E2DDD0] px-4 sm:px-6 py-3.5 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
           <div className="flex items-center gap-4 min-w-0">
             <div className="hidden sm:flex w-14 h-14 rounded-2xl bg-white border border-[#DCD6C8] items-center justify-center p-1.5 shadow-xs shrink-0">
               <img
@@ -353,7 +353,7 @@ export const PracticeHub: React.FC<PracticeHubProps> = ({
         </div>
 
         {/* Stationery Body: Custom Range Slider + Connected 5-Stage Blueprint */}
-        <div className="p-6 sm:px-8 sm:py-6 space-y-5 bg-[#FAF8F2]">
+        <div className="p-4 sm:px-6 sm:py-4 space-y-3.5 bg-[#FAF8F2]">
           <div className="space-y-2.5">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <label
@@ -484,10 +484,10 @@ export const PracticeHub: React.FC<PracticeHubProps> = ({
       </section>
 
       {/* Section 2: Balanced 2-Column Practice Builder & Curated Stationery Presets */}
-      <section className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-stretch">
+      <section className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
         {/* Left: Custom Practice Session Builder (7 cols) */}
-        <div className="lg:col-span-7 pencily-card rounded-2xl p-6 sm:p-7 flex flex-col justify-between">
-          <div className="space-y-5">
+        <div className="lg:col-span-7 pencily-card rounded-2xl p-4 sm:p-5 flex flex-col justify-between">
+          <div className="space-y-3.5">
             <div className="flex items-center justify-between gap-4">
               <h2 className="text-2xl font-bold text-[#142B44] text-balance">
                 Configure Practice Drill
