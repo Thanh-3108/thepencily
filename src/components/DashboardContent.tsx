@@ -1,7 +1,6 @@
 "use client";
 
 import React, { useState, useEffect, useRef } from "react";
-import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import {
   DashboardSidebar,
@@ -46,11 +45,11 @@ import {
   CheckCircle2,
   ShieldCheck,
   BookOpen,
-  ArrowUpRight,
 } from "lucide-react";
 import { usePencily } from "@/context/PencilyContext";
 import { SchoolhouseHeaderMenu } from "./SchoolhouseHeaderMenu";
 import { downloadPencilyCertificatePdf } from "@/lib/certificatePdf";
+import { detectVoicePlatform, VOICE_PLATFORM_LABELS } from "@/lib/platform";
 
 const VALID_TABS: DashboardTab[] = [
   "calendar",
@@ -88,6 +87,9 @@ export function DashboardContent({ defaultTab = "calendar" }: { defaultTab?: Das
   const {
     user,
     backendAuthenticated,
+    authChecked,
+    canHostClasses,
+    isAdminUser,
     apiNotice,
     clearNotice,
     updateUser,
@@ -160,11 +162,18 @@ export function DashboardContent({ defaultTab = "calendar" }: { defaultTab?: Das
   useEffect(() => {
     if (rawQueryTab) {
       const next = normalizeTab(rawQueryTab, defaultTab);
-      if (next !== activeTab) {
-        setActiveTab(next);
-      }
+      const restricted = !isAdminUser && (next === "videos" || next === "shop");
+      if (restricted && !authChecked) return;
+      const targetTab = restricted ? "calendar" : next;
+      queueMicrotask(() => {
+        setActiveTab((curr) => (curr === targetTab ? curr : targetTab));
+      });
+    } else if (authChecked && !isAdminUser && (activeTab === "videos" || activeTab === "shop")) {
+      queueMicrotask(() => {
+        setActiveTab("calendar");
+      });
     }
-  }, [rawQueryTab, defaultTab]);
+  }, [rawQueryTab, defaultTab, authChecked, isAdminUser, activeTab]);
 
   const handleBooking = (classId: string, classTitle: string) => {
     if (!backendAuthenticated) {
@@ -306,11 +315,17 @@ export function DashboardContent({ defaultTab = "calendar" }: { defaultTab?: Das
                     type="button"
                     onClick={() => {
                       setIsPointsMenuOpen(false);
-                      handleSelectTab("shop");
+                      handleSelectTab(isAdminUser ? "shop" : "profile");
                     }}
                     className="w-full py-2 rounded-xl bg-[#0F2747] hover:bg-[#1B3A63] text-white text-xs font-semibold transition-colors cursor-pointer"
                   >
-                    {isVi ? "Mở Cửa hàng đổi đặc quyền" : "Open PP Rewards Shop"}
+                    {isAdminUser
+                      ? isVi
+                        ? "Mở Cửa hàng đổi đặc quyền"
+                        : "Open PP Rewards Shop"
+                      : isVi
+                      ? "Xem hồ sơ & huy hiệu"
+                      : "View Profile & Badges"}
                   </button>
                 </div>
               )}
@@ -392,7 +407,7 @@ export function DashboardContent({ defaultTab = "calendar" }: { defaultTab?: Das
             {activeTab === "calendar" && (
               <SchoolhouseDashboard
                 onNavigateTab={handleSelectTab}
-                onOpenCreateClass={() => setIsCreateClassOpen(true)}
+                onOpenCreateClass={canHostClasses ? () => setIsCreateClassOpen(true) : undefined}
                 onOpenRequestClass={() => setIsRequestClassOpen(true)}
               />
             )}
@@ -409,9 +424,13 @@ export function DashboardContent({ defaultTab = "calendar" }: { defaultTab?: Das
                       {isVi ? "Phòng học SAT & IELTS đang mở" : "Open SAT & IELTS Rooms"}
                     </h2>
                     <p className="text-sm text-[#5A6C82] mt-1">
-                      {isVi
-                        ? "Chọn một buổi học nhóm nhỏ Digital SAT / IELTS cùng Peer Tutor hoặc tự mở phòng học mới."
-                        : "Join a peer-led small-group Digital SAT or IELTS session, or open a new study room."}
+                      {canHostClasses
+                        ? isVi
+                          ? "Chọn một buổi học nhóm nhỏ Digital SAT / IELTS cùng Peer Tutor hoặc mở phòng voice mới."
+                          : "Join a peer-led Digital SAT or IELTS session, or open a new voice room."
+                        : isVi
+                        ? "Chọn một buổi học nhóm nhỏ Digital SAT / IELTS qua Discord, Google Meet hoặc Zoom cùng Peer Tutor."
+                        : "Join a peer-led Digital SAT or IELTS voice session on Discord, Google Meet, or Zoom."}
                     </p>
                   </div>
 
@@ -423,14 +442,16 @@ export function DashboardContent({ defaultTab = "calendar" }: { defaultTab?: Das
                     >
                       {isVi ? "Đề xuất chuyên đề" : "Request Topic"}
                     </button>
-                    <button
-                      type="button"
-                      onClick={() => setIsCreateClassOpen(true)}
-                      className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-full bg-[#F7C644] hover:bg-[#eab835] text-[#0B1F3A] text-xs sm:text-sm font-bold transition-all cursor-pointer whitespace-nowrap shadow-xs"
-                    >
-                      <Plus className="w-4 h-4 text-[#0B1F3A]" />
-                      <span>{isVi ? "Mở phòng học" : "Host Room"}</span>
-                    </button>
+                    {canHostClasses && (
+                      <button
+                        type="button"
+                        onClick={() => setIsCreateClassOpen(true)}
+                        className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-full bg-[#F7C644] hover:bg-[#eab835] text-[#0B1F3A] text-xs sm:text-sm font-bold transition-all cursor-pointer whitespace-nowrap shadow-xs"
+                      >
+                        <Plus className="w-4 h-4 text-[#0B1F3A]" />
+                        <span>{isVi ? "Mở phòng học" : "Host Room"}</span>
+                      </button>
+                    )}
                   </div>
                 </div>
 
@@ -499,9 +520,13 @@ export function DashboardContent({ defaultTab = "calendar" }: { defaultTab?: Das
                     </h3>
                     <p className="text-sm text-[#64748B] max-w-md mx-auto">
                       {classes.length === 0
-                        ? isVi
-                          ? "Bạn có thể dùng nút Mở phòng học ở góc trên để tạo buổi học nhóm đầu tiên hoặc đề xuất môn bạn đang cần ôn."
-                          : "Use Host Room above to start the first session or request a topic you need help with."
+                        ? canHostClasses
+                          ? isVi
+                            ? "Bạn có thể dùng nút Mở phòng học ở góc trên để tạo buổi học nhóm đầu tiên hoặc đề xuất môn bạn đang cần ôn."
+                            : "Use Host Room above to start the first session or request a topic you need help with."
+                          : isVi
+                          ? "Các Peer Tutor sẽ sớm mở phòng mới. Bạn có thể nhấn Đề xuất chuyên đề để gửi chủ đề cần ôn."
+                          : "Peer Tutors will post new sessions soon. Use Request Topic above to suggest what you want to learn."
                         : isVi
                         ? "Thử đổi từ khóa hoặc chọn lại bộ lọc môn học."
                         : "Try clearing your search or switching subject filters."}
@@ -523,7 +548,6 @@ export function DashboardContent({ defaultTab = "calendar" }: { defaultTab?: Das
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     {filteredClasses.map((cls) => {
                       const registered = isRegistered(cls.id);
-                      const isInternalRoom = cls.meetUrl?.startsWith("/room/");
                       const showDelete = canDeleteRoom(cls.tutorId, cls.tutorName);
                       const isConfirmingDelete = confirmDeleteId === cls.id;
 
@@ -623,24 +647,24 @@ export function DashboardContent({ defaultTab = "calendar" }: { defaultTab?: Das
                                 : "Reserve Seat (+10 PP)"}
                             </button>
 
-                            {isInternalRoom ? (
-                              <Link
-                                href={cls.meetUrl}
-                                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#0F2747] hover:bg-[#1B3A63] text-white text-xs font-semibold transition-colors"
-                              >
-                                <span>{isVi ? "Vào phòng học" : "Join Room"}</span>
-                                <ArrowUpRight className="w-3.5 h-3.5 text-[#FFC83D]" />
-                              </Link>
-                            ) : (
+                            {cls.meetUrl ? (
                               <a
-                                href={cls.meetUrl || "https://meet.google.com/new"}
+                                href={cls.meetUrl}
                                 target="_blank"
                                 rel="noreferrer"
                                 className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#0F2747] hover:bg-[#1B3A63] text-white text-xs font-semibold transition-colors"
                               >
-                                <span>{isVi ? "Mở Google Meet" : "Open Meet"}</span>
+                                <span>
+                                  {isVi
+                                    ? `Vào ${VOICE_PLATFORM_LABELS[detectVoicePlatform(cls.meetUrl, cls.platform)]}`
+                                    : `Join ${VOICE_PLATFORM_LABELS[detectVoicePlatform(cls.meetUrl, cls.platform)]}`}
+                                </span>
                                 <ExternalLink className="w-3.5 h-3.5 text-[#FFC83D]" />
                               </a>
+                            ) : (
+                              <span className="text-xs font-medium text-[#64748B]">
+                                {isVi ? "Chưa có link voice" : "Link pending"}
+                              </span>
                             )}
                           </div>
                         </article>
@@ -704,7 +728,9 @@ export function DashboardContent({ defaultTab = "calendar" }: { defaultTab?: Das
             {/* TAB: TUTOR HUB (Kênh Peer Tutor) */}
             {/* ============================================================ */}
             {activeTab === "tutor-hub" && (
-              <TutorWorkspace onOpenClassStudio={() => setIsCreateClassOpen(true)} />
+              <TutorWorkspace
+                onOpenClassStudio={canHostClasses ? () => setIsCreateClassOpen(true) : undefined}
+              />
             )}
 
             {/* ============================================================ */}
@@ -959,7 +985,7 @@ export function DashboardContent({ defaultTab = "calendar" }: { defaultTab?: Das
 
             {activeTab === "academic" && <AcademicWorkspace />}
 
-            {activeTab === "videos" && (
+            {activeTab === "videos" && isAdminUser && (
               <ClassVideoLibrary
                 onGoToProfile={() => handleSelectTab("profile")}
                 onOpenExchangeShop={() => setIsExchangeShopOpen(true)}
@@ -970,11 +996,11 @@ export function DashboardContent({ defaultTab = "calendar" }: { defaultTab?: Das
             {activeTab === "leaderboard" && (
               <DashboardLeaderboard
                 onGoToClasses={() => handleSelectTab("classes")}
-                onGoToVideos={() => handleSelectTab("videos")}
+                onGoToVideos={isAdminUser ? () => handleSelectTab("videos") : undefined}
               />
             )}
 
-            {activeTab === "shop" && <DashboardShop onSelectTab={handleSelectTab} />}
+            {activeTab === "shop" && isAdminUser && <DashboardShop onSelectTab={handleSelectTab} />}
 
             {activeTab === "settings" && (
               <DashboardSettings
@@ -988,11 +1014,13 @@ export function DashboardContent({ defaultTab = "calendar" }: { defaultTab?: Das
       </div>
 
       {/* Unified Modals */}
-      <PPExchangeShopModal
-        isOpen={isExchangeShopOpen}
-        onClose={() => setIsExchangeShopOpen(false)}
-        onGoToVideos={() => handleSelectTab("videos")}
-      />
+      {isAdminUser && (
+        <PPExchangeShopModal
+          isOpen={isExchangeShopOpen}
+          onClose={() => setIsExchangeShopOpen(false)}
+          onGoToVideos={() => handleSelectTab("videos")}
+        />
+      )}
 
       <TutorApplicationModal
         isOpen={isApplyTutorOpen}
@@ -1012,20 +1040,22 @@ export function DashboardContent({ defaultTab = "calendar" }: { defaultTab?: Das
         }}
       />
 
-      <TutorClassStudioDrawer
-        isOpen={isCreateClassOpen}
-        onClose={() => setIsCreateClassOpen(false)}
-        tutorName={user.name}
-        tutorSchool={user.school}
-        onSubmitCreate={async (data) => {
-          await addClass(data);
-          showToast(
-            isVi
-              ? `Đã tạo lớp "${data.title}" thành công!`
-              : `Class "${data.title}" created successfully!`
-          );
-        }}
-      />
+      {canHostClasses && (
+        <TutorClassStudioDrawer
+          isOpen={isCreateClassOpen}
+          onClose={() => setIsCreateClassOpen(false)}
+          tutorName={user.name}
+          tutorSchool={user.school}
+          onSubmitCreate={async (data) => {
+            await addClass(data);
+            showToast(
+              isVi
+                ? `Đã mở phòng "${data.title}" thành công!`
+                : `Room "${data.title}" created successfully!`
+            );
+          }}
+        />
+      )}
 
       <EditProfileModal
         isOpen={isEditProfileOpen}

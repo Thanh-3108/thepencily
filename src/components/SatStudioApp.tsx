@@ -22,20 +22,25 @@ import {
   deletePublicSatQuestion,
   deletePublicSatQuestionsBatch,
   deriveStudentDisplayName,
-  fetchPublicSatQuestions,
   fetchUserSatHistory,
+  hydrateSatQuestionsByIds,
   mergeCloudAndLocalAttempts,
   mergeCloudAndLocalSessions,
   sanitizeDocId,
   savePublicSatQuestionFixAndReport,
   savePublicSatQuestions,
   saveUserSatSessionAndAttempts,
+  SatSyncProgress,
+  syncPublicSatQuestionsFast,
   updateUserSatPreferences,
   upsertPublicSatQuestion,
 } from '../utils/satSupabaseSync';
 import { mergeImportedQuestionsNoDuplicates } from '../utils/bankCleanup';
 import {
+  loadCloudSatBankCache,
   loadImportedQuestionsFromDb,
+  patchCloudSatBankCache,
+  saveCloudSatBankCache,
   saveImportedQuestionsToDb,
 } from '../utils/localDb';
 import { calculateRollingScore } from '../utils/scoring';
@@ -98,7 +103,7 @@ export function SatStudioApp() {
       email: pencilyUser.email || null,
       displayName: pencilyUser.name || null,
     };
-  }, [isLoggedIn, pencilyUser?.id, pencilyUser?.email, pencilyUser?.name]);
+  }, [isLoggedIn, pencilyUser]);
 
   const isAdmin =
     pencilyUser?.platformRole === 'admin' ||
@@ -110,10 +115,19 @@ export function SatStudioApp() {
   const [cloudDocIds, setCloudDocIds] = useState<Set<string>>(new Set());
   const [cloudFixCounts, setCloudFixCounts] = useState<Record<string, number>>({});
   const [isSyncingCloud, setIsSyncingCloud] = useState(false);
+  const [isLoadingCloudBank, setIsLoadingCloudBank] = useState(false);
+  const [cloudSyncProgress, setCloudSyncProgress] = useState<SatSyncProgress | null>(null);
   const [cloudSyncNote, setCloudSyncNote] = useState<string>('');
   const [accountSyncNote, setAccountSyncNote] = useState<string>('');
   const questionsRef = useRef<SATQuestion[]>(questions);
-  questionsRef.current = questions;
+  const cloudDocIdsRef = useRef<Set<string>>(cloudDocIds);
+  const cloudUpdatedAtRef = useRef<Record<string, string>>({});
+  const hydrationInFlightRef = useRef<Map<string, Promise<void>>>(new Map());
+
+  useEffect(() => {
+    questionsRef.current = questions;
+    cloudDocIdsRef.current = cloudDocIds;
+  }, [questions, cloudDocIds]);
 
   const [assistantOpen, setAssistantOpen] = useState(false);
   const [assistantQuestionId, setAssistantQuestionId] = useState<string | null>(null);
@@ -131,50 +145,206 @@ export function SatStudioApp() {
     [satUser, studentName]
   );
 
-  // Hydrate large imported question banks from IndexedDB on initial mount
+  const hydrateQuestionsByIds = async (rawIds: string[]): Promise<SATQuestion[]> => {
+    const cleanRequested = Array.from(new Set(rawIds.map((id) => id.trim()).filter(Boolean)));
+    if (cleanRequested.length === 0) return [];
+
+    // Wait on any already in-flight hydration requests for overlapping IDs
+    const waitPromises: Promise<void>[] = [];
+    const missingIds: string[] = [];
+
+    for (const id of cleanRequested) {
+      const existing = questionsRef.current.find(
+        (q) => q.id === id || sanitizeDocId(q.id) === sanitizeDocId(id)
+      );
+      if (existing && !existing.needsHydration) continue;
+
+      const inFlight = hydrationInFlightRef.current.get(id);
+      if (inFlight) {
+        waitPromises.push(inFlight);
+      } else {
+        missingIds.push(id);
+      }
+    }
+
+    if (missingIds.length > 0) {
+      const fetchPromise = (async () => {
+        const res = await hydrateSatQuestionsByIds(missingIds);
+        if (res.questions.length > 0) {
+          const hydratedById = new Map<string, SATQuestion>();
+          for (const hq of res.questions) {
+            hydratedById.set(hq.id, hq);
+            hydratedById.set(sanitizeDocId(hq.id), hq);
+          }
+
+          setQuestions((prev) =>
+            prev.map((q) => {
+              const match = hydratedById.get(q.id) || hydratedById.get(sanitizeDocId(q.id));
+              return match ? mergeCloudQuestionWithLocalVisuals(match, q) : q;
+            })
+          );
+
+          setActiveSession((prev) =>
+            prev
+              ? {
+                  ...prev,
+                  questions: prev.questions.map((q) => {
+                    const match =
+                      hydratedById.get(q.id) || hydratedById.get(sanitizeDocId(q.id));
+                    return match ? mergeCloudQuestionWithLocalVisuals(match, q) : q;
+                  }),
+                }
+              : null
+          );
+
+          if (Object.keys(res.fixCounts).length > 0) {
+            setCloudFixCounts((prev) => ({ ...prev, ...res.fixCounts }));
+          }
+          if (Object.keys(res.updatedAtById).length > 0) {
+            cloudUpdatedAtRef.current = {
+              ...cloudUpdatedAtRef.current,
+              ...res.updatedAtById,
+            };
+          }
+
+          void patchCloudSatBankCache({
+            upsertQuestions: res.questions,
+            fixCountsPatch: res.fixCounts,
+            updatedAtPatch: res.updatedAtById,
+            sanitizeId: sanitizeDocId,
+          });
+        }
+      })();
+
+      for (const id of missingIds) {
+        hydrationInFlightRef.current.set(id, fetchPromise);
+      }
+      try {
+        await fetchPromise;
+      } finally {
+        for (const id of missingIds) {
+          if (hydrationInFlightRef.current.get(id) === fetchPromise) {
+            hydrationInFlightRef.current.delete(id);
+          }
+        }
+      }
+    }
+
+    if (waitPromises.length > 0) {
+      await Promise.all(waitPromises);
+    }
+
+    const wantedSet = new Set(cleanRequested.map(sanitizeDocId));
+    return questionsRef.current.filter(
+      (q) => wantedSet.has(sanitizeDocId(q.id)) || cleanRequested.includes(q.id)
+    );
+  };
+
+  useEffect(() => {
+    if (assistantOpen && assistantQuestion?.needsHydration) {
+      void hydrateQuestionsByIds([assistantQuestion.id]);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [assistantOpen, assistantQuestion?.id, assistantQuestion?.needsHydration]);
+
+  // Boot SAT Question Bank: instant IndexedDB hydration (<100ms) + fast delta/parallel Supabase sync
   useEffect(() => {
     let active = true;
-    void loadImportedQuestionsFromDb().then((dbImported) => {
+
+    const bootBank = async () => {
+      const [cloudCache, dbImported] = await Promise.all([
+        loadCloudSatBankCache(),
+        loadImportedQuestionsFromDb(),
+      ]);
       if (!active) return;
-      if (dbImported && dbImported.length > 0) {
+
+      const localImportedOnly = Array.isArray(dbImported) ? dbImported : [];
+      if (cloudCache && cloudCache.questions.length > 0) {
+        const cachedDocSet = new Set(cloudCache.docIds);
+        cloudUpdatedAtRef.current = cloudCache.updatedAtById || {};
+        setCloudDocIds(cachedDocSet);
+        setCloudFixCounts(cloudCache.fixCounts || {});
+
+        const cloudByDocId = new Map(
+          cloudCache.questions.map((q) => [sanitizeDocId(q.id), q])
+        );
+        const unsyncedLocal = localImportedOnly.filter(
+          (q) => !cloudByDocId.has(sanitizeDocId(q.id))
+        );
+        setQuestions(mergeBuiltInQuestions([...cloudCache.questions, ...unsyncedLocal]));
+      } else if (localImportedOnly.length > 0) {
         setQuestions((prev) => {
           const existingIds = new Set(prev.map((q) => q.id));
-          const mergedImported = [
-            ...prev.filter((q) => q.source === 'imported'),
-            ...dbImported.filter((q) => !existingIds.has(q.id)),
-          ];
           return mergeBuiltInQuestions([
-            ...mergedImported,
-            ...prev.filter((q) => q.source === 'built-in'),
+            ...prev.filter((q) => q.source === 'imported'),
+            ...localImportedOnly.filter((q) => !existingIds.has(q.id)),
           ]);
         });
       }
       setDbHydrated(true);
-    });
-    return () => {
-      active = false;
-    };
-  }, []);
 
-  // Load public SAT question bank from Supabase (graceful no-op if tables not created yet)
-  useEffect(() => {
-    let active = true;
-    void fetchPublicSatQuestions().then((res) => {
-      if (!active || !res.available) return;
-      setCloudDocIds(res.docIds);
-      setCloudFixCounts(res.fixCounts);
-      if (res.questions.length > 0) {
+      setIsLoadingCloudBank(true);
+      const mergeCloudListIntoState = (
+        cloudList: SATQuestion[],
+        docIdSet: Set<string>,
+        fixCountsMap: Record<string, number>
+      ) => {
+        if (!active) return;
+        setCloudDocIds(docIdSet);
+        setCloudFixCounts(fixCountsMap);
+
         setQuestions((prev) => {
-          const localById = new Map(prev.map((q) => [q.id, q]));
-          const cloudMerged = res.questions.map((cq) =>
-            mergeCloudQuestionWithLocalVisuals(cq, localById.get(cq.id))
+          const prevById = new Map(prev.map((q) => [q.id, q]));
+          const cloudIds = new Set<string>();
+          const cloudMerged = cloudList.map((cq) => {
+            cloudIds.add(cq.id);
+            cloudIds.add(sanitizeDocId(cq.id));
+            return mergeCloudQuestionWithLocalVisuals(cq, prevById.get(cq.id));
+          });
+          // Keep purely local unsynced imported questions (not yet in server manifest)
+          const remainingLocal = prev.filter(
+            (q) =>
+              q.source === 'imported' &&
+              !cloudIds.has(q.id) &&
+              !docIdSet.has(sanitizeDocId(q.id))
           );
-          const cloudIds = new Set(cloudMerged.map((q) => q.id));
-          const remainingLocal = prev.filter((q) => !cloudIds.has(q.id));
           return mergeBuiltInQuestions([...cloudMerged, ...remainingLocal]);
         });
+      };
+
+      const res = await syncPublicSatQuestionsFast({
+        cached: cloudCache,
+        onBatch: (batch) => {
+          if (!active) return;
+          setCloudSyncProgress(batch.progress);
+          cloudUpdatedAtRef.current = batch.updatedAtById;
+          mergeCloudListIntoState(batch.questions, batch.docIds, batch.fixCounts);
+        },
+      });
+
+      if (!active) return;
+      setIsLoadingCloudBank(false);
+      setCloudSyncProgress(null);
+
+      if (!res.available) return;
+
+      cloudUpdatedAtRef.current = res.updatedAtById;
+      if (!res.upToDate || !cloudCache) {
+        mergeCloudListIntoState(res.questions, res.docIds, res.fixCounts);
+        void saveCloudSatBankCache({
+          questions: res.questions,
+          docIds: Array.from(res.docIds),
+          fixCounts: res.fixCounts,
+          updatedAtById: res.updatedAtById,
+          syncedAt: new Date().toISOString(),
+        });
+      } else {
+        setCloudDocIds(res.docIds);
+        setCloudFixCounts(res.fixCounts);
       }
-    });
+    };
+
+    void bootBank();
     return () => {
       active = false;
     };
@@ -250,6 +420,22 @@ export function SatStudioApp() {
     setIsSyncingCloud(true);
     setCloudSyncNote(`Publishing ${imported.length} questions to Supabase...`);
     const saved = await savePublicSatQuestions(imported, satUser.uid);
+    if (saved > 0) {
+      const nowIso = new Date().toISOString();
+      const updatedAtPatch: Record<string, string> = {};
+      const nextDocIds = new Set(cloudDocIdsRef.current);
+      for (const q of imported) {
+        const docId = sanitizeDocId(q.id);
+        nextDocIds.add(docId);
+        updatedAtPatch[docId] = nowIso;
+      }
+      setCloudDocIds(nextDocIds);
+      void patchCloudSatBankCache({
+        upsertQuestions: imported,
+        updatedAtPatch,
+        sanitizeId: sanitizeDocId,
+      });
+    }
     setCloudSyncNote(
       saved > 0
         ? `Published ${saved} questions to Supabase Question Bank.`
@@ -345,6 +531,13 @@ export function SatStudioApp() {
 
     setAssistantOpen(false);
     setActiveSession({ config, questions: selected });
+
+    const needsHydrationIds = selected
+      .filter((q) => q.needsHydration)
+      .map((q) => q.id);
+    if (needsHydrationIds.length > 0) {
+      void hydrateQuestionsByIds(needsHydrationIds);
+    }
   };
 
   useEffect(() => {
@@ -381,11 +574,28 @@ export function SatStudioApp() {
   const handleImportQuestions = (imported: SATQuestion[]) => {
     const merged = mergeImportedQuestionsNoDuplicates(questionsRef.current, imported);
     setQuestions(merged.nextQuestions);
+    void saveImportedQuestionsToDb(merged.nextQuestions);
 
     if (satUser && isAdmin && merged.toPersist.length > 0) {
       setIsSyncingCloud(true);
       void savePublicSatQuestions(merged.toPersist, satUser.uid)
         .then((saved) => {
+          if (saved > 0) {
+            const nowIso = new Date().toISOString();
+            const updatedAtPatch: Record<string, string> = {};
+            const nextDocIds = new Set(cloudDocIdsRef.current);
+            for (const q of merged.toPersist) {
+              const docId = sanitizeDocId(q.id);
+              nextDocIds.add(docId);
+              updatedAtPatch[docId] = nowIso;
+            }
+            setCloudDocIds(nextDocIds);
+            void patchCloudSatBankCache({
+              upsertQuestions: merged.toPersist,
+              updatedAtPatch,
+              sanitizeId: sanitizeDocId,
+            });
+          }
           setCloudSyncNote(
             saved > 0
               ? `Published ${saved} questions to Supabase Question Bank.`
@@ -400,8 +610,21 @@ export function SatStudioApp() {
 
   const handleDeleteQuestion = (id: string) => {
     const cleanId = sanitizeDocId(id);
-    setQuestions((prev) => prev.filter((q) => q.id !== id && sanitizeDocId(q.id) !== cleanId));
+    setQuestions((prev) => {
+      const next = prev.filter((q) => q.id !== id && sanitizeDocId(q.id) !== cleanId);
+      void saveImportedQuestionsToDb(next);
+      return next;
+    });
     if (satUser && isAdmin && cloudDocIds.has(cleanId)) {
+      setCloudDocIds((prev) => {
+        const next = new Set(prev);
+        next.delete(cleanId);
+        return next;
+      });
+      void patchCloudSatBankCache({
+        deleteDocIds: [cleanId],
+        sanitizeId: sanitizeDocId,
+      });
       void deletePublicSatQuestion(id);
     }
   };
@@ -409,9 +632,23 @@ export function SatStudioApp() {
   const handleBulkDeleteQuestions = async (ids: string[], label: string): Promise<void> => {
     if (ids.length === 0) return;
     const cleanSet = new Set(ids.map((id) => sanitizeDocId(id)));
-    setQuestions((prev) => prev.filter((q) => !cleanSet.has(sanitizeDocId(q.id))));
+    setQuestions((prev) => {
+      const next = prev.filter((q) => !cleanSet.has(sanitizeDocId(q.id)));
+      void saveImportedQuestionsToDb(next);
+      return next;
+    });
     if (satUser && isAdmin) {
-      const deleted = await deletePublicSatQuestionsBatch(Array.from(cleanSet));
+      const cleanArr = Array.from(cleanSet);
+      const deleted = await deletePublicSatQuestionsBatch(cleanArr);
+      setCloudDocIds((prev) => {
+        const next = new Set(prev);
+        for (const cid of cleanSet) next.delete(cid);
+        return next;
+      });
+      void patchCloudSatBankCache({
+        deleteDocIds: cleanArr,
+        sanitizeId: sanitizeDocId,
+      });
       setCloudSyncNote(`Deleted ${deleted || ids.length} ${label}.`);
     } else {
       setCloudSyncNote(`Cleared ${ids.length} local ${label}.`);
@@ -419,32 +656,46 @@ export function SatStudioApp() {
   };
 
   const handleUpdateQuestion = (updated: SATQuestion) => {
-    setQuestions((prev) => prev.map((q) => (q.id === updated.id ? updated : q)));
+    const cleanUpdated: SATQuestion = { ...updated, needsHydration: false };
+    setQuestions((prev) => prev.map((q) => (q.id === updated.id ? cleanUpdated : q)));
     setActiveSession((prev) =>
       prev
         ? {
             ...prev,
-            questions: prev.questions.map((q) => (q.id === updated.id ? updated : q)),
+            questions: prev.questions.map((q) => (q.id === updated.id ? cleanUpdated : q)),
           }
         : null
     );
     if (satUser && isAdmin) {
-      void upsertPublicSatQuestion(updated, satUser.uid);
+      const docId = sanitizeDocId(updated.id);
+      void patchCloudSatBankCache({
+        upsertQuestions: [cleanUpdated],
+        updatedAtPatch: { [docId]: new Date().toISOString() },
+        sanitizeId: sanitizeDocId,
+      });
+      void upsertPublicSatQuestion(cleanUpdated, satUser.uid);
     }
   };
 
   const handleFixQuestion = (updated: SATQuestion, fixMeta: FixMeta) => {
-    setQuestions((prev) => prev.map((q) => (q.id === updated.id ? updated : q)));
+    const cleanUpdated: SATQuestion = { ...updated, needsHydration: false };
+    setQuestions((prev) => prev.map((q) => (q.id === updated.id ? cleanUpdated : q)));
     setActiveSession((prev) =>
       prev
         ? {
             ...prev,
-            questions: prev.questions.map((q) => (q.id === updated.id ? updated : q)),
+            questions: prev.questions.map((q) => (q.id === updated.id ? cleanUpdated : q)),
           }
         : null
     );
     if (satUser && isAdmin) {
-      void savePublicSatQuestionFixAndReport(updated, fixMeta, satUser.uid);
+      const docId = sanitizeDocId(updated.id);
+      void patchCloudSatBankCache({
+        upsertQuestions: [cleanUpdated],
+        updatedAtPatch: { [docId]: new Date().toISOString() },
+        sanitizeId: sanitizeDocId,
+      });
+      void savePublicSatQuestionFixAndReport(cleanUpdated, fixMeta, satUser.uid);
     }
   };
 
@@ -528,6 +779,7 @@ export function SatStudioApp() {
         existingAttempts={attempts}
         existingSessions={sessions}
         isAdmin={isAdmin}
+        onHydrateQuestions={hydrateQuestionsByIds}
         onCompleteSession={handleCompleteSession}
         onFixQuestion={handleFixQuestion}
         onExit={() => setActiveSession(null)}
@@ -597,7 +849,10 @@ export function SatStudioApp() {
             isAdmin={isAdmin}
             cloudDocIds={cloudDocIds}
             isSyncingCloud={isSyncingCloud}
+            isLoadingCloudBank={isLoadingCloudBank}
+            cloudSyncProgress={cloudSyncProgress}
             cloudSyncNote={cloudSyncNote}
+            onHydrateQuestions={hydrateQuestionsByIds}
             onSignIn={handleSignIn}
             onSignOut={handleSignOut}
             onSyncLocalToCloud={() => void handleSyncLocalToCloud()}

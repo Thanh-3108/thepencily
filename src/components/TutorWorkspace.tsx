@@ -1,23 +1,22 @@
 "use client";
 
 import React, { useEffect, useState, useCallback } from "react";
-import Link from "next/link";
 import {
   CheckCircle2,
   Plus,
   ExternalLink,
   Clock,
   FileText,
-  ArrowUpRight,
   GraduationCap,
 } from "lucide-react";
 import { api } from "@/lib/api";
 import { usePencily } from "@/context/PencilyContext";
 import {
-  PROGRAM_LABELS,
+  CATEGORY_LABELS,
   STATUS_LABELS,
+  VOICE_PLATFORM_LABELS,
+  detectVoicePlatform,
   type PlatformClass,
-  type ProgramType,
   type TutorApplication,
 } from "@/lib/platform";
 
@@ -31,25 +30,27 @@ interface TutorData {
 }
 
 export function TutorWorkspace({ onOpenClassStudio }: TutorWorkspaceProps) {
-  const { user, language, backendAuthenticated } = usePencily();
+  const { user, language, backendAuthenticated, canHostClasses } = usePencily();
   const isVi = language === "vi";
 
   const [data, setData] = useState<TutorData>({ application: null, classes: [] });
   const [fullName, setFullName] = useState(user.realName || user.name || "");
-  const [subjects, setSubjects] = useState("");
+  const [selectedSubjects, setSelectedSubjects] = useState<Array<"Digital SAT" | "IELTS">>(["Digital SAT"]);
   const [motivation, setMotivation] = useState("");
   const [credentialsUrl, setCredentialsUrl] = useState("");
-  const [programs, setPrograms] = useState<ProgramType[]>(["flagship"]);
   const [submitting, setSubmitting] = useState(false);
   const [feedback, setFeedback] = useState<string | null>(null);
 
   const loadData = useCallback(async () => {
     if (!backendAuthenticated) return;
     try {
-      const res = await api<TutorData>("/api/tutor/applications");
+      const [appRes, classesRes] = await Promise.all([
+        api<{ application: TutorApplication | null }>("/api/tutors"),
+        api<{ classes: PlatformClass[] }>("/api/classes?scope=mine"),
+      ]);
       setData({
-        application: res.application ?? null,
-        classes: res.classes ?? [],
+        application: appRes.application ?? null,
+        classes: classesRes.classes ?? [],
       });
     } catch {
       // Quiet fallback when backend is not configured
@@ -57,16 +58,18 @@ export function TutorWorkspace({ onOpenClassStudio }: TutorWorkspaceProps) {
   }, [backendAuthenticated]);
 
   useEffect(() => {
-    void loadData();
+    queueMicrotask(() => {
+      void loadData();
+    });
   }, [loadData]);
 
-  const toggleProgram = (prog: ProgramType) => {
-    setPrograms((prev) =>
-      prev.includes(prog)
+  const toggleSubject = (subj: "Digital SAT" | "IELTS") => {
+    setSelectedSubjects((prev) =>
+      prev.includes(subj)
         ? prev.length > 1
-          ? prev.filter((p) => p !== prog)
+          ? prev.filter((item) => item !== subj)
           : prev
-        : [...prev, prog]
+        : [...prev, subj]
     );
   };
 
@@ -83,14 +86,13 @@ export function TutorWorkspace({ onOpenClassStudio }: TutorWorkspaceProps) {
     setSubmitting(true);
     setFeedback(null);
     try {
-      await api("/api/tutor/applications", {
+      await api("/api/tutors", {
         method: "POST",
         body: JSON.stringify({
           fullName: fullName.trim(),
-          subjects: subjects.trim(),
+          subjects: selectedSubjects.join(", "),
           motivation: motivation.trim(),
           credentialsUrl: credentialsUrl.trim() || undefined,
-          programs,
         }),
       });
       setFeedback(
@@ -112,48 +114,35 @@ export function TutorWorkspace({ onOpenClassStudio }: TutorWorkspaceProps) {
     }
   };
 
-  const isApprovedTutor =
-    user.platformRole === "tutor" ||
-    user.platformRole === "academic" ||
-    user.platformRole === "admin" ||
-    data.application?.status === "approved";
+  const isApprovedTutor = canHostClasses || data.application?.status === "approved";
 
   const hasSubmittedApp = Boolean(data.application);
-  const hasSubmittedClass = data.classes.length > 0;
-  const hasApprovedClass = data.classes.some(
-    (c) => c.status === "approved" || c.status === "live" || c.status === "completed"
-  );
+  const hasHostedClass = data.classes.length > 0;
 
   const steps = [
     {
       num: "01",
-      labelVi: "Hồ sơ đăng ký",
+      labelVi: "Gửi đăng ký",
       labelEn: "Apply",
       done: hasSubmittedApp || isApprovedTutor,
     },
     {
       num: "02",
-      labelVi: "Xác nhận Tutor",
-      labelEn: "Approved",
+      labelVi: "Duyệt Tutor",
+      labelEn: "Verified",
       done: isApprovedTutor,
     },
     {
       num: "03",
-      labelVi: "Gửi đề cương lớp",
-      labelEn: "Draft Syllabus",
-      done: hasSubmittedClass,
+      labelVi: "Nhận giáo án",
+      labelEn: "Curriculum",
+      done: isApprovedTutor,
     },
     {
       num: "04",
-      labelVi: "Dự giờ Demo",
-      labelEn: "15m Demo",
-      done: hasApprovedClass,
-    },
-    {
-      num: "05",
-      labelVi: "Khai giảng",
-      labelEn: "Go Live",
-      done: hasApprovedClass,
+      labelVi: "Mở phòng Voice",
+      labelEn: "Open Room",
+      done: hasHostedClass,
     },
   ];
 
@@ -165,34 +154,34 @@ export function TutorWorkspace({ onOpenClassStudio }: TutorWorkspaceProps) {
           <h2 className="font-editorial text-2xl sm:text-3xl font-semibold text-[#0F2747]">
             {isVi ? "Kênh Peer Tutor" : "Peer Tutor Studio"}
           </h2>
-          <p className="text-sm text-[#64748B] mt-1">
+          <p className="text-sm text-[#5A6C82] mt-1">
             {isVi
-              ? "Quản lý hồ sơ giảng dạy, gửi đề cương giáo án và theo dõi các buổi học bạn phụ trách."
-              : "Manage your tutor onboarding, submit session outlines, and track classes you host."}
+              ? "Đăng ký đứng lớp Digital SAT / IELTS với giáo án có sẵn từ The Pencily và mở phòng voice Discord, Meet hoặc Zoom."
+              : "Host Digital SAT or IELTS rooms using pre-prepared Pencily slides on Discord, Meet, or Zoom."}
           </p>
         </div>
 
-        {onOpenClassStudio && (
+        {isApprovedTutor && onOpenClassStudio && (
           <button
             type="button"
             onClick={onOpenClassStudio}
             className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-full bg-[#F7C644] hover:bg-[#eab835] text-[#0B1F3A] text-xs sm:text-sm font-bold transition-all cursor-pointer self-start sm:self-auto shadow-xs"
           >
             <Plus className="w-4 h-4 text-[#0B1F3A]" />
-            <span>{isVi ? "Soạn đề cương & mở lớp" : "Draft New Class"}</span>
+            <span>{isVi ? "Mở phòng học" : "Open Study Room"}</span>
           </button>
         )}
       </div>
 
-      {/* 5-Step Journey Bar */}
-      <div className="rounded-2xl bg-white border border-[#E6E1D6] p-5">
-        <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
+      {/* 4-Step Journey Bar */}
+      <div className="rounded-2xl bg-white border border-[#0F2747]/12 p-5">
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
           {steps.map((s) => (
             <div
               key={s.num}
               className={`p-3 rounded-xl border transition-colors ${
                 s.done
-                  ? "bg-[#FAF8F4] border-[#0F2747]/30"
+                  ? "bg-[#FAF7EE] border-[#0F2747]/30"
                   : "bg-white border-[#EFECE4]"
               }`}
             >
@@ -223,10 +212,9 @@ export function TutorWorkspace({ onOpenClassStudio }: TutorWorkspaceProps) {
         </div>
       )}
 
-      {/* Main Split: Tutor Application Status / Form + My Hosted Classes */}
+      {/* Main Split: Tutor Application Status / Simplified Form + My Hosted Classes */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-        {/* Left: Application Status or Clean Form */}
-        <div className="lg:col-span-5 rounded-2xl bg-white border border-[#E6E1D6] p-6 space-y-5">
+        <div className="lg:col-span-5 rounded-2xl bg-white border border-[#0F2747]/12 p-6 space-y-5">
           <div className="flex items-center gap-2.5 pb-4 border-b border-[#EFECE4]">
             <GraduationCap className="w-5 h-5 text-[#0F2747]" />
             <h3 className="text-base font-semibold text-[#0F2747]">
@@ -239,29 +227,25 @@ export function TutorWorkspace({ onOpenClassStudio }: TutorWorkspaceProps) {
               <p className="font-semibold text-[#15803D] flex items-center gap-1.5">
                 <CheckCircle2 className="w-4 h-4" />
                 <span>
-                  {isVi ? "Bạn đã được cấp quyền Peer Tutor" : "Verified Peer Tutor"}
+                  {isVi ? "Bạn có quyền mở phòng học trên The Pencily" : "Verified Host Permissions Active"}
                 </span>
               </p>
               <p className="leading-relaxed">
                 {isVi
-                  ? "Bạn có thể soạn đề cương giáo án và đặt lịch dự giờ demo bất cứ lúc nào bằng nút Soạn đề cương & mở lớp."
-                  : "You can submit a new class outline and schedule a 15-minute demo anytime."}
+                  ? "Giáo án Digital SAT & IELTS đã được đội ngũ dự án chuẩn bị sẵn. Nhấn Mở phòng học để lên lịch và dán link Discord, Google Meet hoặc Zoom."
+                  : "Slides are prepared by The Pencily. Click Open Study Room to schedule a session and attach your Discord, Meet, or Zoom link."}
               </p>
             </div>
           ) : data.application ? (
             <div className="space-y-3 text-sm">
-              <div className="p-4 rounded-xl bg-[#FAF8F4] border border-[#E6E1D6] space-y-1.5">
-                <p className="font-semibold text-[#0F2747]">
-                  {data.application.full_name}
-                </p>
-                <p className="text-xs text-[#64748B]">
-                  {data.application.subjects}
-                </p>
+              <div className="p-4 rounded-xl bg-[#FAF7EE] border border-[#E6E1D6] space-y-1.5">
+                <p className="font-semibold text-[#0F2747]">{data.application.full_name}</p>
+                <p className="text-xs text-[#64748B]">{data.application.subjects}</p>
                 <p className="text-xs font-medium text-[#2563EB] pt-1">
                   {data.application.status === "pending"
                     ? isVi
-                      ? "Đang chờ Ban Học vụ thẩm định"
-                      : "Pending Academic review"
+                      ? "Đang chờ Ban Học vụ xác nhận"
+                      : "Pending Academic confirmation"
                     : isVi
                     ? "Cần bổ sung thêm thông tin"
                     : "Revision requested"}
@@ -289,51 +273,24 @@ export function TutorWorkspace({ onOpenClassStudio }: TutorWorkspaceProps) {
               </div>
 
               <div>
-                <label className="block text-xs font-medium text-[#334155] mb-1">
-                  {isVi ? "Môn học thế mạnh (SAT / IELTS) *" : "Subjects You Can Teach (SAT / IELTS) *"}
-                </label>
-                <input
-                  type="text"
-                  required
-                  placeholder={isVi ? "VD: Digital SAT (Math / RW), IELTS (Speaking / Writing)" : "e.g. Digital SAT Math/RW, IELTS Speaking/Writing"}
-                  value={subjects}
-                  onChange={(e) => setSubjects(e.target.value)}
-                  className="w-full px-3.5 py-2 rounded-xl border border-[#D8D1C4] focus:border-[#0F2747] focus:outline-none text-sm text-[#0F2747]"
-                />
-              </div>
-
-              <div>
                 <label className="block text-xs font-medium text-[#334155] mb-1.5">
-                  {isVi ? "Hình thức lớp mong muốn" : "Preferred Format"}
+                  {isVi ? "Môn bạn muốn dạy *" : "Subjects *"}
                 </label>
                 <div className="grid grid-cols-2 gap-2">
-                  {(
-                    [
-                      {
-                        id: "flagship" as ProgramType,
-                        labelVi: "Lớp chuyên sâu SAT / IELTS",
-                        labelEn: "Flagship SAT / IELTS",
-                      },
-                      {
-                        id: "study_buddy" as ProgramType,
-                        labelVi: "Nhóm học cùng tiến",
-                        labelEn: "Peer Study Buddy",
-                      },
-                    ]
-                  ).map((prog) => {
-                    const active = programs.includes(prog.id);
+                  {(["Digital SAT", "IELTS"] as const).map((subj) => {
+                    const active = selectedSubjects.includes(subj);
                     return (
                       <button
-                        key={prog.id}
+                        key={subj}
                         type="button"
-                        onClick={() => toggleProgram(prog.id)}
-                        className={`px-3 py-2 rounded-xl border text-xs font-semibold text-left transition-colors cursor-pointer ${
+                        onClick={() => toggleSubject(subj)}
+                        className={`px-3 py-2 rounded-xl border text-xs font-semibold transition-colors cursor-pointer ${
                           active
                             ? "bg-[#0F2747] text-white border-[#0F2747]"
                             : "bg-white text-[#384A61] border-[#0F2747]/15 hover:border-[#0F2747]"
                         }`}
                       >
-                        {isVi ? prog.labelVi : prog.labelEn}
+                        {subj}
                       </button>
                     );
                   })}
@@ -342,21 +299,20 @@ export function TutorWorkspace({ onOpenClassStudio }: TutorWorkspaceProps) {
 
               <div>
                 <label className="block text-xs font-medium text-[#334155] mb-1">
-                  {isVi ? "Chia sẻ ngắn về lý do bạn muốn làm Tutor *" : "Why do you want to tutor? *"}
+                  {isVi ? "Điểm số / Kinh nghiệm ngắn (tùy chọn)" : "Score / Short Bio (optional)"}
                 </label>
                 <textarea
-                  rows={3}
-                  required
+                  rows={2}
                   value={motivation}
                   onChange={(e) => setMotivation(e.target.value)}
-                  placeholder={isVi ? "Kinh nghiệm tự học hoặc điểm mạnh khi giảng bài cho bạn bè..." : "Your learning approach or experience helping peers..."}
+                  placeholder={isVi ? "VD: SAT 1520 hoặc IELTS 8.0, thích kèm các bạn..." : "e.g. SAT 1520 or IELTS 8.0..."}
                   className="w-full px-3.5 py-2 rounded-xl border border-[#D8D1C4] focus:border-[#0F2747] focus:outline-none text-sm text-[#0F2747] resize-none"
                 />
               </div>
 
               <div>
                 <label className="block text-xs font-medium text-[#334155] mb-1">
-                  {isVi ? "Link minh chứng thành tích (tùy chọn)" : "Credentials Link (optional)"}
+                  {isVi ? "Link chứng chỉ nếu có (tùy chọn)" : "Score Certificate URL (optional)"}
                 </label>
                 <input
                   type="url"
@@ -370,26 +326,26 @@ export function TutorWorkspace({ onOpenClassStudio }: TutorWorkspaceProps) {
               <button
                 type="submit"
                 disabled={submitting}
-                className="w-full py-2.5 rounded-xl bg-[#0F2747] hover:bg-[#1B3A63] text-white text-sm font-semibold transition-colors cursor-pointer disabled:opacity-50"
+                className="w-full py-2.5 rounded-xl bg-[#F7C644] hover:bg-[#eab835] text-[#0B1F3A] text-sm font-bold transition-colors cursor-pointer disabled:opacity-50"
               >
                 {submitting
                   ? isVi
-                    ? "Đang gửi hồ sơ..."
+                    ? "Đang gửi..."
                     : "Submitting..."
                   : isVi
-                  ? "Gửi hồ sơ ứng tuyển"
+                  ? "Gửi đăng ký Peer Tutor"
                   : "Submit Application"}
               </button>
             </form>
           )}
         </div>
 
-        {/* Right: Classes Submitted / Hosted by this Tutor */}
-        <div className="lg:col-span-7 rounded-2xl bg-white border border-[#E6E1D6] p-6 space-y-4">
+        {/* Right: Classes Hosted by this Tutor */}
+        <div className="lg:col-span-7 rounded-2xl bg-white border border-[#0F2747]/12 p-6 space-y-4">
           <div className="flex items-center justify-between pb-4 border-b border-[#EFECE4]">
             <h3 className="text-base font-semibold text-[#0F2747] flex items-center gap-2">
               <FileText className="w-4 h-4 text-[#64748B]" />
-              <span>{isVi ? "Các lớp học của bạn" : "Your Proposed & Live Classes"}</span>
+              <span>{isVi ? "Các phòng học của bạn" : "Your Scheduled Rooms"}</span>
             </h3>
             <span className="font-mono text-xs text-[#64748B] tabular-nums">
               {data.classes.length}
@@ -399,76 +355,68 @@ export function TutorWorkspace({ onOpenClassStudio }: TutorWorkspaceProps) {
           {data.classes.length === 0 ? (
             <div className="py-10 text-center space-y-2">
               <p className="text-sm font-medium text-[#0F2747]">
-                {isVi ? "Chưa có đề cương lớp nào được tạo" : "No class outlines submitted yet"}
+                {isVi ? "Chưa có phòng học nào được tạo" : "No study rooms created yet"}
               </p>
               <p className="text-xs text-[#64748B] max-w-sm mx-auto">
-                {isVi
-                  ? "Nhấn nút Soạn đề cương & mở lớp ở góc trên để tạo buổi học mẫu và gửi Ban Học vụ góp ý."
-                  : "Use Draft New Class above to prepare your session outline and book a demo slot."}
+                {isApprovedTutor
+                  ? isVi
+                    ? "Nhấn nút Mở phòng học ở góc trên để tạo buổi học SAT / IELTS với link Discord, Google Meet hoặc Zoom."
+                    : "Click Open Study Room above to schedule a SAT / IELTS session via Discord, Meet, or Zoom."
+                  : isVi
+                  ? "Chỉ Peer Tutor hoặc Admin được xác nhận mới có thể mở phòng học."
+                  : "Room hosting is available once your Peer Tutor application is approved."}
               </p>
             </div>
           ) : (
             <div className="space-y-3">
-              {data.classes.map((cls) => (
-                <div
-                  key={cls.id}
-                  className="p-4 rounded-xl bg-[#FAF8F4] border border-[#E6E1D6] space-y-2.5"
-                >
-                  <div className="flex items-start justify-between gap-3">
-                    <div>
-                      <p className="text-xs font-medium text-[#2563EB]">
-                        {PROGRAM_LABELS[cls.program_type]} · {STATUS_LABELS[cls.status]}
-                      </p>
-                      <h4 className="text-sm font-semibold text-[#0F2747] mt-0.5">
-                        {cls.title}
-                      </h4>
-                    </div>
+              {data.classes.map((cls) => {
+                const voicePlatform = detectVoicePlatform(cls.meet_url, cls.platform);
+                const platformName = VOICE_PLATFORM_LABELS[voicePlatform];
+                const subjectName = CATEGORY_LABELS[cls.category] || cls.category.toUpperCase();
 
-                    {cls.meet_url && (
-                      cls.meet_url.startsWith("/room/") ? (
-                        <Link
-                          href={cls.meet_url}
-                          className="inline-flex items-center gap-1 text-xs font-semibold text-[#0F2747] hover:text-[#2563EB] shrink-0"
-                        >
-                          <span>{isVi ? "Vào phòng" : "Open room"}</span>
-                          <ArrowUpRight className="w-3.5 h-3.5" />
-                        </Link>
-                      ) : (
+                return (
+                  <div
+                    key={cls.id}
+                    className="p-4 rounded-xl bg-[#FAF7EE] border border-[#E6E1D6] space-y-2.5"
+                  >
+                    <div className="flex items-start justify-between gap-3">
+                      <div>
+                        <p className="text-xs font-medium text-[#4F7ECB]">
+                          {subjectName} · {STATUS_LABELS[cls.status]}
+                        </p>
+                        <h4 className="text-sm font-semibold text-[#0F2747] mt-0.5">
+                          {cls.title}
+                        </h4>
+                      </div>
+
+                      {cls.meet_url && (
                         <a
                           href={cls.meet_url}
                           target="_blank"
                           rel="noreferrer"
-                          className="inline-flex items-center gap-1 text-xs font-semibold text-[#0F2747] hover:text-[#2563EB] shrink-0"
+                          className="inline-flex items-center gap-1 text-xs font-semibold text-[#0F2747] hover:text-[#4F7ECB] shrink-0"
                         >
-                          <span>Meet</span>
+                          <span>{platformName}</span>
                           <ExternalLink className="w-3.5 h-3.5" />
                         </a>
-                      )
-                    )}
-                  </div>
+                      )}
+                    </div>
 
-                  <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-[#64748B]">
-                    <span className="inline-flex items-center gap-1">
-                      <Clock className="w-3.5 h-3.5" />
-                      {isVi ? "Demo:" : "Demo:"}{" "}
-                      {new Date(cls.demo_date).toLocaleDateString("vi-VN")}
-                    </span>
-                    <span>
-                      {isVi ? "Chính thức:" : "Live:"}{" "}
-                      {new Date(cls.scheduled_time).toLocaleDateString("vi-VN")}
-                    </span>
+                    <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-[#64748B]">
+                      <span className="inline-flex items-center gap-1">
+                        <Clock className="w-3.5 h-3.5" />
+                        {new Date(cls.scheduled_time || cls.schedule).toLocaleString("vi-VN", {
+                          dateStyle: "short",
+                          timeStyle: "short",
+                        })}
+                      </span>
+                      <span>
+                        {cls.enrolled_count}/{cls.max_seats} {isVi ? "bạn" : "seats"}
+                      </span>
+                    </div>
                   </div>
-
-                  {cls.academic_feedback && (
-                    <p className="text-xs text-[#475569] pt-2 border-t border-[#E6E1D6]">
-                      <strong className="text-[#0F2747]">
-                        {isVi ? "Góp ý Academic: " : "Academic feedback: "}
-                      </strong>
-                      {cls.academic_feedback}
-                    </p>
-                  )}
-                </div>
-              ))}
+                );
+              })}
             </div>
           )}
         </div>

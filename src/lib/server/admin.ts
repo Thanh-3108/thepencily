@@ -306,26 +306,26 @@ export async function upsertClass(payload: {
   main_topics?: string;
   materials_url?: string;
   status: "draft" | "pending_demo" | "needs_revision" | "approved" | "live" | "completed" | "cancelled";
-  platform?: "web" | "discord" | "meet";
+  platform?: "discord" | "meet" | "zoom";
 }) {
   const db = getAdminClient();
 
   const classData = {
     title: payload.title,
-    category: payload.category || "khac",
+    category: payload.category || "sat",
     tutor_name: payload.tutor_name,
     tutor_school: payload.tutor_school || "The Pencily Academy",
     tutor_id: payload.tutor_id || null,
     schedule: payload.schedule || "Lịch linh hoạt",
-    meet_url: payload.meet_url || "/room/demo",
+    meet_url: payload.meet_url || "",
     max_seats: payload.max_seats || 20,
     description: payload.description || "",
-    program_type: payload.program_type || "study_buddy",
+    program_type: payload.program_type || "flagship",
     objectives: payload.objectives || "",
     main_topics: payload.main_topics || "",
     materials_url: payload.materials_url || "",
     status: payload.status || "approved",
-    platform: payload.platform || "web",
+    platform: payload.platform || "meet",
     updated_at: new Date().toISOString(),
   };
 

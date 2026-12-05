@@ -126,11 +126,11 @@ export default function AdminPage() {
   const [isCreateClassModal, setIsCreateClassModal] = useState<boolean>(false);
   const [newClassForm, setNewClassForm] = useState({
     title: "",
-    category: "toan",
+    category: "sat",
     tutor_name: "Huỳnh Công Thành",
     tutor_school: "Phổ Thông Năng Khiếu, ĐHQG-HCM",
     schedule: "Thứ 3 & Thứ 6 lúc 19:30",
-    meet_url: "/room/demo-live",
+    meet_url: "https://meet.google.com/",
     max_seats: 20,
     status: "approved",
     description: "",
@@ -2175,11 +2175,11 @@ export default function AdminPage() {
 
                   <div>
                     <label className="block text-[11px] font-black uppercase tracking-wider text-[#0F2747] mb-1">
-                      Đường Dẫn Phòng Học (Meet URL) *
+                      Đường Dẫn Voice Chat (Discord / Meet / Zoom) *
                     </label>
                     <input
-                      type="text"
-                      placeholder="/room/toan-12 hoặc https://meet.google.com/..."
+                      type="url"
+                      placeholder="https://discord.gg/... hoặc https://meet.google.com/... hoặc https://zoom.us/j/..."
                       value={currentForm.meet_url}
                       onChange={(e) => setForm({ meet_url: e.target.value })}
                       className="w-full px-3 py-2 rounded-xs border-2 border-slate-300 focus:border-[#0F2747] focus:outline-none font-mono"

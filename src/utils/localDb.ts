@@ -380,6 +380,28 @@ export async function bakePdfVisualsForCloud(
   return out;
 }
 
+export const CLOUD_SAT_CACHE_KEY = 'cloud_sat_bank_v1';
+
+export interface CloudSatBankCache {
+  questions: SATQuestion[];
+  docIds: string[];
+  fixCounts: Record<string, number>;
+  updatedAtById: Record<string, string>;
+  syncedAt: string;
+}
+
+/**
+ * Strips volatile runtime-only flags (`needsHydration`, `hasVisualAsset`) before persisting
+ * full question payloads to Supabase or IndexedDB clean records.
+ */
+export function stripRuntimeQuestionMeta(q: SATQuestion): SATQuestion {
+  if (q.needsHydration === undefined && q.hasVisualAsset === undefined) return q;
+  const copy = { ...q };
+  delete copy.needsHydration;
+  delete copy.hasVisualAsset;
+  return copy;
+}
+
 /**
  * Saves the full imported question bank (even 5,000+ questions) into IndexedDB
  * without hitting localStorage's ~5MB quota.
@@ -426,5 +448,106 @@ export async function loadImportedQuestionsFromDb(): Promise<SATQuestion[] | nul
     } catch {
       resolve(null);
     }
+  });
+}
+
+export async function saveCloudSatBankCache(cache: CloudSatBankCache): Promise<void> {
+  const db = await openDb();
+  if (!db) return;
+
+  await new Promise<void>((resolve) => {
+    try {
+      const tx = db.transaction(STORE_KV, 'readwrite');
+      tx.objectStore(STORE_KV).put({
+        key: CLOUD_SAT_CACHE_KEY,
+        value: cache,
+        updatedAt: cache.syncedAt,
+      });
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => resolve();
+      tx.onabort = () => resolve();
+    } catch {
+      resolve();
+    }
+  });
+}
+
+export async function loadCloudSatBankCache(): Promise<CloudSatBankCache | null> {
+  const db = await openDb();
+  if (!db) return null;
+
+  return new Promise((resolve) => {
+    try {
+      const tx = db.transaction(STORE_KV, 'readonly');
+      const req = tx.objectStore(STORE_KV).get(CLOUD_SAT_CACHE_KEY);
+      req.onsuccess = () => {
+        const rec = req.result as { key: string; value?: CloudSatBankCache } | undefined;
+        if (rec?.value && Array.isArray(rec.value.questions)) {
+          resolve(rec.value);
+        } else {
+          resolve(null);
+        }
+      };
+      req.onerror = () => resolve(null);
+    } catch {
+      resolve(null);
+    }
+  });
+}
+
+export async function patchCloudSatBankCache(params: {
+  upsertQuestions?: SATQuestion[];
+  deleteDocIds?: string[];
+  fixCountsPatch?: Record<string, number>;
+  updatedAtPatch?: Record<string, string>;
+  sanitizeId: (rawId: string) => string;
+}): Promise<void> {
+  const existing = await loadCloudSatBankCache();
+  if (!existing) return;
+
+  const { upsertQuestions = [], deleteDocIds = [], fixCountsPatch, updatedAtPatch, sanitizeId } = params;
+  const deleteSet = new Set(deleteDocIds.map(sanitizeId));
+  const upsertByDocId = new Map<string, SATQuestion>();
+  for (const q of upsertQuestions) {
+    upsertByDocId.set(sanitizeId(q.id), q);
+  }
+
+  const nextDocIdSet = new Set(existing.docIds.filter((id) => !deleteSet.has(id)));
+  const nextQuestions: SATQuestion[] = [];
+  const seenDocIds = new Set<string>();
+
+  for (const q of existing.questions) {
+    const docId = sanitizeId(q.id);
+    if (deleteSet.has(docId)) continue;
+    const replacement = upsertByDocId.get(docId);
+    if (replacement) {
+      nextQuestions.push(replacement);
+      nextDocIdSet.add(docId);
+      seenDocIds.add(docId);
+    } else {
+      nextQuestions.push(q);
+      seenDocIds.add(docId);
+    }
+  }
+
+  for (const [docId, q] of upsertByDocId.entries()) {
+    if (!seenDocIds.has(docId) && !deleteSet.has(docId)) {
+      nextQuestions.unshift(q);
+      nextDocIdSet.add(docId);
+    }
+  }
+
+  const nextFixCounts = { ...existing.fixCounts, ...(fixCountsPatch || {}) };
+  const nextUpdatedAtById = { ...existing.updatedAtById, ...(updatedAtPatch || {}) };
+  for (const delId of deleteSet) {
+    delete nextUpdatedAtById[delId];
+  }
+
+  await saveCloudSatBankCache({
+    questions: nextQuestions,
+    docIds: Array.from(nextDocIdSet),
+    fixCounts: nextFixCounts,
+    updatedAtById: nextUpdatedAtById,
+    syncedAt: new Date().toISOString(),
   });
 }

@@ -81,6 +81,10 @@ export interface SATQuestion {
   rationale: string; // Official SAT Educator Suite rationale
   source: 'built-in' | 'imported';
   importedAt?: string;
+  /** True when loaded as a lightweight bank index record before full choices/images are hydrated on demand */
+  needsHydration?: boolean;
+  /** True when the full cloud record contains baked prompt, figure, or choice images */
+  hasVisualAsset?: boolean;
 }
 
 export interface HighlightAnnotation {

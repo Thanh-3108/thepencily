@@ -58,9 +58,9 @@ const TOUR_STEPS: TourStepConfig[] = [
     titleVi: "Pencily Points (PP)",
     titleEn: "Pencily Points (PP)",
     dialogueVi:
-      "Tích lũy điểm khi tham dự lớp hoặc giúp đỡ bạn học để đổi tài liệu và buổi cố vấn 1-1 tại Cửa hàng PP.",
+      "Tích lũy điểm Pencily Points khi tham dự buổi học hoặc đề xuất chuyên đề để ghi nhận thành tích trên bảng xếp hạng.",
     dialogueEn:
-      "Earn points as you attend rooms and help peers, then redeem them in the PP Shop.",
+      "Earn Pencily Points as you attend sessions and suggest study topics to climb the community leaderboard.",
     preferredPlacement: "bottom",
   },
   {
@@ -136,11 +136,13 @@ export function OnboardingTourModal({
 
   useEffect(() => {
     if (!isOpen) {
-      setStepIdx(0);
-      setTargetRect(null);
+      queueMicrotask(() => {
+        setStepIdx(0);
+        setTargetRect(null);
+      });
       return;
     }
-    updateSpotlight();
+    queueMicrotask(updateSpotlight);
     window.addEventListener("resize", updateSpotlight);
     return () => window.removeEventListener("resize", updateSpotlight);
   }, [isOpen, stepIdx, updateSpotlight]);

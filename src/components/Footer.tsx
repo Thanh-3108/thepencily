@@ -40,8 +40,8 @@ export function Footer() {
                 </Link>
               </li>
               <li>
-                <Link href="/dashboard?tab=videos" className="hover:text-[#4F7ECB] transition-colors">
-                  {isVi ? "Thư viện video" : "Video Library"}
+                <Link href="/dashboard?tab=calendar" className="hover:text-[#4F7ECB] transition-colors">
+                  {isVi ? "Lịch học tuần" : "Weekly Schedule"}
                 </Link>
               </li>
               <li>

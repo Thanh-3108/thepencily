@@ -85,8 +85,8 @@ export const SHOP_ITEMS: ShopItem[] = [
     descVi: "Gặp trực tiếp Peer Tutor 30 phút để tháo gỡ bài khó, luyện IELTS Speaking hoặc nhận góp ý bài luận.",
     descEn: "Book a 30-minute 1-on-1 session for tough homework, IELTS Speaking drills, or essay feedback.",
     cost: 50,
-    deliveryVi: "Phòng học trực tuyến",
-    deliveryEn: "Live Web Room",
+    deliveryVi: "Phòng voice trực tuyến",
+    deliveryEn: "Live Voice Session",
   },
 ];
 

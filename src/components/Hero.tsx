@@ -52,8 +52,8 @@ export function Hero({ onApplyTutorClick }: HeroProps) {
 
             <p className="text-base sm:text-lg text-[#384A61] max-w-xl leading-relaxed">
               {isVi
-                ? "Không gian học nhóm & kèm cặp đồng đẳng phi lợi nhuận — tập trung chuyên sâu cho Digital SAT và IELTS."
-                : "A warm, non-profit peer-learning community focused exclusively on Digital SAT and IELTS."}
+                ? "Không gian học tập Digital SAT và IELTS free, vận hành bởi học sinh."
+                : "A free Digital SAT and IELTS study space run by students."}
             </p>
 
             {/* Signature Golden Primary Pill + Clean Outlined Secondary Pill */}

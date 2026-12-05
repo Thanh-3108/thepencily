@@ -52,7 +52,7 @@ export function DashboardSidebar({
   isMobileOpen = false,
   onCloseMobile,
 }: DashboardSidebarProps) {
-  const { user, language } = usePencily();
+  const { user, language, canHostClasses, isAdminUser } = usePencily();
   const isVi = language === "vi";
   const showAcademic = isReviewer(user.platformRole);
 
@@ -68,7 +68,9 @@ export function DashboardSidebar({
   }> = [
     { id: "calendar", label: isVi ? "Lịch học tuần" : "Schedule", icon: Calendar },
     { id: "classes", label: isVi ? "Phòng học" : "Study Rooms", icon: BookOpen },
-    { id: "videos", label: isVi ? "Thư viện video" : "Video Library", icon: Video },
+    ...(isAdminUser
+      ? [{ id: "videos" as DashboardTab, label: isVi ? "Thư viện video" : "Video Library", icon: Video }]
+      : []),
   ];
 
   const communityItems: Array<{
@@ -77,8 +79,12 @@ export function DashboardSidebar({
     icon: React.ComponentType<{ className?: string }>;
   }> = [
     { id: "leaderboard", label: isVi ? "Bảng xếp hạng" : "Leaderboard", icon: Trophy },
-    { id: "shop", label: isVi ? "Cửa hàng PP" : "PP Shop", icon: ShoppingBag },
-    { id: "tutor-hub", label: isVi ? "Kênh Peer Tutor" : "Tutor Studio", icon: GraduationCap },
+    ...(isAdminUser
+      ? [{ id: "shop" as DashboardTab, label: isVi ? "Cửa hàng PP" : "PP Shop", icon: ShoppingBag }]
+      : []),
+    ...(canHostClasses
+      ? [{ id: "tutor-hub" as DashboardTab, label: isVi ? "Kênh Peer Tutor" : "Tutor Studio", icon: GraduationCap }]
+      : []),
     { id: "become-tutor", label: isVi ? "Đăng ký Tutor" : "Apply as Tutor", icon: Sparkles },
     ...(showAcademic
       ? [{ id: "academic" as DashboardTab, label: "Academic", icon: ShieldCheck }]

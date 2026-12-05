@@ -5,6 +5,14 @@ import {
   QuestionAttempt,
   SATQuestion,
 } from '../types/sat';
+import {
+  SAT_LEAN_INDEX_SELECT,
+  SAT_MAX_ROWS_CAP,
+  SAT_PAGE_SIZE,
+  mapFullRowToQuestion,
+  mapLeanRowToQuestion,
+} from './satQuestionProjection';
+import { CloudSatBankCache, stripRuntimeQuestionMeta } from './localDb';
 
 export function sanitizeDocId(rawId: string): string {
   return rawId.replace(/[^a-zA-Z0-9._-]/g, '_').slice(0, 140) || `q-${Date.now()}`;
@@ -32,77 +40,520 @@ export interface SatPublicLoadResult {
   questions: SATQuestion[];
   docIds: Set<string>;
   fixCounts: Record<string, number>;
+  updatedAtById: Record<string, string>;
   available: boolean;
+  upToDate?: boolean;
+}
+
+export interface SatSyncProgress {
+  loaded: number;
+  total: number;
+}
+
+export interface SatSyncBatchUpdate {
+  questions: SATQuestion[];
+  docIds: Set<string>;
+  fixCounts: Record<string, number>;
+  updatedAtById: Record<string, string>;
+  progress: SatSyncProgress;
+}
+
+interface ManifestRow {
+  id: string;
+  updatedAt: string;
+  fixCount: number;
+  hasVisual: boolean;
+}
+
+async function runWithConcurrency<T, R>(
+  items: T[],
+  limit: number,
+  worker: (item: T, index: number) => Promise<R>
+): Promise<R[]> {
+  if (items.length === 0) return [];
+  const results = new Array<R>(items.length);
+  let nextIdx = 0;
+
+  async function runWorker() {
+    while (nextIdx < items.length) {
+      const idx = nextIdx++;
+      results[idx] = await worker(items[idx], idx);
+    }
+  }
+
+  const count = Math.min(limit, items.length);
+  await Promise.all(Array.from({ length: count }, () => runWorker()));
+  return results;
+}
+
+async function fetchManifestDirect(): Promise<{
+  available: boolean;
+  rows: ManifestRow[];
+}> {
+  if (!isSupabaseConfigured || !supabase) {
+    return { available: false, rows: [] };
+  }
+  const sb = supabase;
+  try {
+    const [{ count, error: countError }, visualPromptRes, visualChoiceRes] =
+      await Promise.all([
+        sb.from('sat_questions').select('id', { count: 'exact', head: true }),
+        sb
+          .from('sat_questions')
+          .select('id')
+          .not('payload->>imageUrl', 'is', null)
+          .order('id', { ascending: true })
+          .range(0, SAT_PAGE_SIZE - 1),
+        sb
+          .from('sat_questions')
+          .select('id')
+          .ilike('payload->>choices', '%"imageUrl":%')
+          .order('id', { ascending: true })
+          .range(0, SAT_PAGE_SIZE - 1),
+      ]);
+
+    if (countError) {
+      return { available: false, rows: [] };
+    }
+
+    const visualIds = new Set<string>();
+    for (const r of (visualPromptRes.data || []) as Array<{ id: string }>) {
+      if (r.id) visualIds.add(String(r.id));
+    }
+    for (const r of (visualChoiceRes.data || []) as Array<{ id: string }>) {
+      if (r.id) visualIds.add(String(r.id));
+    }
+
+    const total = Math.min(count || 0, SAT_MAX_ROWS_CAP);
+    if (total === 0) {
+      return { available: true, rows: [] };
+    }
+
+    const offsets: number[] = [];
+    for (let off = 0; off < total; off += SAT_PAGE_SIZE) {
+      offsets.push(off);
+    }
+
+    const pages = await runWithConcurrency(offsets, 6, async (off) => {
+      const { data, error } = await sb
+        .from('sat_questions')
+        .select('id, updated_at, fix_count')
+        .order('id', { ascending: true })
+        .range(off, off + SAT_PAGE_SIZE - 1);
+      if (error || !data) return [];
+      return data as Array<{
+        id: string;
+        updated_at?: string | null;
+        fix_count?: number | null;
+      }>;
+    });
+
+    const rows: ManifestRow[] = [];
+    for (const page of pages) {
+      for (const r of page) {
+        const id = String(r.id);
+        rows.push({
+          id,
+          updatedAt: typeof r.updated_at === 'string' ? r.updated_at : '',
+          fixCount: typeof r.fix_count === 'number' && r.fix_count > 0 ? r.fix_count : 0,
+          hasVisual: visualIds.has(id),
+        });
+      }
+    }
+    return { available: true, rows };
+  } catch {
+    return { available: false, rows: [] };
+  }
+}
+
+async function fetchManifest(): Promise<{
+  available: boolean;
+  viaApi: boolean;
+  rows: ManifestRow[];
+}> {
+  if (typeof window !== 'undefined') {
+    try {
+      const res = await fetch('/api/sat/questions?mode=manifest', {
+        cache: 'no-store',
+      });
+      if (res.ok) {
+        const json = (await res.json()) as {
+          available?: boolean;
+          rows?: ManifestRow[];
+        };
+        if (json.available && Array.isArray(json.rows)) {
+          return { available: true, viaApi: true, rows: json.rows };
+        }
+      }
+    } catch {
+      // Fallback to direct Supabase query below
+    }
+  }
+
+  const direct = await fetchManifestDirect();
+  return { available: direct.available, viaApi: false, rows: direct.rows };
+}
+
+async function fetchIndexPage(params: {
+  offset: number;
+  limit: number;
+  preferApi: boolean;
+  visualDocIds: ReadonlySet<string>;
+}): Promise<{
+  items: SATQuestion[];
+  docIds: string[];
+  fixCounts: Record<string, number>;
+  updatedAtById: Record<string, string>;
+}> {
+  const { offset, limit, preferApi, visualDocIds } = params;
+
+  if (preferApi && typeof window !== 'undefined') {
+    try {
+      const res = await fetch(
+        `/api/sat/questions?mode=index&offset=${offset}&limit=${limit}`,
+        { cache: 'no-store' }
+      );
+      if (res.ok) {
+        const json = (await res.json()) as {
+          available?: boolean;
+          items?: SATQuestion[];
+          docIds?: string[];
+          fixCounts?: Record<string, number>;
+          updatedAtById?: Record<string, string>;
+        };
+        if (json.available && Array.isArray(json.items)) {
+          const docIds = json.docIds || [];
+          const items = json.items.map((item, idx) => {
+            const docId = docIds[idx] || sanitizeDocId(item.id);
+            const hasVisual = Boolean(item.hasVisualAsset || visualDocIds.has(docId));
+            return {
+              ...item,
+              hasVisualAsset: hasVisual,
+              needsHydration: item.format === 'mcq' || hasVisual,
+            };
+          });
+          return {
+            items,
+            docIds,
+            fixCounts: json.fixCounts || {},
+            updatedAtById: json.updatedAtById || {},
+          };
+        }
+      }
+    } catch {
+      // Fallback to direct Supabase query below
+    }
+  }
+
+  if (!isSupabaseConfigured || !supabase) {
+    return { items: [], docIds: [], fixCounts: {}, updatedAtById: {} };
+  }
+
+  const { data, error } = await supabase
+    .from('sat_questions')
+    .select(SAT_LEAN_INDEX_SELECT)
+    .order('id', { ascending: true })
+    .range(offset, offset + limit - 1);
+
+  if (error || !data) {
+    return { items: [], docIds: [], fixCounts: {}, updatedAtById: {} };
+  }
+
+  const items: SATQuestion[] = [];
+  const docIds: string[] = [];
+  const fixCounts: Record<string, number> = {};
+  const updatedAtById: Record<string, string> = {};
+
+  for (const rawRow of data as unknown as Record<string, unknown>[]) {
+    const mapped = mapLeanRowToQuestion(rawRow, visualDocIds);
+    items.push(mapped.question);
+    docIds.push(mapped.docId);
+    if (mapped.fixCount > 0) {
+      fixCounts[mapped.question.id] = mapped.fixCount;
+    }
+    if (mapped.updatedAt) {
+      updatedAtById[mapped.docId] = mapped.updatedAt;
+    }
+  }
+
+  return { items, docIds, fixCounts, updatedAtById };
+}
+
+/**
+ * Hydrates full question payloads (choices A-D, passages, rationales, and baked images)
+ * on demand for a small batch of selected or inspected question IDs (~80-150ms).
+ */
+export async function hydrateSatQuestionsByIds(rawIds: string[]): Promise<{
+  questions: SATQuestion[];
+  fixCounts: Record<string, number>;
+  updatedAtById: Record<string, string>;
+}> {
+  const uniqueIds = Array.from(
+    new Set(rawIds.map((id) => id.trim()).filter(Boolean))
+  );
+  if (uniqueIds.length === 0) {
+    return { questions: [], fixCounts: {}, updatedAtById: {} };
+  }
+
+  if (typeof window !== 'undefined') {
+    try {
+      const chunks: string[][] = [];
+      for (let i = 0; i < uniqueIds.length; i += 150) {
+        chunks.push(uniqueIds.slice(i, i + 150));
+      }
+
+      const apiBatches = await runWithConcurrency(chunks, 3, async (chunk) => {
+        const res = await fetch('/api/sat/questions', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ ids: chunk }),
+        });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        return (await res.json()) as {
+          questions?: SATQuestion[];
+          fixCounts?: Record<string, number>;
+          updatedAtById?: Record<string, string>;
+        };
+      });
+
+      const mergedQuestions: SATQuestion[] = [];
+      const fixCounts: Record<string, number> = {};
+      const updatedAtById: Record<string, string> = {};
+      for (const b of apiBatches) {
+        if (Array.isArray(b.questions)) mergedQuestions.push(...b.questions);
+        if (b.fixCounts) Object.assign(fixCounts, b.fixCounts);
+        if (b.updatedAtById) Object.assign(updatedAtById, b.updatedAtById);
+      }
+      return { questions: mergedQuestions, fixCounts, updatedAtById };
+    } catch {
+      // Fallback to direct Supabase query below
+    }
+  }
+
+  if (!isSupabaseConfigured || !supabase) {
+    return { questions: [], fixCounts: {}, updatedAtById: {} };
+  }
+  const sb = supabase;
+
+  const docIdChunks: string[][] = [];
+  const cleanIds = Array.from(new Set(uniqueIds.map(sanitizeDocId)));
+  for (let i = 0; i < cleanIds.length; i += 40) {
+    docIdChunks.push(cleanIds.slice(i, i + 40));
+  }
+
+  const pages = await runWithConcurrency(docIdChunks, 4, async (chunk) => {
+    const { data, error } = await sb
+      .from('sat_questions')
+      .select('id, fix_count, updated_at, payload')
+      .in('id', chunk);
+    if (error || !data) return [];
+    return data as Record<string, unknown>[];
+  });
+
+  const questions: SATQuestion[] = [];
+  const fixCounts: Record<string, number> = {};
+  const updatedAtById: Record<string, string> = {};
+
+  for (const page of pages) {
+    for (const row of page) {
+      const mapped = mapFullRowToQuestion(row);
+      if (!mapped) continue;
+      questions.push(mapped.question);
+      if (mapped.fixCount > 0) {
+        fixCounts[mapped.question.id] = mapped.fixCount;
+      }
+      if (mapped.updatedAt) {
+        updatedAtById[mapped.docId] = mapped.updatedAt;
+      }
+    }
+  }
+
+  return { questions, fixCounts, updatedAtById };
+}
+
+/**
+ * Fast 3-stage public SAT bank sync:
+ * 1. Fetches lightweight manifest (~40KB) to diff against IndexedDB cache.
+ * 2. When cached: hydrates ONLY changed/new rows (0 payload download when unchanged!).
+ * 3. When cold: fetches lean text index pages in parallel without base64 blobs
+ *    and emits `onBatch` progressively as each chunk arrives.
+ */
+export async function syncPublicSatQuestionsFast(options?: {
+  cached?: CloudSatBankCache | null;
+  onBatch?: (update: SatSyncBatchUpdate) => void;
+}): Promise<SatPublicLoadResult> {
+  const cached = options?.cached || null;
+  const onBatch = options?.onBatch;
+
+  const manifest = await fetchManifest();
+  if (!manifest.available) {
+    return {
+      questions: [],
+      docIds: new Set(),
+      fixCounts: {},
+      updatedAtById: {},
+      available: false,
+    };
+  }
+
+  const serverDocIds = new Set<string>();
+  const serverFixCounts: Record<string, number> = {};
+  const serverUpdatedAtById: Record<string, string> = {};
+  const visualDocIds = new Set<string>();
+  const manifestByDocId = new Map<string, ManifestRow>();
+
+  for (const r of manifest.rows) {
+    serverDocIds.add(r.id);
+    manifestByDocId.set(r.id, r);
+    if (r.updatedAt) serverUpdatedAtById[r.id] = r.updatedAt;
+    if (r.hasVisual) visualDocIds.add(r.id);
+  }
+
+  // Build lookup of cached cloud questions by sanitized docId
+  const cachedByDocId = new Map<string, SATQuestion>();
+  if (cached && cached.questions.length > 0) {
+    for (const q of cached.questions) {
+      cachedByDocId.set(sanitizeDocId(q.id), q);
+    }
+  }
+
+  if (manifest.rows.length === 0) {
+    return {
+      questions: [],
+      docIds: serverDocIds,
+      fixCounts: serverFixCounts,
+      updatedAtById: serverUpdatedAtById,
+      available: true,
+      upToDate: true,
+    };
+  }
+
+  // Delta check when we have an IndexedDB cache
+  if (cached && cachedByDocId.size > 0) {
+    const toFetchIds: string[] = [];
+    const keptQuestions: SATQuestion[] = [];
+
+    for (const row of manifest.rows) {
+      const cachedQ = cachedByDocId.get(row.id);
+      const cachedUpdated = cached.updatedAtById?.[row.id] || '';
+      const cachedFixCount = cachedQ ? cached.fixCounts?.[cachedQ.id] || 0 : 0;
+
+      if (
+        !cachedQ ||
+        (row.updatedAt && row.updatedAt !== cachedUpdated) ||
+        row.fixCount !== cachedFixCount
+      ) {
+        toFetchIds.push(row.id);
+      } else {
+        const hasVisual = Boolean(cachedQ.hasVisualAsset || row.hasVisual);
+        keptQuestions.push(
+          hasVisual !== Boolean(cachedQ.hasVisualAsset)
+            ? { ...cachedQ, hasVisualAsset: hasVisual }
+            : cachedQ
+        );
+        if (row.fixCount > 0) {
+          serverFixCounts[cachedQ.id] = row.fixCount;
+        }
+      }
+    }
+
+    if (toFetchIds.length === 0) {
+      return {
+        questions: keptQuestions,
+        docIds: serverDocIds,
+        fixCounts: serverFixCounts,
+        updatedAtById: serverUpdatedAtById,
+        available: true,
+        upToDate: true,
+      };
+    }
+
+    // Small delta update: fetch ONLY modified/added rows directly (~100ms)
+    if (toFetchIds.length <= 160) {
+      const hydrated = await hydrateSatQuestionsByIds(toFetchIds);
+      const mergedQuestions = [...hydrated.questions, ...keptQuestions];
+      Object.assign(serverFixCounts, hydrated.fixCounts);
+      return {
+        questions: mergedQuestions,
+        docIds: serverDocIds,
+        fixCounts: serverFixCounts,
+        updatedAtById: serverUpdatedAtById,
+        available: true,
+        upToDate: false,
+      };
+    }
+  }
+
+  // Cold sync (or massive delta): parallel lean index fetching with progressive batch updates
+  const totalCount = manifest.rows.length;
+  const offsets: number[] = [];
+  for (let off = 0; off < totalCount; off += SAT_PAGE_SIZE) {
+    offsets.push(off);
+  }
+
+  const accumulatedByDocId = new Map<string, SATQuestion>();
+  const accumulatedFixCounts: Record<string, number> = { ...serverFixCounts };
+  let loadedCount = 0;
+
+  await runWithConcurrency(offsets, 4, async (off) => {
+    const page = await fetchIndexPage({
+      offset: off,
+      limit: SAT_PAGE_SIZE,
+      preferApi: manifest.viaApi,
+      visualDocIds,
+    });
+
+    for (let i = 0; i < page.items.length; i++) {
+      const item = page.items[i];
+      const docId = page.docIds[i] || sanitizeDocId(item.id);
+      const cachedQ = cachedByDocId.get(docId);
+      const manifestRow = manifestByDocId.get(docId);
+
+      // Preserve already-hydrated full cache if row updated_at didn't change
+      if (
+        cachedQ &&
+        !cachedQ.needsHydration &&
+        manifestRow &&
+        manifestRow.updatedAt === (cached?.updatedAtById?.[docId] || '')
+      ) {
+        accumulatedByDocId.set(docId, cachedQ);
+      } else {
+        accumulatedByDocId.set(docId, item);
+      }
+      if (page.fixCounts[item.id]) {
+        accumulatedFixCounts[item.id] = page.fixCounts[item.id];
+      } else if (manifestRow && manifestRow.fixCount > 0) {
+        accumulatedFixCounts[item.id] = manifestRow.fixCount;
+      }
+    }
+
+    loadedCount += page.items.length;
+    if (onBatch && page.items.length > 0) {
+      onBatch({
+        questions: Array.from(accumulatedByDocId.values()),
+        docIds: serverDocIds,
+        fixCounts: { ...accumulatedFixCounts },
+        updatedAtById: serverUpdatedAtById,
+        progress: {
+          loaded: Math.min(totalCount, loadedCount),
+          total: totalCount,
+        },
+      });
+    }
+  });
+
+  return {
+    questions: Array.from(accumulatedByDocId.values()),
+    docIds: serverDocIds,
+    fixCounts: accumulatedFixCounts,
+    updatedAtById: serverUpdatedAtById,
+    available: true,
+    upToDate: false,
+  };
 }
 
 export async function fetchPublicSatQuestions(): Promise<SatPublicLoadResult> {
-  if (!isSupabaseConfigured || !supabase) {
-    return { questions: [], docIds: new Set(), fixCounts: {}, available: false };
-  }
-  try {
-    const allRows: Record<string, unknown>[] = [];
-    const PAGE_SIZE = 1000;
-    for (let offset = 0; offset < 20000; offset += PAGE_SIZE) {
-      const { data, error } = await supabase
-        .from('sat_questions')
-        .select('*')
-        .range(offset, offset + PAGE_SIZE - 1);
-
-      if (error) {
-        if (offset === 0) {
-          return { questions: [], docIds: new Set(), fixCounts: {}, available: false };
-        }
-        break;
-      }
-
-      const batch = (data || []) as Record<string, unknown>[];
-      allRows.push(...batch);
-      if (batch.length < PAGE_SIZE) break;
-    }
-
-    const questions: SATQuestion[] = [];
-    const docIds = new Set<string>();
-    const fixCounts: Record<string, number> = {};
-
-    for (const row of allRows) {
-      const payload = row.payload as SATQuestion | null | undefined;
-      if (payload && payload.id) {
-        questions.push(payload);
-        docIds.add(String(row.id));
-        if (typeof row.fix_count === 'number' && row.fix_count > 0) {
-          fixCounts[payload.id] = row.fix_count;
-        }
-      } else if (row.id && row.stem) {
-        const reconstructed: SATQuestion = {
-          id: String(row.id),
-          externalId: String(row.external_id || row.id),
-          assessment: String(row.assessment || 'SAT'),
-          section: row.section as SATQuestion['section'],
-          domain: row.domain as SATQuestion['domain'],
-          skill: String(row.skill || ''),
-          difficulty: row.difficulty as SATQuestion['difficulty'],
-          format: (row.format as SATQuestion['format']) || 'mcq',
-          passage: typeof row.passage === 'string' ? row.passage : undefined,
-          imageUrl: typeof row.image_url === 'string' ? row.image_url : undefined,
-          imageAlt: typeof row.image_alt === 'string' ? row.image_alt : undefined,
-          stem: String(row.stem),
-          choices: Array.isArray(row.choices) ? (row.choices as SATQuestion['choices']) : [],
-          correctAnswer: String(row.correct_answer || ''),
-          rationale: String(row.rationale || ''),
-          source: (row.source as SATQuestion['source']) || 'imported',
-          importedAt: typeof row.imported_at === 'string' ? row.imported_at : undefined,
-        };
-        questions.push(reconstructed);
-        docIds.add(String(row.id));
-        if (typeof row.fix_count === 'number' && row.fix_count > 0) {
-          fixCounts[reconstructed.id] = row.fix_count;
-        }
-      }
-    }
-    return { questions, docIds, fixCounts, available: true };
-  } catch {
-    return { questions: [], docIds: new Set(), fixCounts: {}, available: false };
-  }
+  return syncPublicSatQuestionsFast();
 }
 
 export async function upsertPublicSatQuestion(
@@ -112,15 +563,16 @@ export async function upsertPublicSatQuestion(
   if (!isSupabaseConfigured || !supabase) return false;
   try {
     const docId = sanitizeDocId(question.id);
+    const cleanPayload = stripRuntimeQuestionMeta(question);
     const { error } = await supabase.from('sat_questions').upsert(
       {
         id: docId,
-        external_id: question.externalId || null,
-        section: question.section,
-        domain: question.domain,
-        difficulty: question.difficulty,
-        source: question.source || 'imported',
-        payload: question,
+        external_id: cleanPayload.externalId || null,
+        section: cleanPayload.section,
+        domain: cleanPayload.domain,
+        difficulty: cleanPayload.difficulty,
+        source: cleanPayload.source || 'imported',
+        payload: cleanPayload,
         updated_by: userId || null,
         updated_at: new Date().toISOString(),
       },
@@ -137,28 +589,36 @@ export async function savePublicSatQuestions(
   userId?: string | null
 ): Promise<number> {
   if (!isSupabaseConfigured || !supabase || questions.length === 0) return 0;
+  const sb = supabase;
   try {
-    const rows = questions.map((q) => ({
-      id: sanitizeDocId(q.id),
-      external_id: q.externalId || null,
-      section: q.section,
-      domain: q.domain,
-      difficulty: q.difficulty,
-      source: q.source || 'imported',
-      payload: q,
-      updated_by: userId || null,
-      updated_at: new Date().toISOString(),
-    }));
+    const nowIso = new Date().toISOString();
+    const rows = questions.map((rawQ) => {
+      const q = stripRuntimeQuestionMeta(rawQ);
+      return {
+        id: sanitizeDocId(q.id),
+        external_id: q.externalId || null,
+        section: q.section,
+        domain: q.domain,
+        difficulty: q.difficulty,
+        source: q.source || 'imported',
+        payload: q,
+        updated_by: userId || null,
+        updated_at: nowIso,
+      };
+    });
     const chunkSize = 100;
-    let saved = 0;
+    const chunks: typeof rows[] = [];
     for (let i = 0; i < rows.length; i += chunkSize) {
-      const chunk = rows.slice(i, i + chunkSize);
-      const { error } = await supabase
+      chunks.push(rows.slice(i, i + chunkSize));
+    }
+
+    const counts = await runWithConcurrency(chunks, 3, async (chunk) => {
+      const { error } = await sb
         .from('sat_questions')
         .upsert(chunk, { onConflict: 'id' });
-      if (!error) saved += chunk.length;
-    }
-    return saved;
+      return error ? 0 : chunk.length;
+    });
+    return counts.reduce((sum, c) => sum + c, 0);
   } catch {
     return 0;
   }
@@ -194,6 +654,7 @@ export async function savePublicSatQuestionFixAndReport(
   if (!isSupabaseConfigured || !supabase) return false;
   try {
     const docId = sanitizeDocId(updatedQuestion.id);
+    const cleanPayload = stripRuntimeQuestionMeta(updatedQuestion);
     const { data: existing } = await supabase
       .from('sat_questions')
       .select('fix_count')
@@ -205,12 +666,12 @@ export async function savePublicSatQuestionFixAndReport(
     const { error } = await supabase.from('sat_questions').upsert(
       {
         id: docId,
-        external_id: updatedQuestion.externalId || null,
-        section: updatedQuestion.section,
-        domain: updatedQuestion.domain,
-        difficulty: updatedQuestion.difficulty,
-        source: updatedQuestion.source || 'imported',
-        payload: updatedQuestion,
+        external_id: cleanPayload.externalId || null,
+        section: cleanPayload.section,
+        domain: cleanPayload.domain,
+        difficulty: cleanPayload.difficulty,
+        source: cleanPayload.source || 'imported',
+        payload: cleanPayload,
         fix_count: nextCount,
         last_fix_meta: fixMeta,
         updated_by: userId || null,

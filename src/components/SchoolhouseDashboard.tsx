@@ -236,9 +236,14 @@ export function SchoolhouseDashboard({
                   </p>
                 ) : (
                   <div className="space-y-2">
-                    {dayClasses.map((cls) => {
-                      const isInternal = cls.meetUrl?.startsWith("/room/");
-                      const cardInner = (
+                    {dayClasses.map((cls) => (
+                      <a
+                        key={cls.id}
+                        href={cls.meetUrl || "#"}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="block"
+                      >
                         <div className="p-2.5 rounded-xl bg-[#FAF7EE] hover:bg-[#FFF3D1]/70 border border-[#0F2747]/10 transition-colors space-y-1">
                           <p className="text-[11px] font-bold text-[#4F7ECB] truncate">
                             {cls.categoryLabel || cls.category}
@@ -251,24 +256,8 @@ export function SchoolhouseDashboard({
                             <span className="truncate">{cls.timeSlot || cls.schedule}</span>
                           </div>
                         </div>
-                      );
-
-                      return isInternal ? (
-                        <Link key={cls.id} href={cls.meetUrl} className="block">
-                          {cardInner}
-                        </Link>
-                      ) : (
-                        <a
-                          key={cls.id}
-                          href={cls.meetUrl}
-                          target="_blank"
-                          rel="noreferrer"
-                          className="block"
-                        >
-                          {cardInner}
-                        </a>
-                      );
-                    })}
+                      </a>
+                    ))}
                   </div>
                 )}
               </div>

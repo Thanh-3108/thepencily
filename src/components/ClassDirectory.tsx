@@ -25,21 +25,23 @@ export function ClassDirectory({ onSelectClassToRegister }: ClassDirectoryProps)
           </h2>
           <p className="font-inter text-sm sm:text-base text-[#4B5563] leading-relaxed">
             {language === "vi"
-              ? "Các lớp học và nhóm học tập peer-to-peer hoàn toàn miễn phí, được tổ chức trực tuyến qua phòng học The Pencily và Google Meet."
-              : "Peer-to-peer study sessions and cohorts completely free of charge, hosted directly on The Pencily Web and Google Meet."}
+              ? "Các lớp học và nhóm ôn thi Digital SAT & IELTS hoàn toàn miễn phí, học trực tuyến qua Discord, Google Meet và Zoom."
+              : "Peer-to-peer Digital SAT & IELTS study sessions completely free of charge, hosted live via Discord, Google Meet, and Zoom."}
           </p>
 
           {/* Clean Filter Tabs */}
           <div className="flex items-center gap-6 border-b-2 border-slate-300 mt-6 pb-0.5">
-            {[
-              { id: "all", labelVi: "Tất cả", labelEn: "All" },
-              { id: "cohort", labelVi: "Lớp Cohort", labelEn: "Cohort Classes" },
-              { id: "group", labelVi: "Nhóm Học Tập", labelEn: "Study Groups" },
-              { id: "workshop", labelVi: "Workshops", labelEn: "Workshops" },
-            ].map((tab) => (
+            {(
+              [
+                { id: "all", labelVi: "Tất cả", labelEn: "All" },
+                { id: "cohort", labelVi: "Lớp Cohort", labelEn: "Cohort Classes" },
+                { id: "group", labelVi: "Nhóm Học Tập", labelEn: "Study Groups" },
+                { id: "workshop", labelVi: "Workshops", labelEn: "Workshops" },
+              ] as const
+            ).map((tab) => (
               <button
                 key={tab.id}
-                onClick={() => setActiveTab(tab.id as any)}
+                onClick={() => setActiveTab(tab.id)}
                 className={`pb-2 text-xs font-bold transition-all cursor-pointer border-b-2 -mb-[2px] ${
                   activeTab === tab.id
                     ? "text-[#0F2747] border-[#0F2747]"

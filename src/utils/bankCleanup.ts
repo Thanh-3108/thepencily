@@ -14,7 +14,7 @@ function normalizedDuplicateKey(q: SATQuestion): string {
 
 function scoreQuestionQuality(q: SATQuestion): number {
   let score = 0;
-  if (q.imageUrl && q.imageUrl.length > 0) score += 20;
+  if ((q.imageUrl && q.imageUrl.length > 0) || q.hasVisualAsset) score += 20;
   if (q.choices.some((c) => Boolean(c.imageUrl))) score += 10;
   if (q.correctAnswer && q.correctAnswer !== '0') score += 15;
   if (q.rationale && !/^No rationale provided/i.test(q.rationale)) score += 5;

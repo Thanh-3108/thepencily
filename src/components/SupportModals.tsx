@@ -197,8 +197,8 @@ export function ReportBugModal({
               >
                 <option value="room">{isVi ? "Phòng học trực tuyến" : "Live Study Room"}</option>
                 <option value="dashboard">{isVi ? "Dashboard / Lịch học" : "Dashboard / Schedule"}</option>
-                <option value="points">{isVi ? "Pencily Points / Cửa hàng" : "Pencily Points / Shop"}</option>
-                <option value="library">{isVi ? "Thư viện video" : "Video Library"}</option>
+                <option value="sat">{isVi ? "Digital SAT Studio" : "Digital SAT Studio"}</option>
+                <option value="points">{isVi ? "Pencily Points / Hồ sơ" : "Pencily Points / Profile"}</option>
                 <option value="other">{isVi ? "Khác" : "Other"}</option>
               </select>
             </div>

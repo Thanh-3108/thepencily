@@ -9,12 +9,13 @@ export { type ShopItem, SHOP_ITEMS } from "@/components/DashboardShop";
 
 export default function ShopRedirectPage() {
   const router = useRouter();
-  const { language } = usePencily();
+  const { language, authChecked, isAdminUser } = usePencily();
   const isVi = language === "vi";
 
   useEffect(() => {
-    router.replace("/dashboard?tab=shop");
-  }, [router]);
+    if (!authChecked) return;
+    router.replace(isAdminUser ? "/dashboard?tab=shop" : "/dashboard?tab=calendar");
+  }, [router, authChecked, isAdminUser]);
 
   return (
     <div className="min-h-screen bg-[#FFF9EF] text-[#0F2747] flex items-center justify-center p-4">
@@ -24,12 +25,10 @@ export default function ShopRedirectPage() {
         </div>
         <div className="space-y-1">
           <h2 className="font-poppins font-black text-base text-[#0F2747]">
-            {isVi ? "Cửa Hàng Pencily Points" : "The Pencily Points Shop"}
+            {isVi ? "The Pencily Dashboard" : "The Pencily Dashboard"}
           </h2>
           <p className="text-xs text-slate-500">
-            {isVi
-              ? "Đang chuyển bạn vào khu vực Cửa Hàng PP trong Dashboard..."
-              : "Redirecting to PP Shop inside Dashboard..."}
+            {isVi ? "Đang chuyển hướng..." : "Redirecting..."}
           </p>
         </div>
         <div className="flex items-center justify-center pt-2">

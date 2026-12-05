@@ -1,14 +1,13 @@
 "use client";
 
 import React, { useCallback, useEffect, useState } from "react";
-import Link from "next/link";
 import { X, RefreshCw, ExternalLink, ShieldCheck } from "lucide-react";
 import { api } from "@/lib/api";
 import { usePencily } from "@/context/PencilyContext";
 import {
   isReviewer,
   STATUS_LABELS,
-  PROGRAM_LABELS,
+  CATEGORY_LABELS,
   type TutorApplication,
   type PlatformClass,
 } from "@/lib/platform";
@@ -190,7 +189,9 @@ export function AcademicWorkspace() {
                     {item.tutor_name} · {STATUS_LABELS[item.status]}
                   </p>
                   <p className="text-xs font-mono text-[#64748B] mt-1">
-                    Demo: {new Date(item.demo_date).toLocaleString("vi-VN")}
+                    {item.demo_date
+                      ? `Demo: ${new Date(item.demo_date).toLocaleString("vi-VN")}`
+                      : `Lịch học: ${new Date(item.scheduled_time).toLocaleString("vi-VN")}`}
                   </p>
                 </button>
               ))}
@@ -251,8 +252,7 @@ export function AcademicWorkspace() {
                 <p className="font-semibold text-[#0F2747]">{selected.value.subjects}</p>
                 <p className="whitespace-pre-wrap leading-relaxed">{selected.value.motivation}</p>
                 <p className="text-xs text-[#64748B]">
-                  Tuổi: {selected.value.users?.age} ·{" "}
-                  {selected.value.programs.map((item) => PROGRAM_LABELS[item]).join(", ")}
+                  {selected.value.users?.age ? `Tuổi: ${selected.value.users.age}` : "Hồ sơ Peer Tutor"}
                 </p>
                 {selected.value.credentials_url && (
                   <a
@@ -285,24 +285,31 @@ export function AcademicWorkspace() {
                   </section>
                 ))}
                 <div className="flex flex-wrap gap-4 pt-2">
-                  <a
-                    href={selected.value.materials_url}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="inline-flex items-center gap-1 text-xs font-semibold text-[#2563EB] hover:underline"
-                  >
-                    <span>Mở tài liệu / slide</span>
-                    <ExternalLink className="w-3.5 h-3.5" />
-                  </a>
-                  <Link
-                    className="text-xs font-semibold text-[#0F2747] hover:underline"
-                    href={selected.value.meet_url}
-                  >
-                    Mở phòng dự giờ demo
-                  </Link>
+                  {selected.value.materials_url && (
+                    <a
+                      href={selected.value.materials_url}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="inline-flex items-center gap-1 text-xs font-semibold text-[#2563EB] hover:underline"
+                    >
+                      <span>Mở tài liệu / slide</span>
+                      <ExternalLink className="w-3.5 h-3.5" />
+                    </a>
+                  )}
+                  {selected.value.meet_url && (
+                    <a
+                      className="inline-flex items-center gap-1 text-xs font-semibold text-[#0F2747] hover:underline"
+                      href={selected.value.meet_url}
+                      target="_blank"
+                      rel="noreferrer"
+                    >
+                      <span>Mở phòng Voice</span>
+                      <ExternalLink className="w-3.5 h-3.5" />
+                    </a>
+                  )}
                 </div>
                 <p className="text-xs font-mono text-[#64748B]">
-                  Demo {new Date(selected.value.demo_date).toLocaleString("vi-VN")} · Chính thức{" "}
+                  {CATEGORY_LABELS[selected.value.category] || selected.value.category.toUpperCase()} ·{" "}
                   {new Date(selected.value.scheduled_time).toLocaleString("vi-VN")}
                 </p>
               </div>

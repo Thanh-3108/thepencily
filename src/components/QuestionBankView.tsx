@@ -67,7 +67,10 @@ interface QuestionBankViewProps {
   isAdmin?: boolean;
   cloudDocIds?: Set<string>;
   isSyncingCloud?: boolean;
+  isLoadingCloudBank?: boolean;
+  cloudSyncProgress?: { loaded: number; total: number } | null;
   cloudSyncNote?: string;
+  onHydrateQuestions?: (ids: string[]) => Promise<SATQuestion[]>;
   onSignIn?: () => void;
   onSignOut?: () => void;
   onSyncLocalToCloud?: () => void;
@@ -85,7 +88,10 @@ export const QuestionBankView: React.FC<QuestionBankViewProps> = ({
   isAdmin = false,
   cloudDocIds,
   isSyncingCloud = false,
+  isLoadingCloudBank = false,
+  cloudSyncProgress = null,
   cloudSyncNote = '',
+  onHydrateQuestions,
   onSignIn,
   onSignOut,
   onSyncLocalToCloud,
@@ -154,12 +160,15 @@ export const QuestionBankView: React.FC<QuestionBankViewProps> = ({
   const [isDeletingBulk, setIsDeletingBulk] = useState(false);
 
   const importedMathIds = useMemo(
-    () => questions.filter((q) => q.source === 'imported' && q.section === 'Math').map((q) => q.id),
-    [questions]
+    () =>
+      isAdmin
+        ? questions.filter((q) => q.source === 'imported' && q.section === 'Math').map((q) => q.id)
+        : [],
+    [questions, isAdmin]
   );
   const duplicateImportedIds = useMemo(
-    () => findDuplicateImportedQuestionIds(questions),
-    [questions]
+    () => (isAdmin ? findDuplicateImportedQuestionIds(questions) : []),
+    [questions, isAdmin]
   );
 
   const fileInputRef = useRef<HTMLInputElement | null>(null);
@@ -170,6 +179,12 @@ export const QuestionBankView: React.FC<QuestionBankViewProps> = ({
     () => (inspectedQuestionId ? questions.find((q) => q.id === inspectedQuestionId) || null : null),
     [questions, inspectedQuestionId]
   );
+
+  useEffect(() => {
+    if (inspectedQuestion?.needsHydration && onHydrateQuestions) {
+      void onHydrateQuestions([inspectedQuestion.id]);
+    }
+  }, [inspectedQuestion?.id, inspectedQuestion?.needsHydration, onHydrateQuestions]);
 
   // Support Ctrl+V / Cmd+V (Admin only): create visual cards or attach figures
   useEffect(() => {
@@ -555,7 +570,13 @@ export const QuestionBankView: React.FC<QuestionBankViewProps> = ({
       if (difficultyFilter !== 'All' && q.difficulty !== difficultyFilter) return false;
       if (sourceFilter === 'imported' && q.source !== 'imported') return false;
       if (sourceFilter === 'built-in' && q.source !== 'built-in') return false;
-      if (sourceFilter === 'with-image' && !q.imageUrl && !q.figureRegion && !(q.promptRegions && q.promptRegions.length > 0)) {
+      if (
+        sourceFilter === 'with-image' &&
+        !q.imageUrl &&
+        !q.hasVisualAsset &&
+        !q.figureRegion &&
+        !(q.promptRegions && q.promptRegions.length > 0)
+      ) {
         return false;
       }
       if (qLower) {
@@ -577,6 +598,16 @@ export const QuestionBankView: React.FC<QuestionBankViewProps> = ({
       ),
     [filteredQuestions, safeLibraryPage]
   );
+
+  useEffect(() => {
+    if (!onHydrateQuestions) return;
+    const missingVisualIds = paginatedQuestions
+      .filter((q) => q.hasVisualAsset && q.needsHydration && !q.imageUrl)
+      .map((q) => q.id);
+    if (missingVisualIds.length > 0) {
+      void onHydrateQuestions(missingVisualIds);
+    }
+  }, [paginatedQuestions, onHydrateQuestions]);
 
   useEffect(() => {
     setLibraryPage(0);
@@ -609,7 +640,11 @@ export const QuestionBankView: React.FC<QuestionBankViewProps> = ({
           <div className="flex flex-wrap items-center gap-2 shrink-0">
             <span className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-[#15803D] bg-[#F0FDF4] border border-[#BBF7D0] rounded-lg whitespace-nowrap">
               <Cloud className="w-3.5 h-3.5" />
-              Public Bank: {cloudDocIds?.size ?? 0} live
+              {isLoadingCloudBank && cloudSyncProgress
+                ? `Public Bank: syncing ${cloudSyncProgress.loaded.toLocaleString()} / ${cloudSyncProgress.total.toLocaleString()}`
+                : isLoadingCloudBank
+                  ? 'Public Bank: syncing...'
+                  : `Public Bank: ${cloudDocIds?.size ?? 0} live`}
             </span>
 
             {isAdmin ? (
@@ -1936,9 +1971,14 @@ export const QuestionBankView: React.FC<QuestionBankViewProps> = ({
                         ) : null}
                         <div className="min-w-0">
                           <p className="text-sm text-[#142B44] line-clamp-2">{q.stem}</p>
-                          {(q.imageUrl || q.figureRegion || (q.promptRegions && q.promptRegions.length > 0)) && (
+                          {(q.imageUrl ||
+                            q.hasVisualAsset ||
+                            q.figureRegion ||
+                            (q.promptRegions && q.promptRegions.length > 0)) && (
                             <span className="text-[11px] font-medium text-[#142B44]">
-                              {q.figureRegion || q.imageUrl ? 'Includes Figure' : 'Includes Visual Math'}
+                              {q.figureRegion || q.imageUrl || q.hasVisualAsset
+                                ? 'Includes Figure'
+                                : 'Includes Visual Math'}
                             </span>
                           )}
                         </div>
@@ -2168,7 +2208,14 @@ export const QuestionBankView: React.FC<QuestionBankViewProps> = ({
                 <p className="text-sm font-medium text-[#142B44]">{inspectedQuestion.stem}</p>
               )}
 
-              {inspectedQuestion.choices.length > 0 && (
+              {inspectedQuestion.needsHydration &&
+              inspectedQuestion.format === 'mcq' &&
+              inspectedQuestion.choices.length === 0 ? (
+                <div className="p-4 rounded-lg border border-[#E5DAC7] bg-[#FAF6EE] text-xs text-[#5C5349] flex items-center gap-2">
+                  <Loader2 className="w-3.5 h-3.5 animate-spin text-[#142B44]" />
+                  <span>Loading answer choices &amp; visual figures...</span>
+                </div>
+              ) : inspectedQuestion.choices.length > 0 && (
                 <ul className="space-y-2 text-sm">
                   {inspectedQuestion.choices.map((c) => {
                     const isKey = inspectedQuestion.correctAnswer.toUpperCase() === c.label;

@@ -11,8 +11,17 @@ import {
 } from "@/lib/supabase";
 
 import { api } from "@/lib/api";
-import { supabase } from "@/lib/supabaseClient";
-import type { ClassDraft, ClassStatus, ProgramType, PlatformProfile } from "@/lib/platform";
+import { supabase, isSupabaseConfigured } from "@/lib/supabaseClient";
+import {
+  CATEGORY_LABELS,
+  canCreateStudyRoom,
+  type ClassCategory,
+  type ClassDraft,
+  type ClassStatus,
+  type ProgramType,
+  type PlatformProfile,
+  type VoicePlatform,
+} from "@/lib/platform";
 
 export interface StudentUser {
   platformRole?: PlatformProfile["role"];
@@ -51,7 +60,7 @@ export interface ClassSession {
   programType?: ProgramType;
   id: string;
   title: string;
-  category: "toan" | "tin" | "ielts" | "ly" | "sat" | "khac";
+  category: ClassCategory;
   categoryLabel: string;
   badge: "BOOTCAMP" | "WORKSHOP" | "VOICE" | "OPEN";
   badgeColor: string;
@@ -66,6 +75,7 @@ export interface ClassSession {
   discordChannel?: string;
   discordRoom?: string;
   meetUrl: string;
+  platform?: "web" | VoicePlatform;
   maxSeats: number;
   enrolledCount: number;
   description: string;
@@ -131,6 +141,8 @@ export type AppLanguage = "vi" | "en";
 
 interface PencilyContextType {
   backendAuthenticated: boolean;
+  canHostClasses: boolean;
+  isAdminUser: boolean;
   apiNotice: string;
   clearNotice: () => void;
   refreshProfile: () => Promise<void>;
@@ -202,10 +214,10 @@ const initialUser: StudentUser = {
 function profileUser(profile: PlatformProfile): StudentUser {
   return { ...initialUser, id: profile.id, name: profile.name, realName: profile.real_name,
     age: profile.age ?? undefined, school: profile.school, grade: profile.grade, avatar: profile.avatar || profile.name.charAt(0),
-    platformRole: profile.role, role: profile.role === "academic" || profile.role === "admin" ? "Academic" : profile.role === "tutor" ? "Peer Tutor" : "Học viên",
+    platformRole: profile.role, role: profile.role === "admin" ? "Admin" : profile.role === "academic" ? "Academic" : profile.role === "tutor" ? "Peer Tutor" : "Học viên",
     verified: profile.role !== "learner", points: profile.points, learningMinutes: profile.learning_minutes,
     sessionsAttended: profile.sessions_attended, hasCompletedProfile: profile.has_completed_profile, interests: profile.interests,
-    tutorProgress: { step1_registered: profile.role !== "learner", step2_syllabus: false, step3_mock: false, isVerifiedTutor: profile.role === "tutor" },
+    tutorProgress: { step1_registered: profile.role !== "learner", step2_syllabus: false, step3_mock: false, isVerifiedTutor: profile.role === "tutor" || profile.role === "admin" },
   };
 }
 const PencilyContext = createContext<PencilyContextType | null>(null);
@@ -238,7 +250,14 @@ export function PencilyProvider({ children }: { children: React.ReactNode }) {
   }, [unreadNotifCount, language]);
   const refreshClasses = useCallback(async () => {
     const result = await fetchOnlineClasses();
-    setClasses(result.map((item) => ({ categoryLabel: item.category, badge: "OPEN" as const, badgeColor: "bg-blue-50 text-blue-700", ...item })));
+    setClasses(
+      result.map((item) => ({
+        categoryLabel: CATEGORY_LABELS[item.category] || item.category,
+        badge: "OPEN" as const,
+        badgeColor: "bg-blue-50 text-blue-700",
+        ...item,
+      }))
+    );
   }, []);
   const refreshProfile = useCallback(async () => {
     const result = await api<{ profile: PlatformProfile }>("/api/profile");
@@ -303,22 +322,29 @@ export function PencilyProvider({ children }: { children: React.ReactNode }) {
   }, []);
   useEffect(() => {
     if (!ready) return;
-    try {
-      const savedClasses = JSON.parse(localStorage.getItem("pencily_local_classes") || "[]");
-      if (Array.isArray(savedClasses) && savedClasses.length > 0) {
-        setClasses(savedClasses);
-      }
-    } catch {}
+    queueMicrotask(() => {
+      try {
+        const savedClasses = JSON.parse(localStorage.getItem("pencily_local_classes") || "[]");
+        if (Array.isArray(savedClasses) && savedClasses.length > 0) {
+          setClasses(savedClasses);
+        }
+      } catch {}
+    });
 
     void fetchOnlineClasses()
       .then((result) => {
-        const remote = result.map((item) => ({ categoryLabel: item.category, badge: "OPEN" as const, badgeColor: "bg-blue-50 text-blue-700", ...item }));
-        setClasses((prev) => {
-          if (remote.length === 0) return prev;
-          const remoteIds = new Set(remote.map((r) => r.id));
-          const localOnly = prev.filter((p) => !remoteIds.has(p.id));
-          return [...remote, ...localOnly];
-        });
+        const remote = result.map((item) => ({
+          categoryLabel: CATEGORY_LABELS[item.category] || item.category,
+          badge: "OPEN" as const,
+          badgeColor: "bg-blue-50 text-blue-700",
+          ...item,
+        }));
+        if (isSupabaseConfigured) {
+          setClasses(remote);
+          try {
+            localStorage.setItem("pencily_local_classes", JSON.stringify(remote));
+          } catch {}
+        }
       })
       .catch((error) => console.warn("Remote classes fetch:", error.message));
 
@@ -411,58 +437,23 @@ export function PencilyProvider({ children }: { children: React.ReactNode }) {
       localStorage.setItem("pencily_demo_auth", "true");
     } catch {}
   };
-  const addClass = async (draft: ClassDraft) => {
-    let created: ClassSession | null = null;
-    if (backendAuthenticated) {
-      try {
-        const onlineClass = await createOnlineClass(draft);
-        created = {
-          categoryLabel: onlineClass.category,
-          badge: "OPEN",
-          badgeColor: "bg-blue-50 text-blue-700",
-          ...onlineClass,
-        };
-      } catch (err) {
-        console.warn("Backend class creation skipped or failed, activating local session class:", err);
-      }
-    }
+  const canHostClasses = backendAuthenticated && canCreateStudyRoom(user.platformRole);
+  const isAdminUser = backendAuthenticated && user.platformRole === "admin";
 
-    if (!created) {
-      const id = `room-${Date.now().toString(36)}`;
-      const categoryLabels: Record<string, string> = {
-        toan: "Toán",
-        tin: "Tin học",
-        ielts: "Tiếng Anh / IELTS",
-        ly: "Vật lý",
-        sat: "SAT",
-        khac: "Khác",
-      };
-      created = {
-        id,
-        title: draft.title || "Phòng học mở",
-        category: draft.category || "khac",
-        categoryLabel: categoryLabels[draft.category] || "Chuyên đề",
-        badge: "OPEN",
-        badgeColor: "bg-[#22C55E]/15 text-[#16A34A]",
-        tutorName: user.realName || user.name || "Peer Tutor",
-        tutorSchool: user.school || "The Pencily",
-        tutorRole: "Host phòng học",
-        schedule: new Date(draft.scheduledTime).toLocaleString("vi-VN", { dateStyle: "short", timeStyle: "short" }),
-        timeSlot: "Trực tuyến",
-        dayLabel: "Hôm nay",
-        discordChannel: "#voice-phong-hoc",
-        discordRoom: "#voice-phong-hoc",
-        meetUrl: draft.platform === "web" ? `/room/${id}` : (draft.meetUrl || `/room/${id}`),
-        maxSeats: draft.maxSeats || 6,
-        enrolledCount: 1,
-        description: draft.objectives || "Phòng học trực tiếp trên The Pencily.",
-        status: "approved",
-        programType: draft.programType,
-      };
+  const addClass = async (draft: ClassDraft) => {
+    if (!canHostClasses) {
+      throw new Error("Chỉ Peer Tutor hoặc Admin mới có quyền tạo phòng học.");
     }
+    const onlineClass = await createOnlineClass(draft);
+    const created: ClassSession = {
+      categoryLabel: CATEGORY_LABELS[onlineClass.category] || onlineClass.category,
+      badge: "OPEN",
+      badgeColor: "bg-blue-50 text-blue-700",
+      ...onlineClass,
+    };
 
     setClasses((previous) => {
-      const updated = [created!, ...previous.filter((c) => c.id !== created!.id)];
+      const updated = [created, ...previous.filter((c) => c.id !== created.id)];
       try {
         localStorage.setItem("pencily_local_classes", JSON.stringify(updated));
       } catch {}
@@ -489,7 +480,7 @@ export function PencilyProvider({ children }: { children: React.ReactNode }) {
   const addCommentToPost = (id: string, value: string) => { if (!value.trim()) return; setPosts((previous) => previous.map((post) => post.id === id ? { ...post, commentsCount: post.commentsCount + 1, comments: [...(post.comments || []), { id: crypto.randomUUID(), text: value.trim(), authorName: user.name, createdAt: "Vừa xong" }] } : post)); };
   const requestClass: PencilyContextType["requestClass"] = (input) => setClassRequests((previous) => [{ id: crypto.randomUUID(), ...input, requesterName: input.requesterName || user.name, school: input.school || user.school, votes: 1, hasVoted: true, createdAt: "Vừa xong" }, ...previous]);
   const voteClassRequest = (id: string) => setClassRequests((previous) => previous.map((item) => item.id === id ? { ...item, hasVoted: !item.hasVoted, votes: item.votes + (item.hasVoted ? -1 : 1) } : item));
-  return <PencilyContext.Provider value={{ user, language, setLanguage, isLoggedIn: backendAuthenticated, authChecked, backendAuthenticated,
+  return <PencilyContext.Provider value={{ user, language, setLanguage, isLoggedIn: backendAuthenticated, authChecked, backendAuthenticated, canHostClasses, isAdminUser,
     apiNotice, clearNotice: () => setApiNotice(""), refreshProfile, refreshClasses, redeemReward,
     loginWithDiscord, loginWithCustomDatabase, logout, updateUser, completeProfile, addPoints, addLearningMinutes, advanceTutorStep,
     classes, addClass, deleteClass, registeredClassIds, registerClass, cancelClassRegistration, isRegistered: (id) => registeredClassIds.includes(id),

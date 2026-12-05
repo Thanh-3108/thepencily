@@ -86,6 +86,7 @@ interface BluebookExamProps {
   existingAttempts: QuestionAttempt[];
   existingSessions: GrindingSession[];
   isAdmin?: boolean;
+  onHydrateQuestions?: (ids: string[]) => Promise<SATQuestion[]>;
   onCompleteSession: (
     newAttempts: QuestionAttempt[],
     session: GrindingSession
@@ -216,6 +217,7 @@ export const BluebookExam: React.FC<BluebookExamProps> = ({
   existingAttempts,
   existingSessions,
   isAdmin = false,
+  onHydrateQuestions,
   onCompleteSession,
   onFixQuestion,
   onExit,
@@ -385,13 +387,34 @@ export const BluebookExam: React.FC<BluebookExamProps> = ({
     hasMathData: boolean;
   } | null>(null);
 
+  const fullBankById = useMemo(
+    () => new Map(fullBankPool.map((q) => [q.id, q])),
+    [fullBankPool]
+  );
+
+  const resolvedModuleQuestions = useMemo(() => {
+    if (!isAdaptiveSAT) return moduleQuestions;
+    const patchList = (list: SATQuestion[]) =>
+      list.map((q) => {
+        if (!q.needsHydration) return q;
+        const fresh = fullBankById.get(q.id);
+        return fresh && !fresh.needsHydration ? fresh : q;
+      });
+    return {
+      'rw-m1': patchList(moduleQuestions['rw-m1']),
+      'rw-m2': patchList(moduleQuestions['rw-m2']),
+      'math-m1': patchList(moduleQuestions['math-m1']),
+      'math-m2': patchList(moduleQuestions['math-m2']),
+    };
+  }, [isAdaptiveSAT, moduleQuestions, fullBankById]);
+
   const activeQuestions = useMemo(() => {
     if (!isAdaptiveSAT) return questions;
     if (phase === 'review-rationales' && completedSummary?.reviewQuestions?.length) {
       return completedSummary.reviewQuestions;
     }
-    return moduleQuestions[activeModuleKey];
-  }, [isAdaptiveSAT, questions, phase, completedSummary, moduleQuestions, activeModuleKey]);
+    return resolvedModuleQuestions[activeModuleKey];
+  }, [isAdaptiveSAT, questions, phase, completedSummary, resolvedModuleQuestions, activeModuleKey]);
 
   const currentQuestion = activeQuestions[currentIndex];
   const isMath = currentQuestion?.section === 'Math';
@@ -521,7 +544,7 @@ export const BluebookExam: React.FC<BluebookExamProps> = ({
   // Integrated Exam Timer
   useEffect(() => {
     if (phase !== 'active' && phase !== 'check-work') return;
-    if (timerPaused) return;
+    if (timerPaused || currentQuestion?.needsHydration) return;
 
     const interval = window.setInterval(() => {
       setElapsedTotalSeconds((s) => s + 1);
@@ -1023,23 +1046,6 @@ export const BluebookExam: React.FC<BluebookExamProps> = ({
     [highlights, currentQuestion]
   );
 
-  if (!currentQuestion && (phase === 'active' || phase === 'review-rationales')) {
-    return (
-      <div className="min-h-screen flex items-center justify-center p-6">
-        <div className="text-center space-y-3">
-          <p className="text-base font-semibold text-[#1A1D24]">No questions loaded for this session.</p>
-          <button
-            type="button"
-            onClick={onExit}
-            className="px-4 py-2 text-sm font-semibold text-white bg-[#2346D9] rounded-lg"
-          >
-            Return to Practice Hub
-          </button>
-        </div>
-      </div>
-    );
-  }
-
   // Check-in and directions render before an adaptive module has been assembled.
   // Keep their derived question state safe until the first module is started.
   const selectedAnswer = currentQuestion ? answers[currentQuestion.id] || '' : '';
@@ -1138,8 +1144,41 @@ export const BluebookExam: React.FC<BluebookExamProps> = ({
     window.getSelection()?.removeAllRanges();
   };
 
+  // Pre-hydrate Adaptive Module 1 questions silently while user reads Check-In / Directions
+  useEffect(() => {
+    if (!isAdaptiveSAT || !adaptivePlan || !onHydrateQuestions) return;
+    if (phase !== 'checkin' && phase !== 'section-intro') return;
+
+    const rwPreview = assembleAdaptiveModule({
+      section: 'Reading and Writing',
+      count: adaptivePlan.rwModule1Count,
+      profile: 'routing',
+      bank: fullBankPool,
+      usedIds: new Set(),
+      seed: adaptiveSeedRef.current + 11,
+    });
+    const mathPreview = assembleAdaptiveModule({
+      section: 'Math',
+      count: adaptivePlan.mathModule1Count,
+      profile: 'routing',
+      bank: fullBankPool,
+      usedIds: new Set(),
+      seed: adaptiveSeedRef.current + 33,
+    });
+    const needIds = [...rwPreview.questions, ...mathPreview.questions]
+      .filter((q) => q.needsHydration)
+      .map((q) => q.id);
+    if (needIds.length > 0) {
+      void onHydrateQuestions(needIds);
+    }
+  }, [isAdaptiveSAT, adaptivePlan, phase, fullBankPool, onHydrateQuestions]);
+
   // --- ADAPTIVE DIGITAL SAT MODULE ASSEMBLY & PROGRESSION ---
   const startAdaptiveModule = (key: SATModuleKey, assembled: SATQuestion[], minutes: number) => {
+    const needIds = assembled.filter((q) => q.needsHydration).map((q) => q.id);
+    if (needIds.length > 0 && onHydrateQuestions) {
+      void onHydrateQuestions(needIds);
+    }
     setModuleQuestions((prev) => ({ ...prev, [key]: assembled }));
     setActiveModuleKey(key);
     setCurrentIndex(0);
@@ -1224,10 +1263,10 @@ export const BluebookExam: React.FC<BluebookExamProps> = ({
     const mathM2Att = finalMathM2Attempts;
 
     const allReviewQuestions = [
-      ...moduleQuestions['rw-m1'],
-      ...moduleQuestions['rw-m2'],
-      ...moduleQuestions['math-m1'],
-      ...moduleQuestions['math-m2'],
+      ...resolvedModuleQuestions['rw-m1'],
+      ...resolvedModuleQuestions['rw-m2'],
+      ...resolvedModuleQuestions['math-m1'],
+      ...resolvedModuleQuestions['math-m2'],
     ];
     const allAttempts = [...rwM1Att, ...rwM2Att, ...mathM1Att, ...mathM2Att];
     const qMap = new Map<string, SATQuestion>(allReviewQuestions.map((q) => [q.id, q]));
@@ -1297,7 +1336,7 @@ export const BluebookExam: React.FC<BluebookExamProps> = ({
     if (!adaptivePlan) return;
     const nowIso = new Date().toISOString();
     const tempSessionId = `mst-${Date.now()}`;
-    const currentList = moduleQuestions[activeModuleKey];
+    const currentList = resolvedModuleQuestions[activeModuleKey];
     const currentAttempts = buildAttemptsForList(currentList, tempSessionId, nowIso);
     const modDuration = Math.max(1, elapsedTotalSeconds - moduleStartElapsedRef.current);
 
@@ -1321,6 +1360,10 @@ export const BluebookExam: React.FC<BluebookExamProps> = ({
       adaptiveBankUsedRef.current += payload.bankUsed;
       adaptiveReserveUsedRef.current += payload.reserveUsed;
       setModuleQuestions((prev) => ({ ...prev, 'rw-m2': payload.questions }));
+      const needM2Ids = payload.questions.filter((q) => q.needsHydration).map((q) => q.id);
+      if (needM2Ids.length > 0 && onHydrateQuestions) {
+        void onHydrateQuestions(needM2Ids);
+      }
       setNavigatorOpen(false);
       setPhase('module-transition');
       return;
@@ -1349,6 +1392,10 @@ export const BluebookExam: React.FC<BluebookExamProps> = ({
       adaptiveBankUsedRef.current += payload.bankUsed;
       adaptiveReserveUsedRef.current += payload.reserveUsed;
       setModuleQuestions((prev) => ({ ...prev, 'math-m2': payload.questions }));
+      const needMathM2Ids = payload.questions.filter((q) => q.needsHydration).map((q) => q.id);
+      if (needMathM2Ids.length > 0 && onHydrateQuestions) {
+        void onHydrateQuestions(needMathM2Ids);
+      }
       setNavigatorOpen(false);
       setPhase('module-transition');
       return;
@@ -1492,6 +1539,23 @@ export const BluebookExam: React.FC<BluebookExamProps> = ({
           : 'Submit SAT & View Score Report';
 
   // --- ADAPTIVE DIGITAL SAT ENTRY, DIRECTIONS, TRANSITION & BREAK SCREENS ---
+  if (!currentQuestion && (phase === 'active' || phase === 'review-rationales')) {
+    return (
+      <div className="min-h-screen flex items-center justify-center p-6">
+        <div className="text-center space-y-3">
+          <p className="text-base font-semibold text-[#1A1D24]">No questions loaded for this session.</p>
+          <button
+            type="button"
+            onClick={onExit}
+            className="px-4 py-2 text-sm font-semibold text-white bg-[#2346D9] rounded-lg"
+          >
+            Return to Practice Hub
+          </button>
+        </div>
+      </div>
+    );
+  }
+
   if (isAdaptiveSAT && adaptivePlan && phase === 'checkin') {
     return (
       <SATExamCheckInScreen
@@ -2838,7 +2902,13 @@ export const BluebookExam: React.FC<BluebookExamProps> = ({
               )}
 
               {/* MCQ Answer Choices OR Math SPR Input */}
-              {currentQuestion.format === 'mcq' ? (
+              {currentQuestion.needsHydration &&
+              currentQuestion.format === 'mcq' &&
+              currentQuestion.choices.length === 0 ? (
+                <div className="py-6 px-4 rounded-xl border border-[#DDE2EC] bg-[#F7F8FB] text-sm text-[#525B6B] text-center">
+                  Loading question choices &amp; visuals...
+                </div>
+              ) : currentQuestion.format === 'mcq' ? (
                 <div role="radiogroup" aria-label="Answer choices" className="space-y-3 pt-1">
                   {currentQuestion.choices.map((choice) => {
                     const isSelected = selectedAnswer === choice.label;
