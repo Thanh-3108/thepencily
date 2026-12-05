@@ -123,8 +123,8 @@ export function DashboardSidebar({
               isCollapsed ? "justify-center px-2 py-2.5" : "px-3 py-2.5 text-left"
             } ${
               active
-                ? "bg-[#F3EFE6] text-[#0F2747] font-semibold"
-                : "text-[#475569] hover:bg-[#FAF8F4] hover:text-[#0F2747] font-medium"
+                ? "bg-[#FFF3D1]/75 text-[#0F2747] font-semibold border border-[#F7C644]/50"
+                : "text-[#384A61] hover:bg-[#FAF7EE] hover:text-[#0F2747] font-medium border border-transparent"
             }`}
           >
             <Icon
@@ -143,16 +143,16 @@ export function DashboardSidebar({
   );
 
   const sidebarContent = (
-    <div className="flex flex-col h-full bg-white border-r border-[#E6E1D6] select-none">
+    <div className="flex flex-col h-full bg-[#FFFDF8] border-r border-[#0F2747]/10 select-none">
       {/* Top Brand Header (Single link to Home, zero duplicate Home icon) */}
       <div
-        className={`h-16 px-4 border-b border-[#EFECE4] flex items-center shrink-0 ${
+        className={`h-16 px-4 border-b border-[#0F2747]/10 flex items-center shrink-0 ${
           isCollapsed ? "justify-center" : "justify-between gap-2"
         }`}
       >
         <Link
           href="/"
-          className="flex items-center min-w-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB] rounded-lg"
+          className="flex items-center min-w-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4F7ECB] rounded-lg"
           title={isVi ? "Về trang chủ The Pencily" : "Back to The Pencily Home"}
         >
           {isCollapsed ? (
@@ -168,7 +168,7 @@ export function DashboardSidebar({
           <button
             type="button"
             onClick={onCloseMobile}
-            className="lg:hidden p-1.5 rounded-lg text-[#64748B] hover:text-[#0F2747] hover:bg-[#F3EFE6] cursor-pointer"
+            className="lg:hidden p-1.5 rounded-lg text-[#64748B] hover:text-[#0F2747] hover:bg-[#FAF7EE] cursor-pointer"
             aria-label={isVi ? "Đóng menu" : "Close sidebar"}
           >
             <X className="w-5 h-5" />
@@ -188,11 +188,11 @@ export function DashboardSidebar({
             href="/sat"
             onClick={() => onCloseMobile?.()}
             title={isCollapsed ? "Digital SAT Studio" : undefined}
-            className={`w-full flex items-center gap-3 rounded-xl transition-colors text-[#475569] hover:bg-[#FAF8F4] hover:text-[#0F2747] font-medium ${
+            className={`w-full flex items-center gap-3 rounded-xl transition-colors text-[#384A61] hover:bg-[#FAF7EE] hover:text-[#0F2747] font-medium border border-transparent ${
               isCollapsed ? "justify-center px-2 py-2.5" : "px-3 py-2.5"
             }`}
           >
-            <FileSpreadsheet className="w-[18px] h-[18px] shrink-0 text-[#2563EB]" />
+            <FileSpreadsheet className="w-[18px] h-[18px] shrink-0 text-[#4F7ECB]" />
             {!isCollapsed && (
               <span className="text-sm flex-1 truncate">Digital SAT</span>
             )}
@@ -208,11 +208,11 @@ export function DashboardSidebar({
       </nav>
 
       {/* Desktop Collapse Toggle */}
-      <div className="hidden lg:flex p-3 border-t border-[#EFECE4] shrink-0">
+      <div className="hidden lg:flex p-3 border-t border-[#0F2747]/10 shrink-0">
         <button
           type="button"
           onClick={onToggleCollapse}
-          className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-medium text-[#64748B] hover:text-[#0F2747] hover:bg-[#FAF8F4] transition-colors cursor-pointer ${
+          className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-medium text-[#5A6C82] hover:text-[#0F2747] hover:bg-[#FAF7EE] transition-colors cursor-pointer ${
             isCollapsed ? "justify-center" : ""
           }`}
           aria-label={

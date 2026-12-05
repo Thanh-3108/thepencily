@@ -83,14 +83,7 @@ const GRADES = [
   { value: "Đại học / Khác", labelVi: "Đại học / Khác", labelEn: "College / Other" },
 ];
 
-const INTEREST_TAGS = [
-  "Toán học",
-  "Digital SAT",
-  "IELTS",
-  "Vật lý & Hóa học",
-  "ĐGNL",
-  "Tin học",
-];
+const INTEREST_TAGS = ["Digital SAT", "IELTS"];
 
 function getElementRect(targetId: string): DOMRect | null {
   if (typeof document === "undefined" || targetId === "center") return null;
@@ -118,8 +111,8 @@ export function OnboardingTourModal({
     user.grade && user.grade !== "Học sinh" ? user.grade : "Lớp 11"
   );
   const [selectedInterests, setSelectedInterests] = useState<string[]>([
-    "Toán học",
     "Digital SAT",
+    "IELTS",
   ]);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [isEditing, setIsEditing] = useState(false);
@@ -240,7 +233,7 @@ export function OnboardingTourModal({
             )}
 
             {hasExistingProfile && !isEditing ? (
-              <div className="p-3.5 rounded-xl bg-[#FAF8F4] border border-[#E6E1D6] flex items-center justify-between gap-3">
+              <div className="p-3.5 rounded-xl bg-[#FFF9EF] border border-[#0F2747]/12 flex items-center justify-between gap-3">
                 <div className="min-w-0">
                   <p className="text-xs font-semibold text-[#15803D] flex items-center gap-1">
                     <CheckCircle2 className="w-3.5 h-3.5" />
@@ -256,7 +249,7 @@ export function OnboardingTourModal({
                 <button
                   type="button"
                   onClick={() => setIsEditing(true)}
-                  className="inline-flex items-center gap-1 text-xs font-medium text-[#2563EB] hover:underline shrink-0 cursor-pointer"
+                  className="inline-flex items-center gap-1 text-xs font-semibold text-[#4F7ECB] hover:underline shrink-0 cursor-pointer"
                 >
                   <Edit3 className="w-3.5 h-3.5" />
                   <span>{isVi ? "Sửa" : "Edit"}</span>

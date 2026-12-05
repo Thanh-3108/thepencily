@@ -39,7 +39,7 @@ export function LearningLoop() {
       step: "05",
       name: "Collaborate",
       title: "Hợp tác liên ngành",
-      desc: "Bắt tay cùng các thành viên khác triển khai dự án thực tế: ví dụ Tutor Toán phối hợp cùng bạn Lập trình số hóa bộ công cụ học tập.",
+      desc: "Bắt tay cùng các thành viên khác triển khai dự án thực tế: ví dụ Tutor Digital SAT phối hợp cùng Tutor IELTS biên soạn bộ ghi chú song ngữ miễn phí.",
       icon: Users2,
       badgeColor: "bg-[#4F7ECB] text-white",
     },

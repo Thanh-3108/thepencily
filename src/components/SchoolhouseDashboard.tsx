@@ -118,19 +118,19 @@ export function SchoolhouseDashboard({
         <div className="flex flex-wrap items-center gap-2.5">
           <Link
             href="/sat"
-            className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-white hover:bg-[#FAF8F4] text-[#0F2747] border border-[#E6E1D6] hover:border-[#C9C1B0] text-xs sm:text-sm font-medium transition-colors"
+            className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-full bg-white hover:bg-[#FFF9EF] text-[#0F2747] border border-[#0F2747]/15 hover:border-[#0F2747]/30 text-xs sm:text-sm font-semibold transition-colors"
           >
             <span>Digital SAT Studio</span>
-            <ArrowUpRight className="w-4 h-4 text-[#2563EB]" />
+            <ArrowUpRight className="w-4 h-4 text-[#4F7ECB]" />
           </Link>
 
           {onOpenCreateClass && (
             <button
               type="button"
               onClick={onOpenCreateClass}
-              className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-[#0F2747] hover:bg-[#1B3A63] text-white text-xs sm:text-sm font-semibold transition-colors cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-full bg-[#F7C644] hover:bg-[#eab835] text-[#0B1F3A] text-xs sm:text-sm font-bold transition-all cursor-pointer shadow-xs"
             >
-              <Plus className="w-4 h-4 text-[#FFC83D]" />
+              <Plus className="w-4 h-4 text-[#0B1F3A]" />
               <span>{isVi ? "Mở phòng học" : "Host Room"}</span>
             </button>
           )}
@@ -208,13 +208,13 @@ export function SchoolhouseDashboard({
               <div
                 key={day.index}
                 className={`p-3.5 min-h-[120px] md:min-h-[240px] flex flex-col gap-2.5 ${
-                  day.isToday ? "bg-[#FCFBF6]" : "bg-white"
+                  day.isToday ? "bg-[#FFF9EF]" : "bg-white"
                 }`}
               >
-                <div className="flex items-center justify-between md:flex-col md:items-start gap-1 pb-2 border-b border-[#F1EDE5]">
+                <div className="flex items-center justify-between md:flex-col md:items-start gap-1 pb-2 border-b border-[#0F2747]/8">
                   <span
                     className={`text-xs font-medium ${
-                      day.isToday ? "text-[#2563EB] font-semibold" : "text-[#64748B]"
+                      day.isToday ? "text-[#4F7ECB] font-bold" : "text-[#64748B]"
                     }`}
                   >
                     {day.label}
@@ -222,7 +222,7 @@ export function SchoolhouseDashboard({
                   <span
                     className={`font-mono text-sm tabular-nums ${
                       day.isToday
-                        ? "inline-flex items-center justify-center w-7 h-7 rounded-lg bg-[#0F2747] text-white font-semibold"
+                        ? "inline-flex items-center justify-center w-7 h-7 rounded-lg bg-[#FFC83D] text-[#0F2747] font-bold"
                         : "text-[#0F2747] font-semibold"
                     }`}
                   >
@@ -239,14 +239,14 @@ export function SchoolhouseDashboard({
                     {dayClasses.map((cls) => {
                       const isInternal = cls.meetUrl?.startsWith("/room/");
                       const cardInner = (
-                        <div className="p-2.5 rounded-xl bg-[#FAF8F4] hover:bg-[#F3EFE6] border border-[#E6E1D6] transition-colors space-y-1">
-                          <p className="text-[11px] font-semibold text-[#2563EB] truncate">
+                        <div className="p-2.5 rounded-xl bg-[#FAF7EE] hover:bg-[#FFF3D1]/70 border border-[#0F2747]/10 transition-colors space-y-1">
+                          <p className="text-[11px] font-bold text-[#4F7ECB] truncate">
                             {cls.categoryLabel || cls.category}
                           </p>
                           <p className="text-xs font-semibold text-[#0F2747] leading-snug line-clamp-2">
                             {cls.title}
                           </p>
-                          <div className="flex items-center gap-1 text-[11px] text-[#64748B]">
+                          <div className="flex items-center gap-1 text-[11px] text-[#5A6C82]">
                             <Clock className="w-3 h-3 shrink-0" />
                             <span className="truncate">{cls.timeSlot || cls.schedule}</span>
                           </div>
@@ -296,7 +296,7 @@ export function SchoolhouseDashboard({
                 <button
                   type="button"
                   onClick={() => onNavigateTab("classes")}
-                  className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#0F2747] hover:text-[#2563EB] cursor-pointer"
+                  className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#0F2747] hover:text-[#4F7ECB] cursor-pointer"
                 >
                   <BookOpen className="w-3.5 h-3.5" />
                   <span>{isVi ? "Xem danh sách lớp" : "Browse rooms"}</span>
@@ -306,7 +306,7 @@ export function SchoolhouseDashboard({
                 <button
                   type="button"
                   onClick={onOpenRequestClass}
-                  className="text-xs font-semibold text-[#2563EB] hover:underline cursor-pointer"
+                  className="text-xs font-semibold text-[#4F7ECB] hover:underline cursor-pointer"
                 >
                   {isVi ? "Đề xuất chuyên đề" : "Request topic"}
                 </button>

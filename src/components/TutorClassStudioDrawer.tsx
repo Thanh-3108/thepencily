@@ -37,8 +37,8 @@ export function TutorClassStudioDrawer({
   const isVi = language === "vi";
 
   const [title, setTitle] = useState("");
-  const [programType, setProgramType] = useState<ProgramType>("study_buddy");
-  const [category, setCategory] = useState<ClassCategory>("toan");
+  const [programType, setProgramType] = useState<ProgramType>("flagship");
+  const [category, setCategory] = useState<ClassCategory>("sat");
   const [platform, setPlatform] = useState<ClassDraft["platform"]>("web");
   const [meetUrl, setMeetUrl] = useState("");
   const [maxSeats, setMaxSeats] = useState(6);
@@ -101,7 +101,7 @@ export function TutorClassStudioDrawer({
         practiceExercises: practiceExercises.trim(),
         referenceSources:
           referenceSources.trim() ||
-          (isVi ? "Sách giáo khoa & tài liệu tự biên soạn" : "Standard curriculum & peer-curated notes"),
+          (isVi ? "College Board, Cambridge IELTS & tài liệu tự biên soạn" : "College Board, Cambridge IELTS & peer-curated notes"),
         platform,
         meetUrl: platform === "web" ? "" : meetUrl.trim(),
         scheduledTime: new Date(scheduledTime).toISOString(),
@@ -174,26 +174,39 @@ export function TutorClassStudioDrawer({
             />
           </div>
 
-          {/* All 4 Program Types Cleanly Selectable (Fixes broken disabled Peer button) */}
+          {/* Program Tracks tailored to Digital SAT & IELTS */}
           <div>
             <label className="block text-xs font-medium text-[#334155] mb-1.5">
-              {isVi ? "Nhóm chương trình *" : "Program Track *"}
+              {isVi ? "Hình thức lớp học *" : "Program Track *"}
             </label>
             <div className="grid grid-cols-2 gap-2">
-              {(Object.keys(PROGRAM_LABELS) as ProgramType[]).map((prog) => {
-                const active = programType === prog;
+              {(
+                [
+                  {
+                    id: "flagship" as ProgramType,
+                    labelVi: "Lớp chuyên sâu SAT / IELTS",
+                    labelEn: "Flagship SAT / IELTS",
+                  },
+                  {
+                    id: "study_buddy" as ProgramType,
+                    labelVi: "Nhóm học cùng tiến",
+                    labelEn: "Peer Study Buddy",
+                  },
+                ]
+              ).map((prog) => {
+                const active = programType === prog.id;
                 return (
                   <button
-                    key={prog}
+                    key={prog.id}
                     type="button"
-                    onClick={() => setProgramType(prog)}
-                    className={`px-3.5 py-2.5 rounded-xl border text-xs font-medium text-left flex items-center justify-between transition-colors cursor-pointer ${
+                    onClick={() => setProgramType(prog.id)}
+                    className={`px-3.5 py-2.5 rounded-xl border text-xs font-semibold text-left flex items-center justify-between transition-colors cursor-pointer ${
                       active
                         ? "bg-[#0F2747] text-white border-[#0F2747]"
-                        : "bg-white text-[#475569] border-[#E6E1D6] hover:border-[#0F2747]"
+                        : "bg-white text-[#384A61] border-[#0F2747]/15 hover:border-[#0F2747]"
                     }`}
                   >
-                    <span>{PROGRAM_LABELS[prog]}</span>
+                    <span>{isVi ? prog.labelVi : prog.labelEn}</span>
                     {active && <Check className="w-3.5 h-3.5 text-[#FFC83D]" />}
                   </button>
                 );
@@ -212,12 +225,8 @@ export function TutorClassStudioDrawer({
                 onChange={(e) => setCategory(e.target.value as ClassCategory)}
                 className="w-full px-3.5 py-2.5 rounded-xl border border-[#D8D1C4] focus:border-[#0F2747] focus:outline-none text-sm text-[#0F2747] bg-white"
               >
-                <option value="toan">{isVi ? "Toán học" : "Mathematics"}</option>
                 <option value="sat">Digital SAT</option>
-                <option value="ielts">IELTS / English</option>
-                <option value="ly">{isVi ? "Vật lý & KHTN" : "Physics & Science"}</option>
-                <option value="tin">{isVi ? "Tin học & Lập trình" : "Computer Science"}</option>
-                <option value="khac">{isVi ? "Chuyên đề khác" : "Other"}</option>
+                <option value="ielts">IELTS</option>
               </select>
             </div>
 
@@ -376,7 +385,7 @@ export function TutorClassStudioDrawer({
                   type="text"
                   value={referenceSources}
                   onChange={(e) => setReferenceSources(e.target.value)}
-                  placeholder={isVi ? "College Board, SGK 12..." : "College Board, textbook..."}
+                  placeholder={isVi ? "College Board, Cambridge IELTS..." : "College Board, Cambridge IELTS..."}
                   className="w-full px-3.5 py-2 rounded-xl border border-[#D8D1C4] focus:border-[#0F2747] focus:outline-none text-sm text-[#0F2747]"
                 />
               </div>

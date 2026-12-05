@@ -28,7 +28,7 @@ export function CreatePostModal({
   const [title, setTitle] = useState("");
   const [content, setContent] = useState("");
   const [category, setCategory] = useState<"docs" | "doubt" | "announcement" | "tips">("doubt");
-  const [subworld, setSubworld] = useState("Toán học");
+  const [subworld, setSubworld] = useState("Digital SAT");
   const [authorName, setAuthorName] = useState(user?.name || "Học sinh");
   const [authorSchool, setAuthorSchool] = useState(user?.school || "THPT");
   const [discordChannel, setDiscordChannel] = useState("#doubt-clearing");
@@ -166,11 +166,8 @@ export function CreatePostModal({
               onChange={(e) => setSubworld(e.target.value)}
               className="w-full bg-white border-2 border-slate-300 rounded-sm px-4 py-3 text-sm text-[#0F2747] font-medium focus:outline-none focus:border-[#0F2747]"
             >
-              <option value="Toán học">{language === "vi" ? "Toán học (Giải tích, Hình không gian)" : "Mathematics (Calculus, Geometry)"}</option>
-              <option value="Tin học & Lập trình">{language === "vi" ? "Tin học & Lập trình thuật toán" : "Computer Science & Algorithms"}</option>
-              <option value="Khoa học Tự nhiên">{language === "vi" ? "Khoa học Tự nhiên (Vật lý, Hóa học)" : "Natural Sciences (Physics, Chemistry)"}</option>
-              <option value="Tiếng Anh & IELTS">{language === "vi" ? "Tiếng Anh & Luyện thi IELTS/SAT" : "English, IELTS & SAT Prep"}</option>
-              <option value="Kỹ năng tự học">{language === "vi" ? "Kỹ năng tự học & Quản lý thời gian" : "Self-Study Skills & Productivity"}</option>
+              <option value="Digital SAT">{language === "vi" ? "Digital SAT (Reading & Writing / Math)" : "Digital SAT (Reading & Writing / Math)"}</option>
+              <option value="IELTS">{language === "vi" ? "IELTS (4 kỹ năng Academic)" : "IELTS (Academic 4 Skills)"}</option>
             </select>
           </div>
 

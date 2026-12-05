@@ -2,7 +2,7 @@
 
 import React from "react";
 import Link from "next/link";
-import { ArrowRight } from "lucide-react";
+import { ArrowRight, HeartHandshake, GraduationCap, Users } from "lucide-react";
 import { usePencily } from "@/context/PencilyContext";
 import { InteractiveDoodleHero } from "./InteractiveDoodleHero";
 
@@ -15,85 +15,110 @@ export function Hero({ onApplyTutorClick }: HeroProps) {
   const isVi = language === "vi";
 
   return (
-    <section className="relative bg-[#FAF8F4] border-b border-[#E6E1D6]">
+    <section className="relative bg-stationery-grid border-b border-[#0F2747]/10 overflow-hidden">
       <div className="max-w-6xl mx-auto px-5 sm:px-8 py-14 sm:py-20 lg:py-24">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
-          {/* Left Editorial Column */}
-          <div className="lg:col-span-7 space-y-6">
-            <p className="text-sm font-medium text-[#2563EB]">
-              {isVi
-                ? "Cộng đồng học tập đồng đẳng dành cho học sinh THPT"
-                : "Student-led peer-learning community for high schoolers"}
-            </p>
-
-            <h1 className="font-editorial text-4xl sm:text-5xl lg:text-[3.35rem] font-semibold text-[#0F2747] leading-[1.12] tracking-tight text-balance">
-              {isVi ? (
-                <>
-                  Học cùng bạn đồng trang lứa,{" "}
-                  <span className="italic font-normal text-[#1B3A63] underline decoration-[#FFC83D] decoration-[3px] underline-offset-[6px]">
-                    tiến bộ mỗi ngày.
-                  </span>
-                </>
-              ) : (
-                <>
-                  Learn alongside peers,{" "}
-                  <span className="italic font-normal text-[#1B3A63] underline decoration-[#FFC83D] decoration-[3px] underline-offset-[6px]">
-                    grow together every day.
-                  </span>
-                </>
-              )}
+          {/* Left: Signature Warm Pencily Typography & Golden CTA */}
+          <div className="lg:col-span-6 space-y-6 text-left">
+            <h1 className="font-editorial font-bold text-4xl sm:text-5xl lg:text-[3.5rem] text-[#0F2747] tracking-tight leading-[1.2]">
+              The Pencily.
+              <br />
+              <span className="whitespace-nowrap">
+                <span className="relative inline-block isolate text-[#0F2747]">
+                  {isVi ? "Do Học Sinh" : "Built by Students"}
+                  <svg
+                    viewBox="0 0 280 12"
+                    preserveAspectRatio="none"
+                    aria-hidden="true"
+                    className="absolute -bottom-1.5 sm:-bottom-2 left-0 w-full h-2.5 -z-10 pointer-events-none"
+                  >
+                    <path
+                      d="M 4 6 Q 72 4, 145 6.5 T 276 5.5"
+                      fill="none"
+                      stroke="#FFC83D"
+                      strokeOpacity="0.78"
+                      strokeWidth="6"
+                      strokeLinecap="round"
+                    />
+                  </svg>
+                </span>
+                ,
+              </span>
+              <br />
+              <span className="inline-block text-[#4F7ECB] mt-1">
+                {isVi ? "Vì Học Sinh." : "For Students."}
+              </span>
             </h1>
 
-            <p className="text-base sm:text-lg text-[#475569] leading-relaxed max-w-xl">
+            <p className="text-base sm:text-lg text-[#384A61] max-w-xl leading-relaxed">
               {isVi
-                ? "The Pencily kết nối học sinh THPT khắp cả nước qua các buổi học nhóm nhỏ miễn phí, kho bài giảng mở và phòng luyện thi Digital SAT chuẩn hóa — hoàn toàn do học sinh tổ chức."
-                : "The Pencily connects high school students through free small-group sessions, open study archives, and a realistic Digital SAT studio — built and run by students."}
+                ? "Không gian học nhóm & kèm cặp đồng đẳng phi lợi nhuận — tập trung chuyên sâu cho Digital SAT và IELTS."
+                : "A warm, non-profit peer-learning community focused exclusively on Digital SAT and IELTS."}
             </p>
 
-            {/* Primary CTA + Quiet Secondary Link */}
-            <div className="flex flex-wrap items-center gap-4 pt-2">
+            {/* Signature Golden Primary Pill + Clean Outlined Secondary Pill */}
+            <div className="pt-1 flex flex-wrap items-center gap-3.5">
               <Link
                 href="/dashboard?tab=classes"
-                className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-[#0F2747] hover:bg-[#1B3A63] text-white text-sm font-semibold transition-colors shadow-xs"
+                className="group inline-flex items-center gap-3 pl-6 pr-4 py-3 rounded-full bg-[#F7C644] hover:bg-[#F2B924] hover:-translate-y-0.5 text-[#0B1F3A] font-bold text-sm sm:text-base shadow-pencily-soft transition-all"
               >
-                <span>{isVi ? "Khám phá lớp học đang mở" : "Browse Open Classes"}</span>
-                <ArrowRight className="w-4 h-4 text-[#FFC83D]" />
+                <span>{isVi ? "Khám phá lớp học" : "Browse Study Rooms"}</span>
+                <span className="w-7 h-7 rounded-full bg-[#0B1F3A] text-white flex items-center justify-center transition-transform group-hover:translate-x-0.5">
+                  <ArrowRight className="w-4 h-4" />
+                </span>
               </Link>
 
               {onApplyTutorClick ? (
                 <button
                   type="button"
                   onClick={onApplyTutorClick}
-                  className="inline-flex items-center gap-1.5 px-4 py-3 text-sm font-medium text-[#0F2747] hover:text-[#2563EB] transition-colors cursor-pointer"
+                  className="inline-flex items-center gap-2 px-5.5 py-3 rounded-full bg-white hover:bg-[#FFF9EF] text-[#0B1F3A] border-[1.5px] border-[#0F2747]/80 font-semibold text-sm sm:text-base shadow-pencily-soft transition-all hover:-translate-y-0.5 cursor-pointer"
                 >
                   <span>{isVi ? "Đăng ký làm Peer Tutor" : "Apply as Peer Tutor"}</span>
-                  <ArrowRight className="w-4 h-4" />
                 </button>
               ) : (
                 <Link
                   href="/sat"
-                  className="inline-flex items-center gap-1.5 px-4 py-3 text-sm font-medium text-[#0F2747] hover:text-[#2563EB] transition-colors"
+                  className="inline-flex items-center gap-2 px-5.5 py-3 rounded-full bg-white hover:bg-[#FFF9EF] text-[#0B1F3A] border-[1.5px] border-[#0F2747]/80 font-semibold text-sm sm:text-base shadow-pencily-soft transition-all hover:-translate-y-0.5"
                 >
-                  <span>{isVi ? "Luyện đề Digital SAT" : "Practice Digital SAT"}</span>
-                  <ArrowRight className="w-4 h-4" />
+                  <span>{isVi ? "Mở phòng luyện SAT" : "Open SAT Studio"}</span>
                 </Link>
               )}
             </div>
 
-            {/* Unboxed Editorial Proof Strip (Zero pills, zero dots) */}
-            <div className="pt-4 border-t border-[#E6E1D6] flex flex-wrap items-center gap-x-3 gap-y-1 text-xs sm:text-sm text-[#64748B]">
-              <span className="font-medium text-[#0F2747]">
-                {isVi ? "100% phi lợi nhuận" : "100% non-profit"}
-              </span>
-              <span aria-hidden="true">·</span>
-              <span>{isVi ? "Lớp nhóm nhỏ 3–8 bạn" : "Small groups of 3–8 peers"}</span>
-              <span aria-hidden="true">·</span>
-              <span>{isVi ? "Giáo án được ban học vụ góp ý" : "Peer-vetted study outlines"}</span>
+            {/* Warm Pencily Friendliness Strip (Zero dots, soft icon accents) */}
+            <div className="pt-5 border-t border-[#0F2747]/10 flex flex-wrap items-center gap-x-5 gap-y-2.5 text-xs sm:text-[13px] text-[#384A61]">
+              <div className="flex items-center gap-2 shrink-0">
+                <span className="w-7 h-7 rounded-xl bg-emerald-100/80 text-emerald-700 flex items-center justify-center shrink-0">
+                  <HeartHandshake className="w-3.5 h-3.5" />
+                </span>
+                <span className="font-medium text-[#0F2747]">
+                  {isVi ? "Miễn phí 100%" : "Always 100% Free"}
+                </span>
+              </div>
+
+              <div className="flex items-center gap-2 shrink-0">
+                <span className="w-7 h-7 rounded-xl bg-sky-100/80 text-[#4F7ECB] flex items-center justify-center shrink-0">
+                  <GraduationCap className="w-3.5 h-3.5" />
+                </span>
+                <span className="font-medium text-[#0F2747]">
+                  {isVi ? "Digital SAT & IELTS" : "Digital SAT & IELTS"}
+                </span>
+              </div>
+
+              <div className="flex items-center gap-2 shrink-0">
+                <span className="w-7 h-7 rounded-xl bg-amber-100/85 text-amber-700 flex items-center justify-center shrink-0">
+                  <Users className="w-3.5 h-3.5" />
+                </span>
+                <span className="font-medium text-[#0F2747]">
+                  {isVi ? "Nhóm nhỏ 3–8 bạn" : "Cozy Pods of 3–8"}
+                </span>
+              </div>
             </div>
           </div>
 
-          {/* Right Interactive Sketchpad */}
-          <div className="lg:col-span-5">
+          {/* Right: Interactive Stationery Scratchpad */}
+          <div className="lg:col-span-6">
             <InteractiveDoodleHero />
           </div>
         </div>

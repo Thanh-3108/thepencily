@@ -28,7 +28,7 @@ export function TutorApplicationModal({
       <div className="relative w-full max-w-4xl bg-white border border-[#E6E1D6] rounded-2xl shadow-2xl p-5 sm:p-6 max-h-[92vh] overflow-y-auto flex flex-col space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-[#EFECE4]">
           <div>
-            <p className="text-xs font-semibold text-[#2563EB]">
+            <p className="text-xs font-bold uppercase tracking-wide text-[#4F7ECB]">
               {isVi ? "Đơn ứng tuyển Peer Tutor" : "Peer Tutor Application"}
             </p>
             <h3 className="font-editorial text-xl sm:text-2xl font-semibold text-[#0F2747] mt-0.5">
@@ -84,7 +84,7 @@ export function ContributeResourceModal({
   const isVi = language === "vi";
   const [formData, setFormData] = useState({
     title: "",
-    subject: "Toán học",
+    subject: "Digital SAT",
     authorName: "",
     resourceType: "Ghi chú & Tóm tắt",
     driveLink: "",
@@ -100,11 +100,11 @@ export function ContributeResourceModal({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#0F2747]/50 backdrop-blur-xs animate-fadeIn">
-      <div className="relative w-full max-w-lg bg-white border border-[#E6E1D6] rounded-2xl shadow-2xl p-6 sm:p-7 max-h-[90vh] overflow-y-auto">
+      <div className="relative w-full max-w-lg bg-white border border-[#0F2747]/12 rounded-2xl shadow-2xl p-6 sm:p-7 max-h-[90vh] overflow-y-auto">
         <button
           type="button"
           onClick={onClose}
-          className="absolute top-5 right-5 p-1.5 rounded-lg text-[#64748B] hover:text-[#0F2747] hover:bg-[#FAF8F4] transition-colors cursor-pointer"
+          className="absolute top-5 right-5 p-1.5 rounded-lg text-[#64748B] hover:text-[#0F2747] hover:bg-[#FAF7EE] transition-colors cursor-pointer"
           aria-label="Đóng"
         >
           <X className="w-5 h-5" />
@@ -113,16 +113,16 @@ export function ContributeResourceModal({
         {!isSubmitted ? (
           <div className="space-y-5">
             <div>
-              <p className="text-xs font-semibold text-[#2563EB]">
+              <p className="text-xs font-bold uppercase tracking-wide text-[#4F7ECB]">
                 {isVi ? "Kho tài nguyên mở" : "Open Study Resources"}
               </p>
               <h3 className="font-editorial text-2xl font-semibold text-[#0F2747] mt-0.5">
-                {isVi ? "Đóng góp tài liệu học tập" : "Contribute Study Materials"}
+                {isVi ? "Đóng góp tài liệu SAT & IELTS" : "Contribute SAT & IELTS Materials"}
               </h3>
-              <p className="text-xs sm:text-sm text-[#64748B] mt-1">
+              <p className="text-xs sm:text-sm text-[#5A6C82] mt-1">
                 {isVi
-                  ? "Chia sẻ ghi chú, bảng công thức hoặc lời giải mẫu của bạn tới bạn bè đồng trang lứa."
-                  : "Share neat notes, formula sheets, or walkthroughs with fellow high schoolers."}
+                  ? "Chia sẻ ghi chú, bộ từ vựng, công thức Digital SAT hoặc bài mẫu IELTS của bạn tới bạn bè đồng trang lứa."
+                  : "Share Digital SAT formula sheets, vocab decks, or IELTS sample walkthroughs with peers."}
               </p>
             </div>
 
@@ -134,7 +134,7 @@ export function ContributeResourceModal({
                 <input
                   type="text"
                   required
-                  placeholder={isVi ? "VD: Tổng hợp công thức Hình không gian 12" : "e.g. Solid Geometry Formula Sheet"}
+                  placeholder={isVi ? "VD: Tổng hợp ngữ pháp Digital SAT RW hoặc dàn ý IELTS Writing Task 2" : "e.g. Digital SAT Grammar Cheat Sheet or IELTS Writing Task 2"}
                   value={formData.title}
                   onChange={(e) => setFormData({ ...formData, title: e.target.value })}
                   className="w-full px-3.5 py-2.5 rounded-xl border border-[#D8D1C4] focus:border-[#0F2747] focus:outline-none text-sm text-[#0F2747]"
@@ -151,12 +151,8 @@ export function ContributeResourceModal({
                     onChange={(e) => setFormData({ ...formData, subject: e.target.value })}
                     className="w-full px-3 py-2.5 rounded-xl border border-[#D8D1C4] focus:border-[#0F2747] focus:outline-none bg-white text-sm text-[#0F2747]"
                   >
-                    <option value="Toán học">Toán học / Math</option>
-                    <option value="Lập trình & CNTT">Tin học / Computer Science</option>
-                    <option value="Tiếng Anh">Tiếng Anh (IELTS/SAT)</option>
-                    <option value="Vật lý">Vật lý / Physics</option>
-                    <option value="Hóa học">Hóa học / Chemistry</option>
-                    <option value="Phương pháp tự học">Phương pháp tự học</option>
+                    <option value="Digital SAT">Digital SAT</option>
+                    <option value="IELTS">IELTS</option>
                   </select>
                 </div>
                 <div>
@@ -264,7 +260,7 @@ export function RequestClassModal({
 }) {
   const { language } = usePencily();
   const isVi = language === "vi";
-  const [subject, setSubject] = useState("Toán 12");
+  const [subject, setSubject] = useState("Digital SAT");
   const [topic, setTopic] = useState("");
 
   if (!isOpen) return null;
@@ -279,10 +275,10 @@ export function RequestClassModal({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#0F2747]/50 backdrop-blur-xs animate-fadeIn">
-      <div className="relative w-full max-w-lg bg-white border border-[#E6E1D6] rounded-2xl shadow-2xl p-6 sm:p-7 space-y-5">
+      <div className="relative w-full max-w-lg bg-white border border-[#0F2747]/12 rounded-2xl shadow-2xl p-6 sm:p-7 space-y-5">
         <div className="flex items-start justify-between gap-3">
           <div>
-            <p className="text-xs font-semibold text-[#2563EB]">
+            <p className="text-xs font-bold uppercase tracking-wide text-[#4F7ECB]">
               {isVi ? "Cộng đồng học sinh" : "Student Community"}
             </p>
             <h3 className="font-editorial text-2xl font-semibold text-[#0F2747] mt-0.5">
@@ -292,7 +288,7 @@ export function RequestClassModal({
           <button
             type="button"
             onClick={onClose}
-            className="p-1.5 rounded-lg text-[#64748B] hover:text-[#0F2747] hover:bg-[#FAF8F4] cursor-pointer"
+            className="p-1.5 rounded-lg text-[#64748B] hover:text-[#0F2747] hover:bg-[#FAF7EE] cursor-pointer"
             aria-label="Đóng"
           >
             <X className="w-5 h-5" />
@@ -309,12 +305,8 @@ export function RequestClassModal({
               onChange={(e) => setSubject(e.target.value)}
               className="w-full px-3.5 py-2.5 rounded-xl border border-[#D8D1C4] focus:border-[#0F2747] focus:outline-none bg-white text-sm text-[#0F2747]"
             >
-              <option value="Toán 12">Toán THPT & Ôn thi tốt nghiệp</option>
-              <option value="Digital SAT">Digital SAT (RW / Math)</option>
-              <option value="IELTS Speaking">Tiếng Anh & IELTS</option>
-              <option value="Vật Lý 12">Vật lý & Hóa học</option>
-              <option value="Tin học & DSA">Tin học & Lập trình</option>
-              <option value="Khác">Chuyên đề khác</option>
+              <option value="Digital SAT">Digital SAT (Reading & Writing / Math)</option>
+              <option value="IELTS">IELTS (4 kỹ năng Academic)</option>
             </select>
           </div>
 
@@ -328,8 +320,8 @@ export function RequestClassModal({
               autoFocus
               placeholder={
                 isVi
-                  ? "VD: Ôn cực trị hàm số chứa trị tuyệt đối hoặc luyện IELTS Speaking Part 2..."
-                  : "e.g. SAT Math systems of equations or IELTS Speaking Part 2..."
+                  ? "VD: Cách xử lý câu Inference Digital SAT hoặc luyện IELTS Speaking Part 2..."
+                  : "e.g. Digital SAT Math systems of equations or IELTS Speaking Part 2..."
               }
               value={topic}
               onChange={(e) => setTopic(e.target.value)}
@@ -396,7 +388,7 @@ export function EditProfileModal({
       <div className="relative w-full max-w-md bg-white border border-[#E6E1D6] rounded-2xl shadow-2xl p-6 sm:p-7 space-y-5 max-h-[90vh] overflow-y-auto">
         <div className="flex items-start justify-between gap-3">
           <div>
-            <p className="text-xs font-semibold text-[#2563EB]">
+            <p className="text-xs font-bold uppercase tracking-wide text-[#4F7ECB]">
               {isVi ? "Tài khoản" : "Account"}
             </p>
             <h3 className="font-editorial text-2xl font-semibold text-[#0F2747] mt-0.5">

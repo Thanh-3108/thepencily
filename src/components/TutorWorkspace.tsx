@@ -39,7 +39,7 @@ export function TutorWorkspace({ onOpenClassStudio }: TutorWorkspaceProps) {
   const [subjects, setSubjects] = useState("");
   const [motivation, setMotivation] = useState("");
   const [credentialsUrl, setCredentialsUrl] = useState("");
-  const [programs, setPrograms] = useState<ProgramType[]>(["study_buddy"]);
+  const [programs, setPrograms] = useState<ProgramType[]>(["flagship"]);
   const [submitting, setSubmitting] = useState(false);
   const [feedback, setFeedback] = useState<string | null>(null);
 
@@ -176,9 +176,9 @@ export function TutorWorkspace({ onOpenClassStudio }: TutorWorkspaceProps) {
           <button
             type="button"
             onClick={onOpenClassStudio}
-            className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-[#0F2747] hover:bg-[#1B3A63] text-white text-xs sm:text-sm font-semibold transition-colors cursor-pointer self-start sm:self-auto"
+            className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-full bg-[#F7C644] hover:bg-[#eab835] text-[#0B1F3A] text-xs sm:text-sm font-bold transition-all cursor-pointer self-start sm:self-auto shadow-xs"
           >
-            <Plus className="w-4 h-4 text-[#FFC83D]" />
+            <Plus className="w-4 h-4 text-[#0B1F3A]" />
             <span>{isVi ? "Soạn đề cương & mở lớp" : "Draft New Class"}</span>
           </button>
         )}
@@ -290,12 +290,12 @@ export function TutorWorkspace({ onOpenClassStudio }: TutorWorkspaceProps) {
 
               <div>
                 <label className="block text-xs font-medium text-[#334155] mb-1">
-                  {isVi ? "Môn học thế mạnh *" : "Subjects You Can Teach *"}
+                  {isVi ? "Môn học thế mạnh (SAT / IELTS) *" : "Subjects You Can Teach (SAT / IELTS) *"}
                 </label>
                 <input
                   type="text"
                   required
-                  placeholder={isVi ? "VD: Digital SAT Math, Toán 12, IELTS Speaking" : "e.g. SAT Math, Calculus, IELTS"}
+                  placeholder={isVi ? "VD: Digital SAT (Math / RW), IELTS (Speaking / Writing)" : "e.g. Digital SAT Math/RW, IELTS Speaking/Writing"}
                   value={subjects}
                   onChange={(e) => setSubjects(e.target.value)}
                   className="w-full px-3.5 py-2 rounded-xl border border-[#D8D1C4] focus:border-[#0F2747] focus:outline-none text-sm text-[#0F2747]"
@@ -304,23 +304,36 @@ export function TutorWorkspace({ onOpenClassStudio }: TutorWorkspaceProps) {
 
               <div>
                 <label className="block text-xs font-medium text-[#334155] mb-1.5">
-                  {isVi ? "Nhóm chương trình mong muốn" : "Preferred Programs"}
+                  {isVi ? "Hình thức lớp mong muốn" : "Preferred Format"}
                 </label>
                 <div className="grid grid-cols-2 gap-2">
-                  {(Object.keys(PROGRAM_LABELS) as ProgramType[]).map((key) => {
-                    const active = programs.includes(key);
+                  {(
+                    [
+                      {
+                        id: "flagship" as ProgramType,
+                        labelVi: "Lớp chuyên sâu SAT / IELTS",
+                        labelEn: "Flagship SAT / IELTS",
+                      },
+                      {
+                        id: "study_buddy" as ProgramType,
+                        labelVi: "Nhóm học cùng tiến",
+                        labelEn: "Peer Study Buddy",
+                      },
+                    ]
+                  ).map((prog) => {
+                    const active = programs.includes(prog.id);
                     return (
                       <button
-                        key={key}
+                        key={prog.id}
                         type="button"
-                        onClick={() => toggleProgram(key)}
-                        className={`px-3 py-2 rounded-xl border text-xs font-medium text-left transition-colors cursor-pointer ${
+                        onClick={() => toggleProgram(prog.id)}
+                        className={`px-3 py-2 rounded-xl border text-xs font-semibold text-left transition-colors cursor-pointer ${
                           active
                             ? "bg-[#0F2747] text-white border-[#0F2747]"
-                            : "bg-white text-[#475569] border-[#E6E1D6] hover:border-[#0F2747]"
+                            : "bg-white text-[#384A61] border-[#0F2747]/15 hover:border-[#0F2747]"
                         }`}
                       >
-                        {PROGRAM_LABELS[key]}
+                        {isVi ? prog.labelVi : prog.labelEn}
                       </button>
                     );
                   })}

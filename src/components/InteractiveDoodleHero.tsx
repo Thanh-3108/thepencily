@@ -229,10 +229,10 @@ export function InteractiveDoodleHero() {
       >
         {/* Subtle notebook study annotations (quiet background context, never noisy) */}
         <div className="pointer-events-none absolute top-4 left-4 text-[11px] font-mono text-[#94A3B8] select-none">
-          f(x) = ∫ peer_study dx
+          SAT · IELTS Peer Study
         </div>
         <div className="pointer-events-none absolute bottom-4 right-4 text-[11px] font-mono text-[#94A3B8] select-none">
-          {isVi ? "Toán · SAT · IELTS · Tin học" : "Math · SAT · IELTS · CS"}
+          Digital SAT · IELTS
         </div>
 
         {/* SVG Drawing Layer */}

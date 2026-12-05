@@ -36,15 +36,11 @@ export function NativeTutorApplication({ onSuccess, className = "" }: NativeTuto
   const [step, setStep] = useState<1 | 2 | 3>(1);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isSubmitted, setIsSubmitted] = useState(false);
+  const [formError, setFormError] = useState<string | null>(null);
 
   const subjectOptions = [
-    { id: "IELTS", labelVi: "IELTS (Writing/Speaking/Overall)", labelEn: "IELTS (Writing/Speaking/Overall)" },
-    { id: "SAT", labelVi: "Digital SAT (Math/RW 1450+)", labelEn: "Digital SAT (Math/RW 1450+)" },
-    { id: "TOAN", labelVi: "Toán THPT & ĐGNL 9+", labelEn: "High School Math & VNU Test 9+" },
-    { id: "LY", labelVi: "Vật Lý THPT & Chuyên", labelEn: "Physics (Standard & Gifted)" },
-    { id: "HOA", labelVi: "Hóa Học THPT", labelEn: "Chemistry" },
-    { id: "TIN", labelVi: "Tin Học / Web Dev / Python", labelEn: "Computer Science / Web / Python" },
-    { id: "KHAC", labelVi: "Khai Phóng / Kỹ Năng / Khác", labelEn: "Liberal Arts / Soft Skills" },
+    { id: "SAT", labelVi: "Digital SAT (Reading & Writing / Math)", labelEn: "Digital SAT (Reading & Writing / Math)" },
+    { id: "IELTS", labelVi: "IELTS (Writing / Speaking / Overall)", labelEn: "IELTS (Writing / Speaking / Overall)" },
   ];
 
   const handleToggleSecondary = (subj: string) => {
@@ -70,9 +66,14 @@ export function NativeTutorApplication({ onSuccess, className = "" }: NativeTuto
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!formData.hasAgreedHonorCode) {
-      alert(isVi ? "Vui lòng cam kết tuân thủ quy chuẩn phòng học The Pencily." : "Please agree to the The Pencily Honor Code.");
+      setFormError(
+        isVi
+          ? "Vui lòng cam kết tuân thủ quy chuẩn phòng học The Pencily."
+          : "Please agree to The Pencily Honor Code."
+      );
       return;
     }
+    setFormError(null);
     setIsSubmitting(true);
     setTimeout(() => {
       setIsSubmitting(false);
@@ -304,7 +305,7 @@ export function NativeTutorApplication({ onSuccess, className = "" }: NativeTuto
                 required
                 value={formData.scoreOrCredential}
                 onChange={(e) => setFormData({ ...formData, scoreOrCredential: e.target.value })}
-                placeholder={isVi ? "Ví dụ: IELTS 8.0 (Writing 7.5), SAT 1520 (Math 800), Giải Ba HSG Tỉnh..." : "e.g. IELTS 8.0, SAT 1520, Math Olympiad..."}
+                placeholder={isVi ? "Ví dụ: Digital SAT 1520 (Math 800, RW 720) hoặc IELTS 8.0 (Writing 7.5)" : "e.g. Digital SAT 1520 or IELTS 8.0"}
                 className="w-full px-3.5 py-2.5 rounded-sm bg-slate-50 border-2 border-slate-300 focus:border-[#0F2747] text-xs font-semibold focus:outline-none transition"
               />
             </div>
@@ -417,6 +418,12 @@ export function NativeTutorApplication({ onSuccess, className = "" }: NativeTuto
                 </span>
               </label>
             </div>
+
+            {formError && (
+              <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-xs font-medium text-rose-800">
+                {formError}
+              </div>
+            )}
 
             <div className="pt-3 flex items-center justify-between">
               <button

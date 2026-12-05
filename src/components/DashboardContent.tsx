@@ -78,10 +78,6 @@ const CLASS_CATEGORIES = [
   { id: "all", vi: "Tất cả", en: "All" },
   { id: "sat", vi: "Digital SAT", en: "Digital SAT" },
   { id: "ielts", vi: "IELTS", en: "IELTS" },
-  { id: "toan", vi: "Toán học", en: "Math" },
-  { id: "ly", vi: "Vật lý", en: "Physics" },
-  { id: "tin", vi: "Tin học", en: "CS" },
-  { id: "khac", vi: "Khác", en: "Other" },
 ] as const;
 
 export function DashboardContent({ defaultTab = "calendar" }: { defaultTab?: DashboardTab }) {
@@ -235,7 +231,7 @@ export function DashboardContent({ defaultTab = "calendar" }: { defaultTab?: Das
     ).toUpperCase();
 
   return (
-    <div className="min-h-screen flex bg-[#F7F5F0] text-[#0F2747]">
+    <div className="min-h-screen flex bg-[#FAF7EE] text-[#0F2747]">
       <DashboardSidebar
         activeTab={activeTab}
         onSelectTab={handleSelectTab}
@@ -248,12 +244,12 @@ export function DashboardContent({ defaultTab = "calendar" }: { defaultTab?: Das
       {/* Main Content Area */}
       <div className="flex-1 min-w-0 flex flex-col">
         {/* Clean Single-Row Top Header */}
-        <header className="sticky top-0 z-30 h-16 bg-white/95 backdrop-blur-md border-b border-[#E6E1D6] px-4 sm:px-6 lg:px-8 flex items-center justify-between gap-3">
+        <header className="sticky top-0 z-30 h-16 bg-[#FAF7EE]/92 backdrop-blur-md border-b border-[#0F2747]/10 px-4 sm:px-6 lg:px-8 flex items-center justify-between gap-3">
           <div className="flex items-center gap-3 min-w-0">
             <button
               type="button"
               onClick={() => setIsMobileSidebarOpen(true)}
-              className="lg:hidden p-2 -ml-1.5 rounded-lg text-[#0F2747] hover:bg-[#F3EFE6] cursor-pointer"
+              className="lg:hidden p-2 -ml-1.5 rounded-lg text-[#0F2747] hover:bg-[#FFF3D1]/70 cursor-pointer"
               aria-label={isVi ? "Mở menu điều hướng" : "Open sidebar"}
             >
               <Menu className="w-5 h-5" />
@@ -264,17 +260,17 @@ export function DashboardContent({ defaultTab = "calendar" }: { defaultTab?: Das
           </div>
 
           <div className="flex items-center gap-2 shrink-0">
-            {/* Single Clean PP Balance Trigger (Unified hairline style) */}
+            {/* Single Clean PP Balance Trigger */}
             <div ref={pointsMenuRef} className="relative" id="tour-points-pill">
               <button
                 type="button"
                 onClick={() => setIsPointsMenuOpen((prev) => !prev)}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#FAF8F4] hover:bg-[#F3EFE6] border border-[#E6E1D6] text-xs font-semibold text-[#0F2747] transition-colors cursor-pointer"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#FFF9EF] hover:bg-[#FFF3D1] border border-[#0F2747]/12 text-xs font-semibold text-[#0F2747] transition-colors cursor-pointer"
                 aria-expanded={isPointsMenuOpen}
               >
                 <span className="font-mono tabular-nums text-[#0F2747]">{user.points}</span>
-                <span className="text-[#B45309] font-semibold">PP</span>
-                <ChevronDown className="w-3.5 h-3.5 text-[#64748B]" />
+                <span className="text-[#B45309] font-bold">PP</span>
+                <ChevronDown className="w-3.5 h-3.5 text-[#5A6C82]" />
               </button>
 
               {isPointsMenuOpen && (
@@ -410,12 +406,12 @@ export function DashboardContent({ defaultTab = "calendar" }: { defaultTab?: Das
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                   <div>
                     <h2 className="font-editorial text-2xl sm:text-3xl font-semibold text-[#0F2747]">
-                      {isVi ? "Phòng học đang mở" : "Open Study Rooms"}
+                      {isVi ? "Phòng học SAT & IELTS đang mở" : "Open SAT & IELTS Rooms"}
                     </h2>
-                    <p className="text-sm text-[#64748B] mt-1">
+                    <p className="text-sm text-[#5A6C82] mt-1">
                       {isVi
-                        ? "Chọn một buổi học nhỏ cùng Peer Tutor hoặc tự mở phòng học nhóm mới."
-                        : "Join a peer-led small-group session or open a new study room."}
+                        ? "Chọn một buổi học nhóm nhỏ Digital SAT / IELTS cùng Peer Tutor hoặc tự mở phòng học mới."
+                        : "Join a peer-led small-group Digital SAT or IELTS session, or open a new study room."}
                     </p>
                   </div>
 
@@ -423,23 +419,23 @@ export function DashboardContent({ defaultTab = "calendar" }: { defaultTab?: Das
                     <button
                       type="button"
                       onClick={() => setIsRequestClassOpen(true)}
-                      className="px-4 py-2.5 rounded-xl bg-white hover:bg-[#FAF8F4] text-[#0F2747] border border-[#E6E1D6] hover:border-[#C9C1B0] text-xs sm:text-sm font-medium transition-colors cursor-pointer whitespace-nowrap"
+                      className="px-4 py-2.5 rounded-full bg-white hover:bg-[#FFF9EF] text-[#0F2747] border border-[#0F2747]/15 hover:border-[#0F2747]/30 text-xs sm:text-sm font-semibold transition-colors cursor-pointer whitespace-nowrap"
                     >
                       {isVi ? "Đề xuất chuyên đề" : "Request Topic"}
                     </button>
                     <button
                       type="button"
                       onClick={() => setIsCreateClassOpen(true)}
-                      className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-[#0F2747] hover:bg-[#1B3A63] text-white text-xs sm:text-sm font-semibold transition-colors cursor-pointer whitespace-nowrap"
+                      className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-full bg-[#F7C644] hover:bg-[#eab835] text-[#0B1F3A] text-xs sm:text-sm font-bold transition-all cursor-pointer whitespace-nowrap shadow-xs"
                     >
-                      <Plus className="w-4 h-4 text-[#FFC83D]" />
+                      <Plus className="w-4 h-4 text-[#0B1F3A]" />
                       <span>{isVi ? "Mở phòng học" : "Host Room"}</span>
                     </button>
                   </div>
                 </div>
 
                 {/* Wired Search & Category Filter Bar */}
-                <div className="rounded-2xl bg-white border border-[#E6E1D6] p-3.5 sm:p-4 flex flex-col md:flex-row md:items-center justify-between gap-3">
+                <div className="rounded-2xl bg-white border border-[#0F2747]/12 p-3.5 sm:p-4 flex flex-col md:flex-row md:items-center justify-between gap-3 shadow-pencily-soft">
                   <div className="relative flex-1 max-w-md">
                     <Search className="w-4 h-4 text-[#94A3B8] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
                     <input
@@ -448,10 +444,10 @@ export function DashboardContent({ defaultTab = "calendar" }: { defaultTab?: Das
                       onChange={(e) => setClassSearch(e.target.value)}
                       placeholder={
                         isVi
-                          ? "Tìm theo môn học, tên lớp hoặc Peer Tutor..."
-                          : "Search by subject, title, or tutor..."
+                          ? "Tìm lớp Digital SAT, IELTS hoặc tên Peer Tutor..."
+                          : "Search Digital SAT, IELTS rooms, or tutor..."
                       }
-                      className="w-full pl-10 pr-8 py-2 rounded-xl bg-[#FAF8F4] border border-[#E6E1D6] focus:border-[#0F2747] focus:bg-white focus:outline-none text-sm text-[#0F2747] placeholder:text-[#94A3B8] transition-colors"
+                      className="w-full pl-10 pr-8 py-2 rounded-xl bg-[#FAF7EE] border border-[#0F2747]/12 focus:border-[#4F7ECB] focus:bg-white focus:outline-none text-sm text-[#0F2747] placeholder:text-[#94A3B8] transition-colors"
                     />
                     {classSearch && (
                       <button
@@ -465,7 +461,7 @@ export function DashboardContent({ defaultTab = "calendar" }: { defaultTab?: Das
                     )}
                   </div>
 
-                  <div className="flex items-center gap-1 overflow-x-auto pb-0.5 md:pb-0">
+                  <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5 md:pb-0">
                     {CLASS_CATEGORIES.map((cat) => {
                       const active = classCategory === cat.id;
                       return (
@@ -473,10 +469,10 @@ export function DashboardContent({ defaultTab = "calendar" }: { defaultTab?: Das
                           key={cat.id}
                           type="button"
                           onClick={() => setClassCategory(cat.id)}
-                          className={`px-3 py-1.5 rounded-lg text-xs font-medium whitespace-nowrap transition-colors cursor-pointer ${
+                          className={`px-3.5 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap transition-colors cursor-pointer ${
                             active
                               ? "bg-[#0F2747] text-white"
-                              : "text-[#475569] hover:bg-[#FAF8F4] hover:text-[#0F2747]"
+                              : "bg-[#FFF9EF] text-[#384A61] hover:bg-[#FFF3D1] hover:text-[#0F2747]"
                           }`}
                         >
                           {isVi ? cat.vi : cat.en}
@@ -538,8 +534,8 @@ export function DashboardContent({ defaultTab = "calendar" }: { defaultTab?: Das
                         >
                           <div className="space-y-3">
                             <div className="flex items-start justify-between gap-3">
-                              <div className="text-xs font-medium text-[#64748B]">
-                                <span className="text-[#2563EB] font-semibold">
+                              <div className="text-xs font-medium text-[#5A6C82]">
+                                <span className="text-[#4F7ECB] font-bold">
                                   {cls.categoryLabel || cls.category}
                                 </span>
                                 <span className="mx-1.5">·</span>
@@ -902,20 +898,20 @@ export function DashboardContent({ defaultTab = "calendar" }: { defaultTab?: Das
                       </div>
                     </div>
 
-                    <div className="p-5 rounded-2xl bg-white border border-[#E6E1D6] space-y-4">
+                    <div className="p-5 rounded-2xl bg-white border border-[#0F2747]/12 space-y-4">
                       <h3 className="text-sm font-semibold text-[#0F2747] flex items-center gap-2">
-                        <Clock className="w-4 h-4 text-[#2563EB]" />
+                        <Clock className="w-4 h-4 text-[#4F7ECB]" />
                         <span>{isVi ? "Lộ trình 4 bước" : "4-Step Onboarding"}</span>
                       </h3>
-                      <ol className="space-y-3 text-xs text-[#475569]">
+                      <ol className="space-y-3 text-xs text-[#384A61]">
                         {[
                           {
                             vi: "Nộp đơn đăng ký trực tuyến",
                             en: "Submit the application form",
                           },
                           {
-                            vi: "Ban học vụ xem hồ sơ môn thế mạnh",
-                            en: "Academic team reviews subject background",
+                            vi: "Ban học vụ xem hồ sơ SAT / IELTS",
+                            en: "Academic team reviews SAT / IELTS background",
                           },
                           {
                             vi: "Buổi tập giảng thử 15 phút",
@@ -927,10 +923,10 @@ export function DashboardContent({ defaultTab = "calendar" }: { defaultTab?: Das
                           },
                         ].map((s, i) => (
                           <li key={i} className="flex items-start gap-2.5">
-                            <span className="font-mono text-[11px] font-semibold text-[#64748B] tabular-nums">
+                            <span className="font-mono text-[11px] font-bold px-1.5 py-0.5 rounded bg-[#FFC83D]/35 text-[#0F2747] tabular-nums">
                               0{i + 1}
                             </span>
-                            <span className="text-[#334155] font-medium">
+                            <span className="text-[#334155] font-medium pt-0.5">
                               {isVi ? s.vi : s.en}
                             </span>
                           </li>
@@ -938,19 +934,19 @@ export function DashboardContent({ defaultTab = "calendar" }: { defaultTab?: Das
                       </ol>
                     </div>
 
-                    <div className="p-5 rounded-2xl bg-[#FAF8F4] border border-[#E6E1D6] space-y-3">
+                    <div className="p-5 rounded-2xl bg-[#FFF9EF] border border-[#0F2747]/12 space-y-3">
                       <div className="flex items-center gap-2 text-xs font-semibold text-[#0F2747]">
                         <ShieldCheck className="w-4 h-4 text-[#15803D]" />
                         <span>The Pencily Honor Code</span>
                       </div>
-                      <p className="text-xs text-[#475569] leading-relaxed">
+                      <p className="text-xs text-[#384A61] leading-relaxed">
                         {isVi
-                          ? "100% phi lợi nhuận. Mọi buổi học đều miễn phí và xây dựng trên sự kiên nhẫn, tôn trọng người học."
-                          : "100% non-profit. Every session is free and grounded in patience and mutual respect."}
+                          ? "100% phi lợi nhuận. Mọi buổi học SAT & IELTS đều miễn phí và xây dựng trên sự kiên nhẫn, tôn trọng người học."
+                          : "100% non-profit. Every SAT & IELTS session is free and grounded in patience and mutual respect."}
                       </p>
                       <a
                         href="mailto:contact@thepencily.com?subject=Ung%20Tuyen%20Peer%20Tutor"
-                        className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#2563EB] hover:underline"
+                        className="inline-flex items-center gap-1.5 text-xs font-bold text-[#4F7ECB] hover:underline"
                       >
                         <span>{isVi ? "Liên hệ Ban Học vụ" : "Email Academic Team"}</span>
                         <ExternalLink className="w-3 h-3" />

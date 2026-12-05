@@ -3,25 +3,26 @@
 :root {
   --navy: #0F2747;
   --navy-soft: #1B3A63;
-  --gold: #EAB308;
+  --gold: #F7C644;
   --gold-bright: #FFC83D;
-  --canvas: #FAF8F4;
-  --workspace: #F7F5F0;
+  --canvas: #FAF7EE;
+  --workspace: #FAF7EE;
   --surface: #FFFFFF;
-  --hairline: #E6E1D6;
-  --hairline-strong: #D5CEC0;
+  --cream-soft: #FFF9EF;
+  --hairline: #E8DFC8;
+  --hairline-strong: #D9CCA8;
   --ink: #0F2747;
-  --ink-secondary: #475569;
+  --ink-secondary: #384A61;
   --ink-muted: #64748B;
-  --blue: #2563EB;
+  --blue: #4F7ECB;
 }
 
 @theme {
   --font-sans: var(--font-sans), "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   --font-serif: var(--font-serif), "Lora", Georgia, Cambria, serif;
   --font-mono: var(--font-mono), "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
-  --font-heading: var(--font-sans), "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, sans-serif;
-  --font-poppins: var(--font-sans), "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-heading: var(--font-serif), "Lora", Georgia, serif;
+  --font-poppins: var(--font-serif), "Lora", Georgia, serif;
   --font-inter: var(--font-sans), "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, sans-serif;
   --font-lora: var(--font-serif), "Lora", Georgia, serif;
 
@@ -29,9 +30,9 @@
   --color-navy-dark: #091A30;
   --color-yellow: #FFC83D;
   --color-yellow-hover: #EAB308;
-  --color-cream: #FAF8F4;
-  --color-blue: #2563EB;
-  --color-brand-gray: #64748B;
+  --color-cream: #FAF7EE;
+  --color-blue: #4F7ECB;
+  --color-brand-gray: #687280;
 }
 
 html {
@@ -43,7 +44,7 @@ html {
 }
 
 body {
-  background-color: #FAF8F4;
+  background-color: #FAF7EE;
   color: #0F2747;
   font-family: var(--font-sans), "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, sans-serif;
   overflow-x: clip;
@@ -64,47 +65,51 @@ body {
 
 /* Clean focus rings */
 :focus-visible {
-  outline: 2px solid #2563EB;
+  outline: 2px solid #4F7ECB;
   outline-offset: 2px;
 }
 
-/* Refined scrollbar */
+/* Refined warm scrollbar */
 ::-webkit-scrollbar {
   width: 6px;
   height: 6px;
 }
 ::-webkit-scrollbar-track {
-  background: transparent;
+  background: #FFF9EF;
 }
 ::-webkit-scrollbar-thumb {
-  background: #D9D2C5;
+  background: #DFD3B8;
   border-radius: 9999px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: #BDB4A3;
+  background: #C4B59D;
 }
 
-/* Subtle surface grid for hero sketchbook framing only */
+/* Signature Pencily stationery drafting grid (subtle, clean, zero dots) */
 .bg-stationery-grid {
-  background-color: #FAF8F4;
+  background-color: #FAF7EE;
   background-image:
-    linear-gradient(to right, rgba(15, 39, 71, 0.032) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(15, 39, 71, 0.032) 1px, transparent 1px);
+    linear-gradient(to right, rgba(15, 39, 71, 0.04) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(15, 39, 71, 0.04) 1px, transparent 1px);
   background-size: 32px 32px;
 }
 
-/* Quiet paper canvas for dashboard workspaces (replaces noisy wallpaper) */
+/* Warm notebook workspace canvas */
 .bg-pencil-pattern {
-  background-color: #F7F5F0;
+  background-color: #FAF7EE;
+  background-image:
+    linear-gradient(to right, rgba(15, 39, 71, 0.025) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(15, 39, 71, 0.025) 1px, transparent 1px);
+  background-size: 36px 36px;
 }
 
-/* Restrained editorial elevation */
+/* Warm tactile stationery elevation */
 .shadow-pencily-soft {
-  box-shadow: 0 1px 2px rgba(15, 39, 71, 0.04), 0 8px 24px -12px rgba(15, 39, 71, 0.07);
+  box-shadow: 0 2px 6px -1px rgba(15, 39, 71, 0.05), 0 12px 28px -14px rgba(15, 39, 71, 0.09);
 }
 
 .shadow-pencily-hover:hover {
-  box-shadow: 0 4px 12px -4px rgba(15, 39, 71, 0.08), 0 16px 32px -16px rgba(15, 39, 71, 0.12);
+  box-shadow: 0 6px 16px -4px rgba(15, 39, 71, 0.09), 0 20px 36px -16px rgba(15, 39, 71, 0.14);
 }
 
 @keyframes drawerSlideIn {

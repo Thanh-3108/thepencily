@@ -24,8 +24,8 @@ export default function Home() {
       index: "01",
       title: isVi ? "Phòng học trực tuyến miễn phí" : "Free Live Study Rooms",
       body: isVi
-        ? "Ôn tập Toán, Lý, Hóa, Tiếng Anh và Tin học theo từng chuyên đề cùng các Peer Tutor cùng lứa tuổi."
-        : "Focused small-group sessions in Math, Sciences, English, and CS led by relatable high school peers.",
+        ? "Ôn tập Digital SAT và IELTS theo từng kỹ năng, dạng bài trong nhóm nhỏ cùng các Peer Tutor đồng trang lứa."
+        : "Focused small-group Digital SAT and IELTS sessions led by relatable high school peers.",
       action: isVi ? "Xem lịch lớp học" : "Browse classes",
       href: "/dashboard?tab=classes",
     },
@@ -80,54 +80,54 @@ export default function Home() {
   ];
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#FAF8F4] text-[#0F2747]">
+    <div className="min-h-screen flex flex-col bg-[#FAF7EE] text-[#0F2747]">
       <Navbar />
 
       <main className="flex-1">
         <Hero onApplyTutorClick={() => setIsApplyTutorOpen(true)} />
 
-        {/* Editorial Overview Section */}
-        <section id="ve-pencily" className="py-18 sm:py-24 bg-[#FAF8F4]">
+        {/* Editorial Overview Section with Warm Stationery Palette */}
+        <section id="ve-pencily" className="py-18 sm:py-24 bg-[#FAF7EE]">
           <div className="max-w-6xl mx-auto px-5 sm:px-8">
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-start">
-              {/* Left Sticky-feel Editorial Intro */}
+              {/* Left Intro */}
               <div className="lg:col-span-4 space-y-4">
-                <p className="text-xs font-semibold text-[#2563EB]">
+                <p className="text-xs font-semibold uppercase tracking-wider text-[#4F7ECB]">
                   {isVi ? "Về The Pencily" : "About The Pencily"}
                 </p>
-                <h2 className="font-editorial text-3xl sm:text-4xl font-semibold text-[#0F2747] leading-[1.18] text-balance">
+                <h2 className="font-editorial text-3xl sm:text-4xl font-bold text-[#0F2747] leading-[1.2] text-balance">
                   {isVi
                     ? "Không gian để học sinh tự học cùng nhau, không áp lực."
-                    : "A calm space for students to learn together without pressure."}
+                    : "A warm space for students to learn together without pressure."}
                 </h2>
-                <p className="text-sm sm:text-base text-[#475569] leading-relaxed">
+                <p className="text-sm sm:text-base text-[#384A61] leading-relaxed">
                   {isVi
                     ? "Chúng mình tin cách hiểu sâu một bài học nhất là cùng bạn bè mổ xẻ từng bước, đặt câu hỏi thật thoải mái và chia sẻ lại những gì mình nắm vững."
-                    : "We believe the clearest way to understand any topic is working through it alongside peers, asking honest questions, and teaching back what clicks."}
+                    : "We believe the clearest way to master SAT and IELTS is working through them alongside peers, asking honest questions, and teaching back what clicks."}
                 </p>
               </div>
 
-              {/* Right 2x2 Clean Editorial Grid (No rainbow icon boxes, hairline borders) */}
-              <div className="lg:col-span-8 grid grid-cols-1 sm:grid-cols-2 gap-px bg-[#E6E1D6] rounded-2xl overflow-hidden border border-[#E6E1D6]">
+              {/* Right 2x2 Clean Warm Stationery Grid */}
+              <div className="lg:col-span-8 grid grid-cols-1 sm:grid-cols-2 gap-4">
                 {pillars.map((item) => (
                   <Link
                     key={item.index}
                     href={item.href}
-                    className="group bg-white hover:bg-[#FCFBF8] p-6 sm:p-7 flex flex-col justify-between gap-6 transition-colors"
+                    className="group rounded-2xl bg-white hover:bg-[#FFFDF7] border border-[#0F2747]/12 hover:border-[#0F2747]/35 p-6 sm:p-7 flex flex-col justify-between gap-6 shadow-pencily-soft shadow-pencily-hover transition-all hover:-translate-y-0.5"
                   >
                     <div className="space-y-2.5">
-                      <span className="font-mono text-xs font-medium text-[#64748B] tabular-nums">
+                      <span className="inline-block font-mono text-xs font-bold text-[#0F2747] bg-[#FFC83D]/35 px-2.5 py-0.5 rounded-md tabular-nums">
                         {item.index}
                       </span>
-                      <h3 className="text-lg font-semibold text-[#0F2747] group-hover:text-[#2563EB] transition-colors">
+                      <h3 className="font-editorial text-lg font-bold text-[#0F2747] group-hover:text-[#4F7ECB] transition-colors">
                         {item.title}
                       </h3>
-                      <p className="text-sm text-[#475569] leading-relaxed">
+                      <p className="text-sm text-[#384A61] leading-relaxed">
                         {item.body}
                       </p>
                     </div>
 
-                    <div className="inline-flex items-center gap-1.5 text-sm font-medium text-[#0F2747] group-hover:text-[#2563EB] transition-colors">
+                    <div className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#0F2747] group-hover:text-[#4F7ECB] transition-colors">
                       <span>{item.action}</span>
                       <ArrowUpRight className="w-4 h-4 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
                     </div>
@@ -136,16 +136,16 @@ export default function Home() {
               </div>
             </div>
 
-            {/* Restrained Community Charter Band */}
-            <div className="mt-14 sm:mt-16 rounded-2xl bg-[#F3EFE6] border border-[#E6E1D6] p-6 sm:p-8 lg:p-10">
-              <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 pb-6 border-b border-[#E2DACA]">
+            {/* Warm Community Charter Band */}
+            <div className="mt-14 sm:mt-16 rounded-2xl bg-[#FFF9EF] border border-[#E5D7B8] p-6 sm:p-8 lg:p-10 shadow-pencily-soft">
+              <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 pb-6 border-b border-[#E5D7B8]">
                 <div className="flex items-center gap-4">
                   <OwlMascot size="sm" />
                   <div>
-                    <p className="text-xs font-semibold text-[#2563EB]">
+                    <p className="text-xs font-semibold uppercase tracking-wider text-[#4F7ECB]">
                       {isVi ? "Cam kết cộng đồng" : "Community Charter"}
                     </p>
-                    <h3 className="font-editorial text-xl sm:text-2xl font-semibold text-[#0F2747]">
+                    <h3 className="font-editorial text-xl sm:text-2xl font-bold text-[#0F2747]">
                       {isVi
                         ? "An toàn, bình đẳng và phi lợi nhuận"
                         : "Safe, welcoming, and strictly non-profit"}
@@ -155,15 +155,15 @@ export default function Home() {
                 <p className="text-xs text-[#64748B] max-w-sm leading-relaxed">
                   {isVi
                     ? "Peer Tutor là các bạn học sinh đồng hành bổ trợ kiến thức, không thay thế thầy cô giáo trên lớp."
-                    : "Peer Tutors are fellow students supplementing your school coursework rather than replacing formal teachers."}
+                    : "Peer Tutors are fellow students supplementing your study journey rather than replacing formal teachers."}
                 </p>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-6 pt-6">
                 {charterItems.map((c) => (
                   <div key={c.title} className="space-y-1.5">
-                    <h4 className="text-sm font-semibold text-[#0F2747]">{c.title}</h4>
-                    <p className="text-sm text-[#475569] leading-relaxed">{c.body}</p>
+                    <h4 className="text-sm font-bold text-[#0F2747]">{c.title}</h4>
+                    <p className="text-sm text-[#384A61] leading-relaxed">{c.body}</p>
                   </div>
                 ))}
               </div>

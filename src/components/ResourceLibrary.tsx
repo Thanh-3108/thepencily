@@ -19,29 +19,30 @@ interface ResourceItem {
 
 export function ResourceLibrary({ onOpenContributeModal }: { onOpenContributeModal: () => void }) {
   const [selectedSubject, setSelectedSubject] = useState("all");
+  const [notice, setNotice] = useState<string | null>(null);
 
   const resources: ResourceItem[] = [
     {
       id: "res-1",
-      title: "Sổ Tay Tổng Hợp Công Thức Giải Tích 12 & Kỹ Thuật Bấm Casio Siêu Tốc",
-      subject: "Toán học",
+      title: "Sổ Tay Digital SAT Math & Chiến Thuật Giải Nhanh Bằng Desmos",
+      subject: "Digital SAT",
       type: "Cheat Sheet",
-      grade: "Lớp 12",
+      grade: "Digital SAT",
       author: "Hoàng Minh",
-      authorRole: "Tutor Toán",
+      authorRole: "Peer Tutor SAT",
       pages: 18,
       downloads: 480,
-      tags: ["Đạo hàm", "Nguyên hàm", "Tích phân", "Casio"],
+      tags: ["SAT Math", "Desmos", "Module 2", "Algebra"],
       link: "#",
     },
     {
       id: "res-2",
-      title: "Bộ Ghi Chú Tổng Hợp: Toàn Diện 500 Từ Vựng & Collocation IELTS C2",
-      subject: "Tiếng Anh",
+      title: "Bộ Ghi Chú Tổng Hợp: 500 Từ Vựng & Collocation IELTS Band 7.5+",
+      subject: "IELTS",
       type: "Summary Notes",
-      grade: "Chung",
+      grade: "IELTS",
       author: "Khánh Linh",
-      authorRole: "Contributor",
+      authorRole: "Peer Tutor IELTS",
       pages: 24,
       downloads: 712,
       tags: ["IELTS", "Vocabulary", "Writing Task 2"],
@@ -49,54 +50,28 @@ export function ResourceLibrary({ onOpenContributeModal }: { onOpenContributeMod
     },
     {
       id: "res-3",
-      title: "Cẩm Nang Thuật Toán & Cấu Trúc Dữ Liệu Dành Cho Thi HSG Bằng Python/C++",
-      subject: "Lập trình",
-      type: "Ebook / Handout",
-      grade: "Lớp 10-12",
-      author: "Ban ACA Tech",
+      title: "Cẩm Nang Digital SAT Reading & Writing: Standard English Conventions",
+      subject: "Digital SAT",
+      type: "Summary Notes",
+      grade: "Digital SAT",
+      author: "Ban Học Thuật Pencily",
       authorRole: "Core Team",
-      pages: 42,
+      pages: 26,
       downloads: 620,
-      tags: ["Binary Search", "Dynamic Programming", "Graph"],
+      tags: ["SAT RW", "Grammar", "Transitions", "Inference"],
       link: "#",
     },
     {
       id: "res-4",
-      title: "Tóm Tắt Sơ Đồ Tư Duy Sóng Cơ & Dòng Điện Xoay Chiều Có Mô Hình",
-      subject: "Vật lý",
-      type: "Mindmap / Notes",
-      grade: "Lớp 12",
-      author: "Vũ Tuấn Kiệt",
-      authorRole: "Tutor Vật lý",
-      pages: 12,
-      downloads: 390,
-      tags: ["Giao thoa sóng", "Mạch RLC", "Đồ thị điện áp"],
-      link: "#",
-    },
-    {
-      id: "res-5",
-      title: "Bộ Đề Dự Đoán Kỳ Thi Học Sinh Giỏi Môn Hóa Kèm Phân Tích Lời Giải Chi Tiết",
-      subject: "Hóa học",
-      type: "Đề thi & Lời giải",
-      grade: "Lớp 11-12",
-      author: "Phương Linh",
-      authorRole: "Tutor Hóa",
-      pages: 35,
-      downloads: 510,
-      tags: ["Hóa hữu cơ", "Este", "Điện phân"],
-      link: "#",
-    },
-    {
-      id: "res-6",
-      title: "Framework Xây Dựng Second Brain Học Tập Trên Notion Chuẩn Gen Z",
-      subject: "Kỹ năng",
-      type: "Template",
-      grade: "Tất cả",
-      author: "The Pencily Team",
-      authorRole: "Core Team",
-      pages: 8,
-      downloads: 940,
-      tags: ["Notion Template", "Quản lý thời gian", "Active Recall"],
+      title: "Dàn Ý & Bài Mẫu IELTS Speaking Part 1–3 Theo Bộ Đề Forecast",
+      subject: "IELTS",
+      type: "Speaking Guide",
+      grade: "IELTS",
+      author: "Minh Anh",
+      authorRole: "Peer Tutor IELTS",
+      pages: 30,
+      downloads: 540,
+      tags: ["IELTS Speaking", "Forecast", "Fluency"],
       link: "#",
     },
   ];
@@ -137,17 +112,13 @@ export function ResourceLibrary({ onOpenContributeModal }: { onOpenContributeMod
         <div className="flex flex-wrap gap-2 mb-8 pb-3 border-b-2 border-slate-200">
           {[
             { id: "all", label: "Tất cả tài nguyên" },
-            { id: "Toán học", label: "Toán học" },
-            { id: "Tiếng Anh", label: "Tiếng Anh" },
-            { id: "Lập trình", label: "Lập trình" },
-            { id: "Vật lý", label: "Vật lý" },
-            { id: "Hóa học", label: "Hóa học" },
-            { id: "Kỹ năng", label: "Kỹ năng tự học" },
+            { id: "Digital SAT", label: "Digital SAT" },
+            { id: "IELTS", label: "IELTS" },
           ].map((tab) => (
             <button
               key={tab.id}
               onClick={() => setSelectedSubject(tab.id)}
-              className={`px-3.5 py-1.5 rounded-sm text-xs font-bold transition-all border-2 cursor-pointer ${
+              className={`px-3.5 py-1.5 rounded-full text-xs font-bold transition-all border-2 cursor-pointer ${
                 selectedSubject === tab.id
                   ? "bg-[#FFC83D] text-[#0F2747] border-[#0F2747] shadow-xs"
                   : "bg-[#FFF9EF] text-[#0F2747] border-slate-300 hover:border-[#0F2747]"
@@ -157,6 +128,12 @@ export function ResourceLibrary({ onOpenContributeModal }: { onOpenContributeMod
             </button>
           ))}
         </div>
+
+        {notice && (
+          <div className="mb-6 px-4 py-3 rounded-xl bg-[#FFF9EF] border border-[#0F2747]/15 text-xs font-medium text-[#0F2747]">
+            {notice}
+          </div>
+        )}
 
         {/* Resource Cards Grid */}
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
@@ -206,9 +183,9 @@ export function ResourceLibrary({ onOpenContributeModal }: { onOpenContributeMod
                 href={item.link}
                 onClick={(e) => {
                   e.preventDefault();
-                  alert(`Đang mở tài liệu: "${item.title}". Tài liệu này được mở truy cập qua kho lưu trữ The Pencily.`);
+                  setNotice(`Đang mở tài liệu: "${item.title}" trong kho lưu trữ mở The Pencily.`);
                 }}
-                className="w-full py-2.5 px-4 rounded-sm bg-white border-2 border-[#0F2747] hover:bg-[#0F2747] hover:text-white text-[#0F2747] font-bold text-xs uppercase tracking-wider transition-all flex items-center justify-center gap-2 group cursor-pointer"
+                className="w-full py-2.5 px-4 rounded-full bg-white border-2 border-[#0F2747] hover:bg-[#0F2747] hover:text-white text-[#0F2747] font-bold text-xs uppercase tracking-wider transition-all flex items-center justify-center gap-2 group cursor-pointer"
               >
                 <span>Xem & Tải Tài Liệu</span>
                 <Download className="w-4 h-4 text-[#4F7ECB] group-hover:text-[#FFC83D] transition-colors" />

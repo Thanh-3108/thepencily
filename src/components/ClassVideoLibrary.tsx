@@ -2331,7 +2331,7 @@ export function ClassVideoLibrary({
                     reader.onload = (event) => {
                       try {
                         const json = JSON.parse(event.target?.result as string);
-                        const imported = importH5PFormat(json, isVi ? "Hóa học / Khoa học" : "Science");
+                        const imported = importH5PFormat(json, isVi ? "Digital SAT / IELTS" : "Digital SAT / IELTS");
                         if (imported && imported.youtubeId) {
                           setNewLessonUrl(`https://www.youtube.com/watch?v=${imported.youtubeId}`);
                           if (imported.title) setNewLessonTitle(imported.title);
@@ -2409,20 +2409,20 @@ export function ClassVideoLibrary({
                   type="text"
                   value={newLessonTitle}
                   onChange={(e) => setNewLessonTitle(e.target.value)}
-                  placeholder={isVi ? "VD: Hóa học 11 - Chuẩn độ Acid - Base" : "e.g. Acid-Base Titration"}
+                  placeholder={isVi ? "VD: Digital SAT Math — Hệ phương trình & Desmos" : "e.g. Digital SAT Math — Systems & Desmos"}
                   className="w-full px-3 py-1.5 text-xs rounded-xs border-2 border-slate-300 focus:border-[#0F2747] focus:outline-none"
                 />
               </div>
 
               <div className="space-y-1">
                 <label className="block text-xs font-bold text-[#0F2747]">
-                  3. {isVi ? "Môn học / Khối lớp" : "Subject / Grade"}
+                  3. {isVi ? "Môn học (SAT / IELTS)" : "Subject (SAT / IELTS)"}
                 </label>
                 <input
                   type="text"
                   value={newLessonSubject}
                   onChange={(e) => setNewLessonSubject(e.target.value)}
-                  placeholder={isVi ? "VD: Hóa học 11 • Thí nghiệm" : "e.g. Chemistry 11"}
+                  placeholder={isVi ? "VD: Digital SAT hoặc IELTS Writing" : "e.g. Digital SAT or IELTS Writing"}
                   className="w-full px-3 py-1.5 text-xs rounded-xs border-2 border-slate-300 focus:border-[#0F2747] focus:outline-none"
                 />
               </div>

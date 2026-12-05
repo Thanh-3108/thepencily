@@ -25,8 +25,8 @@ const STEPS: StepItem[] = [
     num: "01",
     titleVi: "Chọn môn học và khung giờ phù hợp",
     titleEn: "Pick a subject and time that fits",
-    summaryVi: "Xem lịch các buổi học đang mở theo môn hoặc trình độ ngay trên Dashboard.",
-    summaryEn: "Browse open weekly sessions filtered by subject or exam goal right on your Dashboard.",
+    summaryVi: "Xem lịch các buổi học Digital SAT & IELTS đang mở theo kỹ năng ngay trên Dashboard.",
+    summaryEn: "Browse open weekly Digital SAT & IELTS sessions by skill right on your Dashboard.",
     detailVi:
       "Mỗi lớp học đều hiển thị rõ mục tiêu buổi học, tên Peer Tutor phụ trách, số chỗ còn trống và liên kết vào phòng. Bạn có thể đăng ký trước chỉ với một cú nhấp chuột — hoàn toàn miễn phí.",
     detailEn:
@@ -34,8 +34,8 @@ const STEPS: StepItem[] = [
     metricValue: "100%",
     metricLabelVi: "Miễn phí cho mọi học sinh",
     metricLabelEn: "Free for every student",
-    tipVi: "Chưa thấy chuyên đề bạn cần? Bạn có thể gửi đề xuất chủ đề ngay trong mục Lớp học.",
-    tipEn: "Need a specific topic? Submit a topic request inside the Classes tab.",
+    tipVi: "Chưa thấy chuyên đề SAT hoặc IELTS bạn cần? Gửi đề xuất chủ đề ngay trong mục Phòng học.",
+    tipEn: "Need a specific SAT or IELTS topic? Submit a topic request inside Study Rooms.",
   },
   {
     num: "02",
@@ -73,8 +73,8 @@ const STEPS: StepItem[] = [
     num: "04",
     titleVi: "Ôn lại tài liệu hoặc thử sức làm Tutor",
     titleEn: "Revisit notes or step up as a Peer Tutor",
-    summaryVi: "Củng cố kiến thức bằng video lưu trữ và chia sẻ lại môn thế mạnh của bạn.",
-    summaryEn: "Reinforce what you learned with recorded sessions, or teach a topic you have mastered.",
+    summaryVi: "Củng cố kiến thức bằng video lưu trữ và chia sẻ lại kỹ năng SAT / IELTS thế mạnh của bạn.",
+    summaryEn: "Reinforce what you learned with recorded sessions, or teach your strongest SAT / IELTS skill.",
     detailVi:
       "Học xong một chuyên đề là lúc bạn có thể giúp lại các bạn khóa dưới. Nhiều học viên tại The Pencily bắt đầu từ việc tham dự lớp và sau vài tháng đã trở thành Peer Tutor đứng lớp tự tin.",
     detailEn:
@@ -94,10 +94,10 @@ export function HomeHowItWorks() {
   const current = STEPS[activeIndex];
 
   return (
-    <section className="py-18 sm:py-24 bg-[#FAF8F4]">
+    <section className="py-18 sm:py-24 bg-[#FAF7EE] border-b border-[#0F2747]/10">
       <div className="max-w-6xl mx-auto px-5 sm:px-8 space-y-10">
         <div className="max-w-2xl space-y-3">
-          <p className="text-xs font-semibold text-[#2563EB]">
+          <p className="text-xs font-bold tracking-wide uppercase text-[#4F7ECB]">
             {isVi ? "Mô hình học đồng đẳng" : "How Peer Learning Works"}
           </p>
           <h2 className="font-editorial text-3xl sm:text-4xl font-semibold text-[#0F2747] leading-[1.18] text-balance">
@@ -107,10 +107,10 @@ export function HomeHowItWorks() {
           </h2>
         </div>
 
-        {/* Interactive Split Walkthrough (Zero duplicate cards, zero soap bubble clipart) */}
+        {/* Interactive Split Walkthrough */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
           {/* Left Step Selector List */}
-          <div className="lg:col-span-6 space-y-2" role="tablist" aria-label="Learning steps">
+          <div className="lg:col-span-6 space-y-2.5" role="tablist" aria-label="Learning steps">
             {STEPS.map((step, idx) => {
               const isActive = idx === activeIndex;
               return (
@@ -122,13 +122,15 @@ export function HomeHowItWorks() {
                   onClick={() => setActiveIndex(idx)}
                   className={`w-full text-left p-5 rounded-2xl border transition-all cursor-pointer flex items-start gap-4 ${
                     isActive
-                      ? "bg-white border-[#0F2747] shadow-pencily-soft"
-                      : "bg-transparent border-transparent hover:bg-white/70 hover:border-[#E6E1D6]"
+                      ? "bg-white border-[#0F2747]/25 shadow-pencily-soft -translate-y-0.5"
+                      : "bg-[#FFF9EF]/60 border-transparent hover:bg-white/80 hover:border-[#0F2747]/12"
                   }`}
                 >
                   <span
-                    className={`font-mono text-xs font-semibold pt-0.5 tabular-nums shrink-0 ${
-                      isActive ? "text-[#2563EB]" : "text-[#94A3B8]"
+                    className={`font-mono text-xs font-bold px-2 py-0.5 rounded-md tabular-nums shrink-0 mt-0.5 ${
+                      isActive
+                        ? "bg-[#FFC83D] text-[#0F2747]"
+                        : "bg-[#0F2747]/8 text-[#64748B]"
                     }`}
                   >
                     {step.num}
@@ -136,12 +138,12 @@ export function HomeHowItWorks() {
                   <div className="space-y-1 min-w-0">
                     <h3
                       className={`text-base font-semibold transition-colors ${
-                        isActive ? "text-[#0F2747]" : "text-[#334155]"
+                        isActive ? "text-[#0F2747]" : "text-[#384A61]"
                       }`}
                     >
                       {isVi ? step.titleVi : step.titleEn}
                     </h3>
-                    <p className="text-sm text-[#64748B] leading-relaxed">
+                    <p className="text-sm text-[#5A6C82] leading-relaxed">
                       {isVi ? step.summaryVi : step.summaryEn}
                     </p>
                   </div>
@@ -153,48 +155,51 @@ export function HomeHowItWorks() {
           {/* Right Detail Panel */}
           <div
             role="tabpanel"
-            className="lg:col-span-6 rounded-2xl bg-white border border-[#E6E1D6] p-7 sm:p-9 flex flex-col justify-between gap-8 shadow-pencily-soft"
+            className="lg:col-span-6 rounded-3xl bg-white border border-[#0F2747]/12 overflow-hidden flex flex-col justify-between shadow-pencily-soft"
           >
-            <div className="space-y-6">
-              <div className="flex items-baseline justify-between gap-4 pb-6 border-b border-[#EFECE4]">
-                <div>
-                  <span className="font-mono text-4xl sm:text-5xl font-semibold text-[#0F2747] tabular-nums tracking-tight">
-                    {current.metricValue}
+            <div className="h-1.5 w-full bg-gradient-to-r from-[#FFC83D] via-[#F7C644] to-[#4F7ECB]" />
+            <div className="p-7 sm:p-9 flex-1 flex flex-col justify-between gap-8">
+              <div className="space-y-6">
+                <div className="flex items-baseline justify-between gap-4 pb-6 border-b border-[#0F2747]/10">
+                  <div>
+                    <span className="font-mono text-4xl sm:text-5xl font-semibold text-[#0F2747] tabular-nums tracking-tight">
+                      {current.metricValue}
+                    </span>
+                    <p className="text-xs sm:text-sm font-medium text-[#5A6C82] mt-1">
+                      {isVi ? current.metricLabelVi : current.metricLabelEn}
+                    </p>
+                  </div>
+                  <span className="font-mono text-xs font-semibold text-[#4F7ECB] bg-[#4F7ECB]/10 px-2.5 py-1 rounded-full tabular-nums">
+                    {current.num} / 04
                   </span>
-                  <p className="text-xs sm:text-sm font-medium text-[#64748B] mt-1">
-                    {isVi ? current.metricLabelVi : current.metricLabelEn}
+                </div>
+
+                <div className="space-y-3">
+                  <h3 className="font-editorial text-2xl font-semibold text-[#0F2747]">
+                    {isVi ? current.titleVi : current.titleEn}
+                  </h3>
+                  <p className="text-sm sm:text-base text-[#384A61] leading-relaxed">
+                    {isVi ? current.detailVi : current.detailEn}
                   </p>
                 </div>
-                <span className="font-mono text-xs text-[#94A3B8] tabular-nums">
-                  {current.num} / 04
-                </span>
               </div>
 
-              <div className="space-y-3">
-                <h3 className="font-editorial text-2xl font-semibold text-[#0F2747]">
-                  {isVi ? current.titleVi : current.titleEn}
-                </h3>
-                <p className="text-sm sm:text-base text-[#475569] leading-relaxed">
-                  {isVi ? current.detailVi : current.detailEn}
-                </p>
+              <div className="space-y-4 pt-5 border-t border-[#0F2747]/10">
+                <div className="p-3.5 rounded-xl bg-[#FFF9EF] border border-[#0F2747]/8 text-xs sm:text-sm text-[#384A61] leading-relaxed">
+                  <span className="font-semibold text-[#0F2747]">
+                    {isVi ? "Ghi chú: " : "Note: "}
+                  </span>
+                  {isVi ? current.tipVi : current.tipEn}
+                </div>
+
+                <Link
+                  href="/dashboard"
+                  className="inline-flex items-center gap-2 text-sm font-bold text-[#0F2747] hover:text-[#4F7ECB] transition-colors"
+                >
+                  <span>{isVi ? "Trải nghiệm ngay trên Dashboard" : "Try it on the Dashboard"}</span>
+                  <ArrowRight className="w-4 h-4" />
+                </Link>
               </div>
-            </div>
-
-            <div className="space-y-4 pt-5 border-t border-[#EFECE4]">
-              <p className="text-xs sm:text-sm text-[#475569] leading-relaxed">
-                <span className="font-semibold text-[#0F2747]">
-                  {isVi ? "Ghi chú: " : "Note: "}
-                </span>
-                {isVi ? current.tipVi : current.tipEn}
-              </p>
-
-              <Link
-                href="/dashboard"
-                className="inline-flex items-center gap-2 text-sm font-semibold text-[#0F2747] hover:text-[#2563EB] transition-colors"
-              >
-                <span>{isVi ? "Trải nghiệm ngay trên Dashboard" : "Try it on the Dashboard"}</span>
-                <ArrowRight className="w-4 h-4" />
-              </Link>
             </div>
           </div>
         </div>

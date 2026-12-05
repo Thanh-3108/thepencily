@@ -78,14 +78,14 @@ export function HomeStudentStories() {
   const isVi = language === "vi";
 
   return (
-    <section id="doi-ngu" className="py-18 sm:py-24 bg-[#FAF8F4]">
+    <section id="doi-ngu" className="py-18 sm:py-24 bg-[#FAF7EE]">
       <div className="max-w-6xl mx-auto px-5 sm:px-8 space-y-14">
         {/* Team Header */}
         <div className="max-w-2xl space-y-3">
-          <p className="text-xs font-semibold text-[#2563EB]">
+          <p className="text-xs font-semibold uppercase tracking-wider text-[#4F7ECB]">
             {isVi ? "Ban Điều Hành The Pencily" : "The Pencily Board of Directors"}
           </p>
-          <h2 className="font-editorial text-3xl sm:text-4xl font-semibold text-[#0F2747] leading-[1.18] text-balance">
+          <h2 className="font-editorial text-3xl sm:text-4xl font-bold text-[#0F2747] leading-[1.2] text-balance">
             {isVi
               ? "Khởi xướng và vận hành bởi chính các bạn học sinh, sinh viên."
               : "Founded and operated by students."}
@@ -97,10 +97,10 @@ export function HomeStudentStories() {
           {BOARD_OF_DIRECTORS.map((member) => (
             <article
               key={member.id}
-              className="rounded-2xl bg-white border border-[#E6E1D6] overflow-hidden flex flex-col justify-between shadow-pencily-soft"
+              className="rounded-2xl bg-white border border-[#0F2747]/12 hover:border-[#0F2747]/35 overflow-hidden flex flex-col justify-between shadow-pencily-soft shadow-pencily-hover transition-all hover:-translate-y-0.5"
             >
               <div>
-                <div className="relative aspect-square w-full bg-[#F3EFE6] overflow-hidden border-b border-[#EFECE4]">
+                <div className="relative aspect-square w-full bg-[#FFF9EF] overflow-hidden border-b border-[#EFE7D5]">
                   <Image
                     src={member.image}
                     alt={member.name}
@@ -112,10 +112,10 @@ export function HomeStudentStories() {
 
                 <div className="p-5 space-y-2.5">
                   <div>
-                    <h3 className="text-base font-semibold text-[#0F2747]">
+                    <h3 className="font-editorial text-base font-bold text-[#0F2747]">
                       {member.name}
                     </h3>
-                    <p className="text-xs font-medium text-[#2563EB] mt-0.5">
+                    <p className="text-xs font-semibold text-[#4F7ECB] mt-0.5">
                       {isVi ? member.roleVi : member.roleEn}
                     </p>
                     <p className="text-[11px] text-[#64748B] mt-0.5">
@@ -123,7 +123,7 @@ export function HomeStudentStories() {
                     </p>
                   </div>
 
-                  <p className="text-xs sm:text-[13px] text-[#475569] leading-relaxed pt-1">
+                  <p className="text-xs sm:text-[13px] text-[#384A61] leading-relaxed pt-1">
                     {isVi ? member.descVi : member.descEn}
                   </p>
                 </div>
@@ -132,24 +132,24 @@ export function HomeStudentStories() {
           ))}
         </div>
 
-        {/* Restrained Closing Band */}
-        <div className="rounded-2xl bg-[#0F2747] text-white p-8 sm:p-11 flex flex-col md:flex-row md:items-center justify-between gap-6">
+        {/* Warm Navy & Gold Closing Band */}
+        <div className="rounded-2xl bg-[#0F2747] text-white p-8 sm:p-11 flex flex-col md:flex-row md:items-center justify-between gap-6 shadow-pencily-soft">
           <div className="space-y-2 max-w-xl">
-            <h3 className="font-editorial text-2xl sm:text-3xl font-semibold text-white text-balance">
+            <h3 className="font-editorial text-2xl sm:text-3xl font-bold text-white text-balance">
               {isVi
-                ? "Sẵn sàng tham gia buổi học đầu tiên tuần này?"
-                : "Ready to join your first session this week?"}
+                ? "Sẵn sàng tham gia buổi học SAT hoặc IELTS đầu tiên tuần này?"
+                : "Ready for your first SAT or IELTS session this week?"}
             </h3>
             <p className="text-sm sm:text-base text-[#CBD5E1] leading-relaxed">
               {isVi
-                ? "Mở Dashboard để xem lịch lớp học đang diễn ra, thư viện video ôn tập hoặc bắt đầu luyện đề Digital SAT."
-                : "Open the Dashboard to view this week's open study rooms, lecture archives, or Digital SAT practice modules."}
+                ? "Mở Dashboard để xem lịch phòng học đang mở, thư viện bài giảng hoặc bắt đầu luyện đề Digital SAT."
+                : "Open the Dashboard to join live study rooms, review recordings, or launch Digital SAT Studio."}
             </p>
           </div>
 
           <Link
             href="/dashboard"
-            className="inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-xl bg-[#FFC83D] hover:bg-[#F5B700] text-[#0F2747] text-sm font-semibold whitespace-nowrap shrink-0 transition-colors self-start md:self-auto"
+            className="inline-flex items-center justify-center gap-2.5 px-6 py-3.5 rounded-full bg-[#F7C644] hover:bg-[#F2B924] hover:-translate-y-0.5 text-[#0F2747] text-sm font-bold whitespace-nowrap shrink-0 transition-all self-start md:self-auto"
           >
             <span>{isVi ? "Mở không gian học tập" : "Open Study Dashboard"}</span>
             <ArrowRight className="w-4 h-4" />

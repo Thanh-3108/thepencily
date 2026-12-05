@@ -33,15 +33,15 @@ export function Navbar() {
     <header
       className={`sticky top-0 z-40 transition-colors duration-200 ${
         isScrolled
-          ? "bg-[#FAF8F4]/95 backdrop-blur-md border-b border-[#E6E1D6]"
-          : "bg-[#FAF8F4]/80 backdrop-blur-sm border-b border-transparent"
+          ? "bg-[#FAF7EE]/95 backdrop-blur-md border-b border-[#0F2747]/10"
+          : "bg-[#FAF7EE]/85 backdrop-blur-sm border-b border-transparent"
       }`}
     >
       <div className="max-w-6xl mx-auto px-5 sm:px-8 h-17 flex items-center justify-between gap-4">
         {/* Zone 1: Brand Wordmark */}
         <Link
           href="/"
-          className="flex items-center shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB] rounded-lg"
+          className="flex items-center shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4F7ECB] rounded-lg"
           aria-label="The Pencily Home"
         >
           <Logo variant="nav" size="sm" />
@@ -61,7 +61,7 @@ export function Navbar() {
                 className={`text-sm font-medium whitespace-nowrap shrink-0 transition-colors relative py-1 ${
                   isActive
                     ? "text-[#0F2747] font-semibold"
-                    : "text-[#475569] hover:text-[#0F2747]"
+                    : "text-[#384A61] hover:text-[#4F7ECB]"
                 }`}
               >
                 {link.label}
@@ -100,7 +100,7 @@ export function Navbar() {
 
           <Link
             href="/dashboard"
-            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[#0F2747] hover:bg-[#1B3A63] text-white text-sm font-medium whitespace-nowrap shrink-0 transition-colors"
+            className="inline-flex items-center gap-1.5 px-4.5 py-2 rounded-full bg-[#0F2747] hover:bg-[#1B3A63] text-white text-sm font-semibold whitespace-nowrap shrink-0 transition-all hover:-translate-y-0.5 shadow-xs"
           >
             <span>
               {isProfileCompleted
@@ -120,14 +120,14 @@ export function Navbar() {
           <button
             type="button"
             onClick={() => setLanguage(isVi ? "en" : "vi")}
-            className="px-2.5 py-1.5 text-xs font-semibold text-[#475569] hover:text-[#0F2747] cursor-pointer"
+            className="px-2.5 py-1.5 text-xs font-semibold text-[#384A61] hover:text-[#0F2747] cursor-pointer"
           >
             {isVi ? "EN" : "VI"}
           </button>
           <button
             type="button"
             onClick={() => setIsMobileMenuOpen((prev) => !prev)}
-            className="p-2 rounded-lg text-[#0F2747] hover:bg-[#EFECE4] transition-colors cursor-pointer"
+            className="p-2 rounded-lg text-[#0F2747] hover:bg-[#F3EBD8] transition-colors cursor-pointer"
             aria-label={isMobileMenuOpen ? "Đóng menu" : "Mở menu"}
             aria-expanded={isMobileMenuOpen}
           >
@@ -138,25 +138,25 @@ export function Navbar() {
 
       {/* Mobile Drawer */}
       {isMobileMenuOpen && (
-        <div className="md:hidden border-t border-[#E6E1D6] bg-[#FAF8F4] px-5 py-4 space-y-1 animate-fadeIn">
+        <div className="md:hidden border-t border-[#0F2747]/10 bg-[#FAF7EE] px-5 py-4 space-y-1 animate-fadeIn">
           {navLinks.map((link) => (
             <Link
               key={link.href}
               href={link.href}
               onClick={() => setIsMobileMenuOpen(false)}
-              className="block py-2.5 text-sm font-medium text-[#334155] hover:text-[#0F2747]"
+              className="block py-2.5 text-sm font-medium text-[#384A61] hover:text-[#0F2747]"
             >
               {link.label}
             </Link>
           ))}
-          <div className="pt-3 mt-2 border-t border-[#E6E1D6]">
+          <div className="pt-3 mt-2 border-t border-[#0F2747]/10">
             <Link
               href="/dashboard"
               onClick={() => setIsMobileMenuOpen(false)}
-              className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg bg-[#0F2747] hover:bg-[#1B3A63] text-white text-sm font-medium transition-colors"
+              className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-full bg-[#F7C644] hover:bg-[#F2B924] text-[#0F2747] text-sm font-bold transition-colors"
             >
               <span>{isVi ? "Vào Dashboard" : "Open Dashboard"}</span>
-              <ArrowRight className="w-4 h-4 text-[#FFC83D]" />
+              <ArrowRight className="w-4 h-4" />
             </Link>
           </div>
         </div>

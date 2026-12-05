@@ -10,42 +10,42 @@ export function Footer() {
   const isVi = language === "vi";
 
   return (
-    <footer className="bg-[#FAF8F4] border-t border-[#E6E1D6] text-[#0F2747]">
+    <footer className="bg-[#FAF7EE] border-t border-[#0F2747]/10 text-[#0F2747]">
       <div className="max-w-6xl mx-auto px-5 sm:px-8 py-12 sm:py-14">
-        <div className="grid grid-cols-1 md:grid-cols-12 gap-10 pb-10 border-b border-[#E6E1D6]">
+        <div className="grid grid-cols-1 md:grid-cols-12 gap-10 pb-10 border-b border-[#0F2747]/10">
           <div className="md:col-span-5 space-y-3">
             <Link href="/" className="inline-block">
               <Logo variant="nav" size="sm" />
             </Link>
-            <p className="text-sm text-[#475569] leading-relaxed max-w-sm">
+            <p className="text-sm text-[#384A61] leading-relaxed max-w-sm">
               {isVi
-                ? "Cộng đồng học tập đồng đẳng 100% phi lợi nhuận do học sinh THPT khởi xướng và vận hành."
-                : "A 100% non-profit peer-learning community founded and run by high school students."}
+                ? "Cộng đồng học tập đồng đẳng Digital SAT & IELTS 100% phi lợi nhuận do học sinh THPT khởi xướng và vận hành."
+                : "A 100% non-profit Digital SAT & IELTS peer-learning community founded and run by high school students."}
             </p>
           </div>
 
           <div className="md:col-span-3 space-y-3">
-            <h4 className="text-xs font-semibold text-[#0F2747]">
+            <h4 className="text-xs font-bold uppercase tracking-wide text-[#0F2747]">
               {isVi ? "Không gian học tập" : "Learning Spaces"}
             </h4>
-            <ul className="space-y-2 text-sm text-[#475569]">
+            <ul className="space-y-2 text-sm text-[#384A61]">
               <li>
-                <Link href="/dashboard?tab=classes" className="hover:text-[#0F2747] transition-colors">
-                  {isVi ? "Lớp học trực tuyến" : "Live Study Rooms"}
+                <Link href="/dashboard?tab=classes" className="hover:text-[#4F7ECB] transition-colors">
+                  {isVi ? "Phòng học SAT & IELTS" : "SAT & IELTS Study Rooms"}
                 </Link>
               </li>
               <li>
-                <Link href="/sat" className="hover:text-[#0F2747] transition-colors">
+                <Link href="/sat" className="hover:text-[#4F7ECB] transition-colors">
                   Digital SAT Studio
                 </Link>
               </li>
               <li>
-                <Link href="/dashboard?tab=videos" className="hover:text-[#0F2747] transition-colors">
+                <Link href="/dashboard?tab=videos" className="hover:text-[#4F7ECB] transition-colors">
                   {isVi ? "Thư viện video" : "Video Library"}
                 </Link>
               </li>
               <li>
-                <Link href="/dashboard?tab=become-tutor" className="hover:text-[#0F2747] transition-colors">
+                <Link href="/dashboard?tab=become-tutor" className="hover:text-[#4F7ECB] transition-colors">
                   {isVi ? "Trở thành Peer Tutor" : "Become a Peer Tutor"}
                 </Link>
               </li>
@@ -53,25 +53,25 @@ export function Footer() {
           </div>
 
           <div className="md:col-span-4 space-y-3">
-            <h4 className="text-xs font-semibold text-[#0F2747]">
+            <h4 className="text-xs font-bold uppercase tracking-wide text-[#0F2747]">
               {isVi ? "Thông tin & Liên hệ" : "Info & Contact"}
             </h4>
-            <ul className="space-y-2 text-sm text-[#475569]">
+            <ul className="space-y-2 text-sm text-[#384A61]">
               <li>
                 <a
                   href="mailto:contact@thepencily.com"
-                  className="hover:text-[#0F2747] transition-colors"
+                  className="hover:text-[#4F7ECB] transition-colors"
                 >
                   contact@thepencily.com
                 </a>
               </li>
               <li>
-                <Link href="/privacy" className="hover:text-[#0F2747] transition-colors">
+                <Link href="/privacy" className="hover:text-[#4F7ECB] transition-colors">
                   {isVi ? "Chính sách bảo mật" : "Privacy Policy"}
                 </Link>
               </li>
               <li>
-                <Link href="/terms" className="hover:text-[#0F2747] transition-colors">
+                <Link href="/terms" className="hover:text-[#4F7ECB] transition-colors">
                   {isVi ? "Điều khoản & Quy chuẩn cộng đồng" : "Terms & Community Charter"}
                 </Link>
               </li>
@@ -79,12 +79,12 @@ export function Footer() {
           </div>
         </div>
 
-        <div className="pt-6 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs text-[#64748B]">
+        <div className="pt-6 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs text-[#5A6C82]">
           <span>© {new Date().getFullYear()} The Pencily.</span>
           <span>
             {isVi
-              ? "Học tập đồng đẳng · 100% phi lợi nhuận"
-              : "Peer-to-peer learning · 100% non-profit"}
+              ? "Digital SAT & IELTS · Học tập đồng đẳng 100% phi lợi nhuận"
+              : "Digital SAT & IELTS · 100% non-profit peer learning"}
           </span>
         </div>
       </div>

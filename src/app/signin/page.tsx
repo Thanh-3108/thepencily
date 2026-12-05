@@ -43,8 +43,8 @@ function SignInContent() {
 
   if (isLoggedIn) {
     return (
-      <div className="min-h-[100dvh] bg-[#FAF8F4] flex flex-col items-center justify-center p-4 text-center">
-        <div className="max-w-md w-full bg-white rounded-2xl p-8 border border-[#E6E1D6] shadow-pencily-soft space-y-5 animate-fadeIn">
+      <div className="min-h-[100dvh] bg-[#FAF7EE] bg-stationery-grid flex flex-col items-center justify-center p-4 text-center">
+        <div className="max-w-md w-full bg-white rounded-3xl p-8 border border-[#0F2747]/12 shadow-pencily-soft space-y-5 animate-fadeIn">
           <div className="w-12 h-12 mx-auto rounded-2xl bg-emerald-50 border border-emerald-200 text-[#15803D] flex items-center justify-center">
             <CheckCircle2 className="w-6 h-6" />
           </div>
@@ -122,11 +122,11 @@ function SignInContent() {
   };
 
   return (
-    <div className="min-h-[100dvh] bg-[#FAF8F4] flex flex-col justify-between text-[#0F2747]">
+    <div className="min-h-[100dvh] bg-[#FAF7EE] bg-stationery-grid flex flex-col justify-between text-[#0F2747]">
       <header className="w-full py-5 px-5 sm:px-8 max-w-6xl mx-auto flex items-center justify-between">
         <Link
           href="/"
-          className="inline-flex items-center gap-1.5 text-sm font-medium text-[#475569] hover:text-[#0F2747] transition-colors"
+          className="inline-flex items-center gap-1.5 text-sm font-medium text-[#384A61] hover:text-[#0F2747] transition-colors"
         >
           <ArrowLeft className="w-4 h-4" />
           <span>{isVi ? "Trang chủ" : "Home"}</span>
@@ -137,18 +137,20 @@ function SignInContent() {
       </header>
 
       <main className="flex-1 flex items-center justify-center px-5 py-8">
-        <div className="w-full max-w-[440px] bg-white rounded-2xl border border-[#E6E1D6] shadow-pencily-soft p-7 sm:p-9 space-y-6">
+        <div className="w-full max-w-[440px] bg-white rounded-3xl border border-[#0F2747]/12 shadow-pencily-soft overflow-hidden">
+          <div className="h-1.5 w-full bg-gradient-to-r from-[#FFC83D] via-[#F7C644] to-[#4F7ECB]" />
+          <div className="p-7 sm:p-9 space-y-6">
           <div className="space-y-2">
-            <p className="text-xs font-semibold text-[#2563EB]">
+            <p className="text-xs font-bold uppercase tracking-wide text-[#4F7ECB]">
               {isVi ? "Cổng học sinh The Pencily" : "The Pencily Student Portal"}
             </p>
             <h1 className="font-editorial text-2xl sm:text-3xl font-semibold text-[#0F2747]">
               {isVi ? "Đăng nhập để bắt đầu học" : "Sign in to start learning"}
             </h1>
-            <p className="text-sm text-[#64748B] leading-relaxed">
+            <p className="text-sm text-[#5A6C82] leading-relaxed">
               {isVi
-                ? "Một chạm với tài khoản Google để lưu lịch học, tích lũy Pencily Points và xuất chứng nhận — hoàn toàn miễn phí."
-                : "One tap with Google to save bookings, earn Pencily Points, and export certificates — always free."}
+                ? "Một chạm với tài khoản Google để tham gia phòng học Digital SAT & IELTS, tích lũy PP và xuất chứng nhận miễn phí."
+                : "One tap with Google to join Digital SAT & IELTS study rooms, earn PP, and export certificates — always free."}
             </p>
           </div>
 
@@ -197,11 +199,12 @@ function SignInContent() {
             </Link>
             .
           </p>
+          </div>
         </div>
       </main>
 
       <footer className="w-full py-4 text-center text-xs text-[#94A3B8]">
-        The Pencily · 100% phi lợi nhuận
+        The Pencily · Digital SAT &amp; IELTS · 100% phi lợi nhuận
       </footer>
     </div>
   );

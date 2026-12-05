@@ -21,14 +21,8 @@ const GRADES_VI = ["Lớp 10", "Lớp 11", "Lớp 12", "Đại học / Khác"];
 const GRADES_EN = ["Grade 10", "Grade 11", "Grade 12", "College / Other"];
 
 const SUBJECT_OPTIONS = [
-  { id: "toan", nameVi: "Toán học", nameEn: "Mathematics" },
-  { id: "ly", nameVi: "Vật lý", nameEn: "Physics" },
-  { id: "hoa", nameVi: "Hóa học", nameEn: "Chemistry" },
-  { id: "sinh", nameVi: "Sinh học", nameEn: "Biology" },
-  { id: "van", nameVi: "Ngữ văn", nameEn: "Literature" },
-  { id: "anh", nameVi: "IELTS & Digital SAT", nameEn: "IELTS & Digital SAT" },
-  { id: "dgnl", nameVi: "ĐGNL ĐHQG", nameEn: "Competency Exam" },
-  { id: "tin", nameVi: "Tin học / Lập trình", nameEn: "Computer Science" },
+  { id: "sat", nameVi: "Digital SAT", nameEn: "Digital SAT" },
+  { id: "ielts", nameVi: "IELTS", nameEn: "IELTS" },
 ];
 
 export default function OnboardingPage() {
@@ -50,7 +44,7 @@ export default function OnboardingPage() {
   const [age, setAge] = useState(user.age ? String(user.age) : "17");
   const [school, setSchool] = useState(initialHasSchool ? user.school : "");
   const [grade, setGrade] = useState(user.grade !== "Học sinh" ? user.grade : "Lớp 11");
-  const [selectedSubjects, setSelectedSubjects] = useState<string[]>(["toan", "anh"]);
+  const [selectedSubjects, setSelectedSubjects] = useState<string[]>(["sat", "ielts"]);
   const [roleIntent, setRoleIntent] = useState<"learner" | "tutor_candidate">("learner");
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
@@ -127,7 +121,7 @@ export default function OnboardingPage() {
   const gradesList = isVi ? GRADES_VI : GRADES_EN;
 
   return (
-    <div className="min-h-screen bg-[#FAF8F4] text-[#0F2747] flex flex-col justify-between">
+    <div className="min-h-screen bg-[#FAF7EE] bg-stationery-grid text-[#0F2747] flex flex-col justify-between">
       <header className="max-w-3xl w-full mx-auto px-5 py-6 flex items-center justify-between">
         <Link href="/" title={isVi ? "Về trang chủ" : "Back to Home"}>
           <Logo variant="nav" size="sm" />
@@ -135,14 +129,14 @@ export default function OnboardingPage() {
 
         <div className="flex items-center gap-3">
           {step <= 3 && (
-            <span className="font-mono text-xs font-medium text-[#64748B] tabular-nums">
+            <span className="font-mono text-xs font-semibold text-[#5A6C82] tabular-nums">
               {isVi ? `Bước ${step} / 3` : `Step ${step} / 3`}
             </span>
           )}
           <button
             type="button"
             onClick={() => setLanguage(isVi ? "en" : "vi")}
-            className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-white hover:bg-[#F3EFE6] border border-[#E6E1D6] text-xs font-medium text-[#475569] cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-white hover:bg-[#FFF3D1]/70 border border-[#0F2747]/12 text-xs font-medium text-[#384A61] cursor-pointer"
           >
             <Languages className="w-3.5 h-3.5" />
             <span>{isVi ? "EN" : "VI"}</span>
@@ -151,19 +145,19 @@ export default function OnboardingPage() {
       </header>
 
       <main className="max-w-2xl w-full mx-auto px-5 py-4 flex-1 flex flex-col justify-center">
-        <div className="bg-white rounded-2xl p-6 sm:p-9 border border-[#E6E1D6] shadow-pencily-soft space-y-6">
+        <div className="bg-white rounded-3xl p-6 sm:p-9 border border-[#0F2747]/12 shadow-pencily-soft space-y-6">
           {/* Progress Bar */}
           {step <= 3 && (
-            <div className="w-full h-1 bg-[#EFECE4] rounded-full overflow-hidden">
+            <div className="w-full h-1.5 bg-[#FFF3D1] rounded-full overflow-hidden">
               <div
-                className="h-full bg-[#0F2747] transition-all duration-300"
+                className="h-full bg-[#FFC83D] transition-all duration-300"
                 style={{ width: `${(step / 3) * 100}%` }}
               />
             </div>
           )}
 
           {!backendAuthenticated && step < 4 && (
-            <div className="p-3.5 rounded-xl bg-[#FAF8F4] border border-[#E6E1D6] flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs text-[#475569]">
+            <div className="p-3.5 rounded-xl bg-[#FFF9EF] border border-[#0F2747]/10 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs text-[#384A61]">
               <span>
                 {isVi
                   ? "Bạn đang thiết lập ở chế độ khách. Đăng nhập để lưu hồ sơ và chứng nhận lâu dài."
@@ -171,7 +165,7 @@ export default function OnboardingPage() {
               </span>
               <Link
                 href="/signin"
-                className="font-semibold text-[#2563EB] hover:underline whitespace-nowrap"
+                className="font-bold text-[#4F7ECB] hover:underline whitespace-nowrap"
               >
                 {isVi ? "Đăng nhập" : "Sign in"}
               </Link>
@@ -307,7 +301,7 @@ export default function OnboardingPage() {
                 <label className="block text-xs font-medium text-[#334155] mb-2">
                   {isVi ? "Môn học bạn quan tâm" : "Subjects of Interest"}
                 </label>
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                <div className="grid grid-cols-2 gap-3">
                   {SUBJECT_OPTIONS.map((sub) => {
                     const active = selectedSubjects.includes(sub.id);
                     return (
@@ -344,13 +338,13 @@ export default function OnboardingPage() {
                     }`}
                   >
                     <div className="flex items-center gap-2 font-semibold text-sm text-[#0F2747] mb-1">
-                      <GraduationCap className="w-4 h-4 text-[#2563EB]" />
+                      <GraduationCap className="w-4 h-4 text-[#4F7ECB]" />
                       <span>{isVi ? "Học viên" : "Learner"}</span>
                     </div>
-                    <p className="text-xs text-[#64748B] leading-relaxed">
+                    <p className="text-xs text-[#5A6C82] leading-relaxed">
                       {isVi
-                        ? "Tham gia lớp học nhóm nhỏ, luyện Digital SAT và ôn tài liệu."
-                        : "Join small-group rooms, practice Digital SAT, and review notes."}
+                        ? "Tham gia phòng học Digital SAT & IELTS nhóm nhỏ và ôn tài liệu."
+                        : "Join small-group Digital SAT & IELTS rooms and review notes."}
                     </p>
                   </button>
 
@@ -428,7 +422,7 @@ export default function OnboardingPage() {
               <button
                 type="button"
                 onClick={handleNextStep}
-                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#0F2747] hover:bg-[#1B3A63] text-white text-sm font-semibold cursor-pointer"
+                className="inline-flex items-center gap-2 px-6 py-2.5 rounded-full bg-[#F7C644] hover:bg-[#eab835] text-[#0B1F3A] text-sm font-bold cursor-pointer shadow-xs transition-all"
               >
                 <span>
                   {step === 3
@@ -439,7 +433,7 @@ export default function OnboardingPage() {
                     ? "Tiếp tục"
                     : "Continue"}
                 </span>
-                <ArrowRight className="w-4 h-4 text-[#FFC83D]" />
+                <ArrowRight className="w-4 h-4 text-[#0B1F3A]" />
               </button>
             </div>
           )}
@@ -447,7 +441,7 @@ export default function OnboardingPage() {
       </main>
 
       <footer className="max-w-3xl w-full mx-auto px-5 py-5 text-center text-xs text-[#94A3B8]">
-        The Pencily · 100% phi lợi nhuận
+        The Pencily · Digital SAT &amp; IELTS · 100% phi lợi nhuận
       </footer>
     </div>
   );

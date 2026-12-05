@@ -23,36 +23,36 @@ export function AboutStoriesView() {
     },
     {
       name: "Quốc Bảo",
-      roleVi: "Tutor Toán 12 & ĐGNL",
-      roleEn: "Math & Competency Exam Tutor",
+      roleVi: "Peer Tutor Digital SAT 1550",
+      roleEn: "Digital SAT 1550 Peer Tutor",
       schoolVi: "THPT Chuyên Khoa Học Tự Nhiên",
       schoolEn: "HUS High School for Gifted Students",
       quoteVi:
-        "Dạy lại kiến thức cho bạn bè chính là cách ôn thi đại học hiệu quả nhất đối với mình. Khi phải tìm cách giải thích cho bạn hiểu một bài toán khó, tư duy của mình cũng được sắp xếp lại gọn gàng và gãy gọn hơn.",
+        "Dạy lại chiến thuật Digital SAT Math và Desmos cho bạn bè chính là cách ôn tập hiệu quả nhất với mình. Khi phải giải thích từng bước cho bạn hiểu một câu khó ở Module 2, tư duy của mình cũng sắc bén và gọn gàng hơn hẳn.",
       quoteEn:
-        "Teaching my peers turned out to be the best way to study for national exams. Explaining complex problems simply forced my own mathematical reasoning to become much sharper and more structured.",
+        "Teaching Digital SAT Math and Desmos strategies to peers turned out to be the sharpest way to master the test. Breaking down tough Module 2 questions simply forced my own reasoning to become clearer.",
     },
     {
       name: "Thuỳ Linh",
-      roleVi: "Học Viên Lớp Flagship IELTS",
-      roleEn: "IELTS Flagship Learner",
+      roleVi: "Học Viên Lớp IELTS",
+      roleEn: "IELTS Learner",
       schoolVi: "THPT Chuyên Lê Hồng Phong",
       schoolEn: "Le Hong Phong High School for the Gifted",
       quoteVi:
-        "Điểm Speaking của mình từng bị kẹt ở mức 5.5 suốt 6 tháng. Nhờ các buổi luyện Voice 1-1 hàng tuần với Tutor của The Pencily, mình đã tự tin phản xạ và đạt 7.0 ngay trong lần thi thật vừa rồi.",
+        "Điểm Speaking của mình từng bị kẹt ở mức 5.5 suốt 6 tháng. Nhờ các buổi luyện Voice nhóm nhỏ hàng tuần với Tutor của The Pencily, mình đã tự tin phản xạ và đạt 7.0 ngay trong lần thi thật vừa rồi.",
       quoteEn:
-        "My IELTS Speaking was stuck at 5.5 for months. The weekly 1-on-1 voice practice with Pencily peer mentors gave me real confidence, propelling me to a 7.0 in my official exam.",
+        "My IELTS Speaking was stuck at 5.5 for months. Weekly small-group voice practice with Pencily peer mentors gave me real confidence, propelling me to a 7.0 in my official exam.",
     },
     {
       name: "Hoàng Long",
-      roleVi: "Học Viên Lớp Ôn Thi THPT Quốc Gia",
-      roleEn: "National Exam Learner",
+      roleVi: "Học Viên Digital SAT",
+      roleEn: "Digital SAT Learner",
       schoolVi: "THPT Yên Hòa",
       schoolEn: "Yen Hoa High School",
       quoteVi:
-        "Tài liệu tóm tắt và các mẹo giải nhanh của các bạn Tutor tại đây rất thực tế. Không lý thuyết hàn lâm, mọi ghi chú đều đi thẳng vào bản chất câu hỏi thi đại học.",
+        "Ghi chú ngắn gọn và các mẹo loại trừ câu hỏi Reading & Writing của các bạn Tutor tại đây rất thực tế. Không lý thuyết dài dòng, mọi buổi học đều đi thẳng vào cách đọc bẫy đề Digital SAT.",
       quoteEn:
-        "The concise study notes and practical problem-solving tips shared by tutors are immediately actionable. No fluff, straight to what matters for exam mastery.",
+        "The concise notes and Reading & Writing elimination strategies shared by tutors are immediately actionable. No fluff—straight to how Digital SAT questions actually work.",
     },
   ];
 

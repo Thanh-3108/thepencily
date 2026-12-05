@@ -200,7 +200,7 @@ export async function downloadPencilyCertificatePdf(user: StudentUser, language:
   );
 
   const viPara2 = sanitizeVi(
-    `The Pencily là nền tảng giáo dục phi lợi nhuận hướng tới mục tiêu bình đẳng hóa cơ hội tiếp cận tri thức chất lượng cao. Chúng tôi kết nối các học sinh, sinh viên có thành tích xuất sắc trên khắp cả nước và quốc tế để triển khai các buổi kèm học nhóm nhỏ miễn phí, ôn luyện các chứng chỉ chuẩn hóa (Digital SAT, IELTS, Toán học Nâng cao) và xây dựng các nhóm học tập tương trợ lẫn nhau.`
+    `The Pencily là nền tảng giáo dục phi lợi nhuận hướng tới mục tiêu bình đẳng hóa cơ hội tiếp cận tri thức chất lượng cao. Chúng tôi kết nối các học sinh, sinh viên có thành tích xuất sắc trên khắp cả nước và quốc tế để triển khai các buổi kèm học nhóm nhỏ miễn phí, ôn luyện các chứng chỉ chuẩn hóa (Digital SAT & IELTS) và xây dựng các nhóm học tập tương trợ lẫn nhau.`
   );
 
   const viPara3 = sanitizeVi(

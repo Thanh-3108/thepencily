@@ -35,8 +35,8 @@ const INITIAL_NOTIFICATIONS: NotificationItem[] = [
     id: "welcome",
     titleVi: "Chào mừng đến với The Pencily",
     titleEn: "Welcome to The Pencily",
-    messageVi: "Khám phá các phòng học nhóm nhỏ miễn phí hoặc thử sức tại Digital SAT Studio.",
-    messageEn: "Explore free small-group study rooms or try the Digital SAT Studio.",
+    messageVi: "Khám phá các phòng học nhóm nhỏ Digital SAT & IELTS miễn phí hoặc luyện đề ngay tại Digital SAT Studio.",
+    messageEn: "Explore free Digital SAT & IELTS study rooms or practice in Digital SAT Studio.",
     timeVi: "Hôm nay",
     timeEn: "Today",
     read: false,
@@ -46,8 +46,8 @@ const INITIAL_NOTIFICATIONS: NotificationItem[] = [
     id: "tutor-invite",
     titleVi: "Mở đơn Peer Tutor đợt mới",
     titleEn: "Peer Tutor Applications Open",
-    messageVi: "Chia sẻ môn học thế mạnh và nhận chứng nhận giờ hoạt động ngoại khóa.",
-    messageEn: "Teach your strongest subject and earn verified community service hours.",
+    messageVi: "Chia sẻ kinh nghiệm luyện Digital SAT hoặc IELTS và nhận chứng nhận giờ hoạt động ngoại khóa.",
+    messageEn: "Teach Digital SAT or IELTS peers and earn verified community service hours.",
     timeVi: "Gợi ý",
     timeEn: "Tip",
     read: true,
@@ -141,10 +141,10 @@ export function SchoolhouseHeaderMenu({
       <button
         type="button"
         onClick={() => setLanguage(isVi ? "en" : "vi")}
-        className="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-2 rounded-lg text-xs font-medium text-[#475569] hover:text-[#0F2747] hover:bg-[#EFECE4] transition-colors cursor-pointer"
+        className="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-2 rounded-lg text-xs font-medium text-[#384A61] hover:text-[#0F2747] hover:bg-[#FFF3D1]/60 transition-colors cursor-pointer"
         title={isVi ? "Switch to English" : "Chuyển sang Tiếng Việt"}
       >
-        <Languages className="w-3.5 h-3.5 text-[#64748B]" />
+        <Languages className="w-3.5 h-3.5 text-[#5A6C82]" />
         <span>{isVi ? "VI" : "EN"}</span>
       </button>
 
@@ -157,23 +157,23 @@ export function SchoolhouseHeaderMenu({
           }
           className={`relative inline-flex items-center justify-center gap-1.5 px-2.5 py-2 rounded-lg transition-colors cursor-pointer ${
             openPopover === "notifications"
-              ? "bg-[#EFECE4] text-[#0F2747]"
-              : "text-[#475569] hover:text-[#0F2747] hover:bg-[#EFECE4]"
+              ? "bg-[#FFF3D1]/80 text-[#0F2747]"
+              : "text-[#384A61] hover:text-[#0F2747] hover:bg-[#FFF3D1]/60"
           }`}
           aria-label={isVi ? "Thông báo" : "Notifications"}
           aria-expanded={openPopover === "notifications"}
         >
           <Bell className="w-[18px] h-[18px]" />
           {unreadCount > 0 && (
-            <span className="font-mono text-[11px] font-semibold text-[#0F2747] bg-[#FFC83D] px-1.5 rounded-md tabular-nums">
+            <span className="font-mono text-[11px] font-bold text-[#0F2747] bg-[#FFC83D] px-1.5 rounded-md tabular-nums">
               {unreadCount}
             </span>
           )}
         </button>
 
         {openPopover === "notifications" && (
-          <div className="absolute right-0 mt-2 w-80 sm:w-96 rounded-2xl bg-white border border-[#E6E1D6] shadow-xl overflow-hidden z-50 animate-fadeIn">
-            <div className="px-4 py-3 border-b border-[#EFECE4] flex items-center justify-between gap-2 bg-[#FCFBF8]">
+          <div className="absolute right-0 mt-2 w-80 sm:w-96 rounded-2xl bg-white border border-[#0F2747]/12 shadow-xl overflow-hidden z-50 animate-fadeIn">
+            <div className="px-4 py-3 border-b border-[#0F2747]/10 flex items-center justify-between gap-2 bg-[#FFF9EF]">
               <h3 className="text-sm font-semibold text-[#0F2747]">
                 {isVi ? "Thông báo" : "Notifications"}
               </h3>
@@ -181,7 +181,7 @@ export function SchoolhouseHeaderMenu({
                 <button
                   type="button"
                   onClick={handleMarkAllRead}
-                  className="inline-flex items-center gap-1 text-xs font-medium text-[#2563EB] hover:underline cursor-pointer"
+                  className="inline-flex items-center gap-1 text-xs font-semibold text-[#4F7ECB] hover:underline cursor-pointer"
                 >
                   <CheckCheck className="w-3.5 h-3.5" />
                   <span>{isVi ? "Đánh dấu đã đọc" : "Mark all read"}</span>
@@ -231,7 +231,7 @@ export function SchoolhouseHeaderMenu({
       {!backendAuthenticated ? (
         <Link
           href="/signin"
-          className="inline-flex items-center px-3.5 py-2 rounded-lg bg-[#0F2747] hover:bg-[#1B3A63] text-white text-xs sm:text-sm font-medium whitespace-nowrap transition-colors"
+          className="inline-flex items-center px-4 py-2 rounded-full bg-[#F7C644] hover:bg-[#eab835] text-[#0B1F3A] text-xs sm:text-sm font-bold whitespace-nowrap transition-all shadow-xs"
         >
           {isVi ? "Đăng nhập" : "Sign In"}
         </Link>
@@ -340,7 +340,7 @@ export function SchoolhouseHeaderMenu({
                   <Link
                     href="/admin"
                     onClick={() => setOpenPopover(null)}
-                    className="w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-xs font-medium text-[#2563EB] hover:bg-[#FAF8F4] transition-colors"
+                    className="w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-xs font-semibold text-[#4F7ECB] hover:bg-[#FAF7EE] transition-colors"
                   >
                     <Shield className="w-4 h-4" />
                     <span>{isVi ? "Trang Quản trị" : "Admin Console"}</span>

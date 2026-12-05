@@ -25,43 +25,52 @@ export function AboutProgramsView({ onOpenTutorModal }: AboutProgramsViewProps) 
 
   const flagshipPrograms = [
     {
-      titleVi: "IELTS: Road to 6.5 / 7.0+",
-      titleEn: "IELTS: Road to 6.5 / 7.0+",
-      badgeVi: "Flagship Học Thuật",
-      badgeEn: "Flagship Program",
+      titleVi: "Digital SAT: Reading & Writing + Math",
+      titleEn: "Digital SAT: Reading & Writing + Math",
+      badgeVi: "Chương trình cốt lõi",
+      badgeEn: "Core Track",
       descVi:
-        "Tập trung khắc phục hai kỹ năng Writing & Speaking. Sửa chi tiết luận điểm bài viết 1-1, phòng Voice luyện phản xạ Speaking theo bộ đề Forecast mới nhất từ các Peer Tutor đạt band 7.5 – 8.5+.",
+        "Phân tích tư duy đọc hiểu Reading & Writing theo từng dạng câu hỏi (Craft & Structure, Information & Ideas, Standard English Conventions) kết hợp chiến thuật SAT Math, Desmos và phòng thi thử chuẩn Bluebook.",
       descEn:
-        "Specialized intensive curriculum targeting Writing & Speaking. 1-on-1 essay logic reviews and weekly voice practice using current speaking forecast prompts from 7.5 – 8.5+ peer tutors.",
-      subjectsVi: ["IELTS Writing Task 1 & 2", "IELTS Speaking Forecast", "Reading Strategy"],
-      subjectsEn: ["IELTS Writing Task 1 & 2", "IELTS Speaking Forecast", "Reading Strategy"],
-      accent: "border-amber-400 bg-amber-50/50",
+        "Targeted breakdowns for Digital SAT Reading & Writing alongside Math problem-solving, Desmos workflows, and full Bluebook-style adaptive practice.",
+      subjectsVi: [
+        "Reading & Writing (Inference, Transitions, Grammar)",
+        "SAT Math & Desmos tốc độ",
+        "Chữa đề thực chiến theo nhóm 3–8 bạn",
+      ],
+      subjectsEn: [
+        "Reading & Writing (Inference, Transitions, Grammar)",
+        "SAT Math & Desmos Shortcuts",
+        "Small-Group Mock Review (3–8 Peers)",
+      ],
+      href: "/sat",
+      ctaVi: "Mở Digital SAT Studio",
+      ctaEn: "Open Digital SAT Studio",
+      accent: "bg-[#FFC83D]",
     },
     {
-      titleVi: "Chiến Thuật Ôn Thi THPT Quốc Gia & ĐGNL",
-      titleEn: "National High School Exam & Competency Assessment",
-      badgeVi: "Luyện Đề Thực Chiến",
-      badgeEn: "Exam Mastery",
+      titleVi: "IELTS Academic: Road to 6.5 – 8.0+",
+      titleEn: "IELTS Academic: Road to 6.5 – 8.0+",
+      badgeVi: "Chương trình cốt lõi",
+      badgeEn: "Core Track",
       descVi:
-        "Hệ thống hóa kiến thức trọng tâm môn Toán, Lý, Hóa, Sinh, Tiếng Anh và Ngữ Văn. Giải đề thi thử, phân tích các bẫy đề thi hay gặp và phương pháp bấm máy tính Casio tối ưu thời gian.",
+        "Tập trung phát triển đồng đều 4 kỹ năng với điểm nhấn ở Writing & Speaking. Sửa chi tiết lập luận Task 1 & Task 2, luyện phản xạ Speaking theo bộ đề Forecast cùng Peer Tutor đạt 7.5 – 8.5+.",
       descEn:
-        "Systematic review of core subjects including Math, Physics, Chemistry, English, and Literature. Mock exam walkthroughs and time management strategies.",
-      subjectsVi: ["Toán 12 & Casio", "Tiếng Anh THPTQG", "Tư duy Định tính / Định lượng ĐGNL"],
-      subjectsEn: ["12th Grade Math", "National English Exam", "Quantitative & Qualitative Logic"],
-      accent: "border-blue-400 bg-blue-50/50",
-    },
-    {
-      titleVi: "Khoa Học Tự Nhiên & Dự Án Học Thuật",
-      titleEn: "STEM Discovery & Academic Research",
-      badgeVi: "Nghiên Cứu & Trải Nghiệm",
-      badgeEn: "STEM Projects",
-      descVi:
-        "Khám phá các đề tài khoa học ứng dụng, công nghệ thông tin căn bản, phương pháp nghiên cứu khoa học học sinh và chuẩn bị hồ sơ ứng tuyển học bổng du học.",
-      descEn:
-        "Hands-on STEM topics, intro to programming, high school research methodology, and academic portfolio building for scholarships.",
-      subjectsVi: ["Python Căn Bản", "Nghiên Cứu Khoa Học Kỹ Thuật", "Hồ Sơ Hoạt Động"],
-      subjectsEn: ["Python Basics", "High School Science Fair", "Extracurricular Portfolio"],
-      accent: "border-emerald-400 bg-emerald-50/50",
+        "Balanced four-skill training focused on Writing & Speaking. Peer essay reviews for Task 1 & 2 plus weekly voice practice using current Speaking prompts with 7.5–8.5+ tutors.",
+      subjectsVi: [
+        "IELTS Writing Task 1 & Task 2",
+        "IELTS Speaking Part 1–3 & Forecast",
+        "Reading & Listening Strategy",
+      ],
+      subjectsEn: [
+        "IELTS Writing Task 1 & Task 2",
+        "IELTS Speaking Part 1–3 & Forecast",
+        "Reading & Listening Strategy",
+      ],
+      href: "/dashboard?tab=classes",
+      ctaVi: "Xem lịch phòng học IELTS",
+      ctaEn: "Browse IELTS Rooms",
+      accent: "bg-[#4F7ECB]",
     },
   ];
 
@@ -143,42 +152,47 @@ export function AboutProgramsView({ onOpenTutorModal }: AboutProgramsViewProps) 
           {isVi ? "Các Chuỗi Lớp Học Tiêu Biểu" : "Featured Study Tracks"}
         </h3>
 
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
           {flagshipPrograms.map((prog, idx) => (
             <div
               key={idx}
-              className={`rounded-md p-6 border-2 border-slate-300 hover:border-[#0F2747] bg-white shadow-xs flex flex-col justify-between transition-all`}
+              className="rounded-2xl border border-[#0F2747]/15 hover:border-[#0F2747]/35 bg-white shadow-pencily-soft overflow-hidden flex flex-col justify-between transition-all"
             >
               <div>
-                <span className="inline-block text-[10px] font-black uppercase tracking-wider px-2 py-0.5 rounded-xs bg-[#0F2747] text-[#FFC83D] mb-3">
-                  {isVi ? prog.badgeVi : prog.badgeEn}
-                </span>
+                <div className={`h-1.5 w-full ${prog.accent}`} />
+                <div className="p-6">
+                  <span className="inline-block text-[10px] font-black uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-[#0F2747] text-[#FFC83D] mb-3">
+                    {isVi ? prog.badgeVi : prog.badgeEn}
+                  </span>
 
-                <h4 className="text-base sm:text-lg font-poppins font-bold text-[#0F2747] mb-2">
-                  {isVi ? prog.titleVi : prog.titleEn}
-                </h4>
+                  <h4 className="text-lg sm:text-xl font-editorial font-semibold text-[#0F2747] mb-2">
+                    {isVi ? prog.titleVi : prog.titleEn}
+                  </h4>
 
-                <p className="text-xs sm:text-sm text-slate-600 leading-relaxed mb-4">
-                  {isVi ? prog.descVi : prog.descEn}
-                </p>
+                  <p className="text-xs sm:text-sm text-[#384A61] leading-relaxed mb-4">
+                    {isVi ? prog.descVi : prog.descEn}
+                  </p>
 
-                <div className="space-y-1.5 pt-3 border-t border-slate-100 mb-6">
-                  {(isVi ? prog.subjectsVi : prog.subjectsEn).map((sub, sIdx) => (
-                    <div key={sIdx} className="flex items-center gap-2 text-xs font-semibold text-slate-700">
-                      <Check className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
-                      <span>{sub}</span>
-                    </div>
-                  ))}
+                  <div className="space-y-1.5 pt-3 border-t border-[#0F2747]/10">
+                    {(isVi ? prog.subjectsVi : prog.subjectsEn).map((sub, sIdx) => (
+                      <div key={sIdx} className="flex items-center gap-2 text-xs font-semibold text-[#0F2747]">
+                        <Check className="w-3.5 h-3.5 text-[#15803D] shrink-0" />
+                        <span>{sub}</span>
+                      </div>
+                    ))}
+                  </div>
                 </div>
               </div>
 
-              <Link
-                href="/dashboard?tab=classes"
-                className="inline-flex items-center justify-between text-xs font-bold text-[#4F7ECB] hover:text-[#0F2747] pt-3 border-t border-slate-200 transition-colors"
-              >
-                <span>{isVi ? "Xem thời khóa biểu" : "View class timetable"}</span>
-                <ArrowRight className="w-3.5 h-3.5" />
-              </Link>
+              <div className="px-6 pb-5">
+                <Link
+                  href={prog.href}
+                  className="inline-flex w-full items-center justify-between text-xs font-bold text-[#4F7ECB] hover:text-[#0F2747] pt-3 border-t border-[#0F2747]/10 transition-colors"
+                >
+                  <span>{isVi ? prog.ctaVi : prog.ctaEn}</span>
+                  <ArrowRight className="w-3.5 h-3.5" />
+                </Link>
+              </div>
             </div>
           ))}
         </div>

@@ -2080,7 +2080,7 @@ export default function AdminPage() {
                     </label>
                     <input
                       type="text"
-                      placeholder="Ôn tập Giải tích 12: Đạo hàm & Khảo sát hàm số"
+                      placeholder="VD: Chữa đề Digital SAT Math — Hệ phương trình & Desmos"
                       value={currentForm.title}
                       onChange={(e) => setForm({ title: e.target.value })}
                       className="w-full px-3 py-2 rounded-xs border-2 border-slate-300 focus:border-[#0F2747] focus:outline-none font-bold"
@@ -2097,12 +2097,8 @@ export default function AdminPage() {
                         onChange={(e) => setForm({ category: e.target.value })}
                         className="w-full px-3 py-2 rounded-xs border-2 border-slate-300 focus:border-[#0F2747] focus:outline-none font-bold"
                       >
-                        <option value="toan">Toán học</option>
-                        <option value="tin">Tin học / Lập trình</option>
-                        <option value="ielts">IELTS / Tiếng Anh</option>
-                        <option value="ly">Vật lý</option>
-                        <option value="sat">SAT Prep</option>
-                        <option value="khac">Khác</option>
+                        <option value="sat">Digital SAT</option>
+                        <option value="ielts">IELTS</option>
                       </select>
                     </div>
 
