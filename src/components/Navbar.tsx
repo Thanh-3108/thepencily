@@ -3,7 +3,7 @@
 import React, { useState, useEffect } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Menu, X, ArrowRight } from "lucide-react";
+import { Menu, X, ArrowRight, Languages } from "lucide-react";
 import { Logo } from "./Logo";
 import { usePencily } from "@/context/PencilyContext";
 
@@ -72,31 +72,15 @@ export function Navbar() {
 
         {/* Zone 3: Language Switch + Single Primary CTA */}
         <div className="hidden md:flex items-center gap-4 shrink-0">
-          <div
-            className="inline-flex items-center text-xs font-medium text-[#64748B] select-none"
-            role="group"
-            aria-label="Language"
+          <button
+            type="button"
+            onClick={() => setLanguage(isVi ? "en" : "vi")}
+            className="inline-flex items-center gap-1.5 px-2.5 py-2 rounded-lg text-xs font-medium text-[#384A61] hover:text-[#0F2747] hover:bg-[#FFF3D1]/60 transition-colors cursor-pointer"
+            title={isVi ? "Switch to English" : "Chuyển sang Tiếng Việt"}
           >
-            <button
-              type="button"
-              onClick={() => setLanguage("vi")}
-              className={`px-1.5 py-1 transition-colors cursor-pointer ${
-                isVi ? "text-[#0F2747] font-semibold" : "hover:text-[#0F2747]"
-              }`}
-            >
-              VI
-            </button>
-            <span className="text-[#CBD5E1]">/</span>
-            <button
-              type="button"
-              onClick={() => setLanguage("en")}
-              className={`px-1.5 py-1 transition-colors cursor-pointer ${
-                !isVi ? "text-[#0F2747] font-semibold" : "hover:text-[#0F2747]"
-              }`}
-            >
-              EN
-            </button>
-          </div>
+            <Languages className="w-3.5 h-3.5 text-[#5A6C82]" />
+            <span>{isVi ? "VI" : "EN"}</span>
+          </button>
 
           <Link
             href="/dashboard"
@@ -120,9 +104,11 @@ export function Navbar() {
           <button
             type="button"
             onClick={() => setLanguage(isVi ? "en" : "vi")}
-            className="px-2.5 py-1.5 text-xs font-semibold text-[#384A61] hover:text-[#0F2747] cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium text-[#384A61] hover:text-[#0F2747] hover:bg-[#FFF3D1]/60 transition-colors cursor-pointer"
+            title={isVi ? "Switch to English" : "Chuyển sang Tiếng Việt"}
           >
-            {isVi ? "EN" : "VI"}
+            <Languages className="w-3.5 h-3.5 text-[#5A6C82]" />
+            <span>{isVi ? "VI" : "EN"}</span>
           </button>
           <button
             type="button"

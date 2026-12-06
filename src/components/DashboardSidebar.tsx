@@ -4,7 +4,6 @@ import React from "react";
 import Link from "next/link";
 import {
   Calendar,
-  BookOpen,
   Video,
   Trophy,
   ShoppingBag,
@@ -16,7 +15,7 @@ import {
   PanelLeftOpen,
   X,
   FileSpreadsheet,
-  Sparkles,
+  UserPlus,
   ExternalLink,
 } from "lucide-react";
 import { Logo } from "./Logo";
@@ -67,7 +66,6 @@ export function DashboardSidebar({
     icon: React.ComponentType<{ className?: string }>;
   }> = [
     { id: "calendar", label: isVi ? "Lịch học tuần" : "Schedule", icon: Calendar },
-    { id: "classes", label: isVi ? "Phòng học" : "Study Rooms", icon: BookOpen },
     ...(isAdminUser
       ? [{ id: "videos" as DashboardTab, label: isVi ? "Thư viện video" : "Video Library", icon: Video }]
       : []),
@@ -85,7 +83,7 @@ export function DashboardSidebar({
     ...(canHostClasses
       ? [{ id: "tutor-hub" as DashboardTab, label: isVi ? "Kênh Peer Tutor" : "Tutor Studio", icon: GraduationCap }]
       : []),
-    { id: "become-tutor", label: isVi ? "Đăng ký Tutor" : "Apply as Tutor", icon: Sparkles },
+    { id: "become-tutor", label: isVi ? "Đăng ký Tutor" : "Apply as Tutor", icon: UserPlus },
     ...(showAcademic
       ? [{ id: "academic" as DashboardTab, label: "Academic", icon: ShieldCheck }]
       : []),

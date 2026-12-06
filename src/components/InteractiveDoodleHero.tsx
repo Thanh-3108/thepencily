@@ -59,17 +59,22 @@ export function InteractiveDoodleHero() {
     activeColorRef.current = inkColor;
   }, [inkColor]);
 
-  // Smooth rAF loop mutating ONLY DOM refs (zero React setState per frame)
+  // Smooth delta-time rAF loop mutating ONLY DOM refs (identical pace on 60Hz laptops & 144Hz+ monitors)
   useEffect(() => {
     const prefersReducedMotion =
       typeof window !== "undefined" &&
       window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
     let rafId = 0;
+    let lastNow: number | null = null;
     let t = 0;
     const idleTrail: Point[] = [];
 
-    const tick = () => {
+    const tick = (now: number) => {
+      const dt =
+        lastNow === null ? 1 / 60 : Math.min(0.05, Math.max(0, (now - lastNow) / 1000));
+      lastNow = now;
+
       const board = boardRef.current;
       const pencil = pencilRef.current;
       if (board && pencil) {
@@ -79,9 +84,10 @@ export function InteractiveDoodleHero() {
         let targetX = pointerPosRef.current.x;
         let targetY = pointerPosRef.current.y;
 
-        if (!isHoveringRef.current && !isDrawingRef.current) {
+        const isInteracting = isHoveringRef.current || isDrawingRef.current;
+        if (!isInteracting) {
           if (!prefersReducedMotion) {
-            t += 0.016;
+            t += dt * 0.9;
           }
           targetX = w * 0.5 + Math.sin(t) * (w * 0.28);
           targetY = h * 0.48 + Math.sin(t * 2) * (h * 0.16);
@@ -89,18 +95,23 @@ export function InteractiveDoodleHero() {
 
         const prevX = pencilPosRef.current.x;
         const prevY = pencilPosRef.current.y;
-        const nextX = prevX + (targetX - prevX) * 0.22;
-        const nextY = prevY + (targetY - prevY) * 0.22;
+        const smoothRate = isInteracting ? 18 : 9;
+        const alpha = 1 - Math.exp(-smoothRate * dt);
+        const nextX = prevX + (targetX - prevX) * alpha;
+        const nextY = prevY + (targetY - prevY) * alpha;
         pencilPosRef.current = { x: nextX, y: nextY };
 
-        const dx = targetX - prevX;
-        const tilt = Math.max(-14, Math.min(14, dx * 0.45));
+        const vx = dt > 0.0001 ? (nextX - prevX) / dt : 0;
+        const tilt = Math.max(-14, Math.min(14, vx * 0.04));
         pencil.style.transform = `translate3d(${nextX.toFixed(1)}px, ${nextY.toFixed(1)}px, 0) rotate(${tilt.toFixed(1)}deg)`;
 
-        if (!isHoveringRef.current && !isDrawingRef.current && !prefersReducedMotion && idlePathRef.current) {
-          idleTrail.push({ x: nextX, y: nextY });
-          if (idleTrail.length > 68) idleTrail.shift();
-          idlePathRef.current.setAttribute("d", pointsToSvgPath(idleTrail));
+        if (!isInteracting && !prefersReducedMotion && idlePathRef.current) {
+          const lastPt = idleTrail[idleTrail.length - 1];
+          if (!lastPt || Math.hypot(nextX - lastPt.x, nextY - lastPt.y) >= 3.5) {
+            idleTrail.push({ x: nextX, y: nextY });
+            if (idleTrail.length > 64) idleTrail.shift();
+            idlePathRef.current.setAttribute("d", pointsToSvgPath(idleTrail));
+          }
         }
       }
       rafId = requestAnimationFrame(tick);

@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useRef, useEffect } from "react";
+import React, { useState, useRef, useEffect, useCallback } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
@@ -17,43 +17,18 @@ import {
   Languages,
 } from "lucide-react";
 import { usePencily } from "@/context/PencilyContext";
-
-interface NotificationItem {
-  id: string;
-  titleVi: string;
-  titleEn: string;
-  messageVi: string;
-  messageEn: string;
-  timeVi: string;
-  timeEn: string;
-  read: boolean;
-  link?: string;
-}
-
-const INITIAL_NOTIFICATIONS: NotificationItem[] = [
-  {
-    id: "welcome",
-    titleVi: "Chào mừng đến với The Pencily",
-    titleEn: "Welcome to The Pencily",
-    messageVi: "Khám phá các phòng học nhóm nhỏ Digital SAT & IELTS miễn phí hoặc luyện đề ngay tại Digital SAT Studio.",
-    messageEn: "Explore free Digital SAT & IELTS study rooms or practice in Digital SAT Studio.",
-    timeVi: "Hôm nay",
-    timeEn: "Today",
-    read: false,
-    link: "/dashboard?tab=classes",
-  },
-  {
-    id: "tutor-invite",
-    titleVi: "Mở đơn Peer Tutor đợt mới",
-    titleEn: "Peer Tutor Applications Open",
-    messageVi: "Chia sẻ kinh nghiệm luyện Digital SAT hoặc IELTS và nhận chứng nhận giờ hoạt động ngoại khóa.",
-    messageEn: "Teach Digital SAT or IELTS peers and earn verified community service hours.",
-    timeVi: "Gợi ý",
-    timeEn: "Tip",
-    read: true,
-    link: "/dashboard?tab=become-tutor",
-  },
-];
+import {
+  BUILTIN_NOTIFICATIONS,
+  applyReadStateToNotifications,
+  type ServerNotificationItem,
+} from "@/lib/userPreferencesSchema";
+import {
+  PENCILY_NOTIF_SYNC_EVENT,
+  loadLocalReadNotificationIds,
+  pullServerNotifications,
+  pushServerNotificationsRead,
+  saveLocalReadNotificationIds,
+} from "@/lib/serverPreferencesClient";
 
 interface SchoolhouseHeaderMenuProps {
   onOpenTour?: () => void;
@@ -75,17 +50,104 @@ export function SchoolhouseHeaderMenu({
     language,
     setLanguage,
     backendAuthenticated,
+    loginWithGoogle,
     logout,
     setUnreadNotifCount,
   } = usePencily();
 
   const router = useRouter();
   const isVi = language === "vi";
-  const isAdmin = user.platformRole === "admin" || user.platformRole === "academic";
+  const isAdmin =
+    user.platformRole === "admin" || user.platformRole === "academic";
 
-  const [notifications, setNotifications] = useState<NotificationItem[]>(INITIAL_NOTIFICATIONS);
-  const [openPopover, setOpenPopover] = useState<"notifications" | "account" | null>(null);
+  const [notifications, setNotifications] = useState<ServerNotificationItem[]>(
+    () => applyReadStateToNotifications(BUILTIN_NOTIFICATIONS, [])
+  );
+  const [openPopover, setOpenPopover] = useState<
+    "notifications" | "account" | null
+  >(null);
   const containerRef = useRef<HTMLDivElement>(null);
+  const userIdRef = useRef<string | undefined>(user.id);
+
+  useEffect(() => {
+    userIdRef.current = user.id;
+  }, [user.id]);
+
+  // Apply cached read state immediately for this user/guest, then pull/reconcile from server
+  const syncNotifications = useCallback(async () => {
+    const cachedReadIds = loadLocalReadNotificationIds(user.id);
+    setNotifications((prev) => {
+      const base =
+        prev.length > 0
+          ? prev
+          : applyReadStateToNotifications(BUILTIN_NOTIFICATIONS, []);
+      const cachedSet = new Set(cachedReadIds);
+      return base.map((item) => ({
+        ...item,
+        read: item.read || cachedSet.has(item.id),
+      }));
+    });
+
+    if (!backendAuthenticated) {
+      setNotifications(
+        applyReadStateToNotifications(BUILTIN_NOTIFICATIONS, cachedReadIds)
+      );
+      return;
+    }
+
+    const remote = await pullServerNotifications();
+    if (!remote) return;
+
+    const serverReadSet = new Set(remote.readIds);
+    const localOnlyReadIds = cachedReadIds.filter(
+      (id) => !serverReadSet.has(id)
+    );
+
+    if (localOnlyReadIds.length > 0) {
+      // Push any optimistic local reads that happened before server pull completed
+      const merged = await pushServerNotificationsRead({
+        ids: localOnlyReadIds,
+      });
+      if (merged) {
+        saveLocalReadNotificationIds(merged.readIds, user.id);
+        setNotifications(merged.notifications);
+        return;
+      }
+    }
+
+    const unionReadIds = Array.from(
+      new Set([...remote.readIds, ...cachedReadIds])
+    );
+    saveLocalReadNotificationIds(unionReadIds, user.id);
+    setNotifications(
+      remote.notifications.map((n) => ({
+        ...n,
+        read: n.read || unionReadIds.includes(n.id),
+      }))
+    );
+  }, [backendAuthenticated, user.id]);
+
+  useEffect(() => {
+    queueMicrotask(() => {
+      void syncNotifications();
+    });
+  }, [syncNotifications]);
+
+  useEffect(() => {
+    const handleSyncEvent = () => {
+      const cached = loadLocalReadNotificationIds(userIdRef.current);
+      const cachedSet = new Set(cached);
+      setNotifications((prev) =>
+        prev.map((n) => ({ ...n, read: n.read || cachedSet.has(n.id) }))
+      );
+    };
+    window.addEventListener(PENCILY_NOTIF_SYNC_EVENT, handleSyncEvent);
+    window.addEventListener("storage", handleSyncEvent);
+    return () => {
+      window.removeEventListener(PENCILY_NOTIF_SYNC_EVENT, handleSyncEvent);
+      window.removeEventListener("storage", handleSyncEvent);
+    };
+  }, []);
 
   const unreadCount = notifications.filter((n) => !n.read).length;
 
@@ -95,7 +157,10 @@ export function SchoolhouseHeaderMenu({
 
   useEffect(() => {
     const handleOutside = (e: MouseEvent) => {
-      if (containerRef.current && !containerRef.current.contains(e.target as Node)) {
+      if (
+        containerRef.current &&
+        !containerRef.current.contains(e.target as Node)
+      ) {
         setOpenPopover(null);
       }
     };
@@ -103,22 +168,54 @@ export function SchoolhouseHeaderMenu({
     return () => document.removeEventListener("mousedown", handleOutside);
   }, []);
 
-  const displayName = user.realName || user.name || (isVi ? "Học viên" : "Student");
+  const displayName =
+    user.realName || user.name || (isVi ? "Học viên" : "Student");
   const nameParts = displayName.split(/\s+/).filter(Boolean);
-  const initials =
-    (nameParts.length > 1
+  const initials = (
+    nameParts.length > 1
       ? `${nameParts[0][0]}${nameParts[nameParts.length - 1][0]}`
       : nameParts[0]?.slice(0, 2) || "TP"
-    ).toUpperCase();
+  ).toUpperCase();
 
-  const handleMarkAllRead = () => {
+  const handleMarkAllRead = async () => {
+    const allIds = notifications.map((n) => n.id);
+    const mergedLocal = Array.from(
+      new Set([...loadLocalReadNotificationIds(user.id), ...allIds])
+    );
+    saveLocalReadNotificationIds(mergedLocal, user.id);
     setNotifications((prev) => prev.map((n) => ({ ...n, read: true })));
+
+    if (backendAuthenticated) {
+      const res = await pushServerNotificationsRead({
+        markAll: true,
+        ids: allIds,
+      });
+      if (res) {
+        saveLocalReadNotificationIds(res.readIds, user.id);
+        setNotifications(res.notifications);
+      }
+    }
   };
 
-  const handleNotificationClick = (item: NotificationItem) => {
-    setNotifications((prev) =>
-      prev.map((n) => (n.id === item.id ? { ...n, read: true } : n))
-    );
+  const handleNotificationClick = (item: ServerNotificationItem) => {
+    if (!item.read) {
+      const mergedLocal = Array.from(
+        new Set([...loadLocalReadNotificationIds(user.id), item.id])
+      );
+      saveLocalReadNotificationIds(mergedLocal, user.id);
+      setNotifications((prev) =>
+        prev.map((n) => (n.id === item.id ? { ...n, read: true } : n))
+      );
+      if (backendAuthenticated) {
+        void pushServerNotificationsRead({ ids: [item.id] }).then((res) => {
+          if (res) {
+            saveLocalReadNotificationIds(res.readIds, user.id);
+            setNotifications(res.notifications);
+          }
+        });
+      }
+    }
+
     setOpenPopover(null);
     if (item.link) {
       router.push(item.link);
@@ -137,7 +234,7 @@ export function SchoolhouseHeaderMenu({
       ref={containerRef}
       className="flex items-center gap-1.5 sm:gap-2 shrink-0 relative"
     >
-      {/* Clean Language Toggle (hidden on narrow mobile to keep header title readable) */}
+      {/* Clean Language Toggle */}
       <button
         type="button"
         onClick={() => setLanguage(isVi ? "en" : "vi")}
@@ -153,7 +250,9 @@ export function SchoolhouseHeaderMenu({
         <button
           type="button"
           onClick={() =>
-            setOpenPopover((prev) => (prev === "notifications" ? null : "notifications"))
+            setOpenPopover((prev) =>
+              prev === "notifications" ? null : "notifications"
+            )
           }
           className={`relative inline-flex items-center justify-center gap-1.5 px-2.5 py-2 rounded-lg transition-colors cursor-pointer ${
             openPopover === "notifications"
@@ -180,7 +279,7 @@ export function SchoolhouseHeaderMenu({
               {unreadCount > 0 && (
                 <button
                   type="button"
-                  onClick={handleMarkAllRead}
+                  onClick={() => void handleMarkAllRead()}
                   className="inline-flex items-center gap-1 text-xs font-semibold text-[#4F7ECB] hover:underline cursor-pointer"
                 >
                   <CheckCheck className="w-3.5 h-3.5" />
@@ -201,13 +300,17 @@ export function SchoolhouseHeaderMenu({
                     type="button"
                     onClick={() => handleNotificationClick(item)}
                     className={`w-full text-left px-4 py-3 transition-colors cursor-pointer ${
-                      item.read ? "bg-white hover:bg-[#FAF8F4]" : "bg-[#FAF8F4] hover:bg-[#F3EFE6]"
+                      item.read
+                        ? "bg-white hover:bg-[#FAF8F4]"
+                        : "bg-[#FAF8F4] hover:bg-[#F3EFE6]"
                     }`}
                   >
                     <div className="flex items-start justify-between gap-2">
                       <span
                         className={`text-xs leading-snug ${
-                          item.read ? "font-medium text-[#334155]" : "font-semibold text-[#0F2747]"
+                          item.read
+                            ? "font-medium text-[#334155]"
+                            : "font-semibold text-[#0F2747]"
                         }`}
                       >
                         {isVi ? item.titleVi : item.titleEn}
@@ -229,12 +332,13 @@ export function SchoolhouseHeaderMenu({
 
       {/* Account Menu OR Single Sign-In CTA */}
       {!backendAuthenticated ? (
-        <Link
-          href="/signin"
-          className="inline-flex items-center px-4 py-2 rounded-full bg-[#F7C644] hover:bg-[#eab835] text-[#0B1F3A] text-xs sm:text-sm font-bold whitespace-nowrap transition-all shadow-xs"
+        <button
+          type="button"
+          onClick={() => void loginWithGoogle()}
+          className="inline-flex items-center px-4 py-2 rounded-full bg-[#F7C644] hover:bg-[#eab835] text-[#0B1F3A] text-xs sm:text-sm font-bold whitespace-nowrap transition-all shadow-xs cursor-pointer"
         >
           {isVi ? "Đăng nhập" : "Sign In"}
-        </Link>
+        </button>
       ) : (
         <div className="relative">
           <button
@@ -261,7 +365,8 @@ export function SchoolhouseHeaderMenu({
                   {displayName}
                 </p>
                 <p className="text-xs text-[#64748B] truncate mt-0.5">
-                  {user.school || (isVi ? "Học viên The Pencily" : "The Pencily Student")}
+                  {user.school ||
+                    (isVi ? "Học viên The Pencily" : "The Pencily Student")}
                 </p>
               </div>
 
@@ -276,7 +381,11 @@ export function SchoolhouseHeaderMenu({
                     className="w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-xs font-medium text-[#334155] hover:bg-[#FAF8F4] hover:text-[#0F2747] transition-colors cursor-pointer text-left"
                   >
                     <UserPlus className="w-4 h-4 text-[#64748B]" />
-                    <span>{isVi ? "Mời bạn học cùng (+10 PP)" : "Refer a Friend (+10 PP)"}</span>
+                    <span>
+                      {isVi
+                        ? "Mời bạn học cùng (+10 PP)"
+                        : "Refer a Friend (+10 PP)"}
+                    </span>
                   </button>
                 )}
 
@@ -290,7 +399,9 @@ export function SchoolhouseHeaderMenu({
                     className="w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-xs font-medium text-[#334155] hover:bg-[#FAF8F4] hover:text-[#0F2747] transition-colors cursor-pointer text-left"
                   >
                     <Compass className="w-4 h-4 text-[#64748B]" />
-                    <span>{isVi ? "Hướng dẫn sử dụng" : "Guided Tour"}</span>
+                    <span>
+                      {isVi ? "Hướng dẫn sử dụng" : "Guided Tour"}
+                    </span>
                   </button>
                 )}
 
@@ -332,7 +443,9 @@ export function SchoolhouseHeaderMenu({
                     className="w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-xs font-medium text-[#334155] hover:bg-[#FAF8F4] hover:text-[#0F2747] transition-colors cursor-pointer text-left"
                   >
                     <ShieldAlert className="w-4 h-4 text-[#64748B]" />
-                    <span>{isVi ? "Báo cáo an toàn" : "Safety Concern"}</span>
+                    <span>
+                      {isVi ? "Báo cáo an toàn" : "Safety Concern"}
+                    </span>
                   </button>
                 )}
 

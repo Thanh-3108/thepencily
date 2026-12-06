@@ -1,4 +1,5 @@
 import { supabase } from "@/lib/supabaseClient";
+import { pushServerPreferences } from "@/lib/serverPreferencesClient";
 
 export interface SyncedAssistantMessage {
   id: string;
@@ -72,10 +73,12 @@ export function loadSyncedAssistantMessages(): SyncedAssistantMessage[] {
 }
 
 export function saveSyncedAssistantMessages(
-  messages: SyncedAssistantMessage[]
+  messages: SyncedAssistantMessage[],
+  options?: { skipServerPush?: boolean }
 ): void {
   if (typeof window === "undefined") return;
-  const serialized = JSON.stringify(messages.slice(-24));
+  const trimmed = messages.slice(-24);
+  const serialized = JSON.stringify(trimmed);
   try {
     window.localStorage.setItem(PENCILY_ASSISTANT_STORAGE_KEY, serialized);
   } catch {
@@ -91,9 +94,20 @@ export function saveSyncedAssistantMessages(
   } catch {
     // Ignore dispatch errors
   }
+  if (!options?.skipServerPush) {
+    void pushServerPreferences({
+      replaceAssistantMessages: trimmed.slice(-16).map((m) => ({
+        id: m.id,
+        role: m.role,
+        text: m.text,
+      })),
+    });
+  }
 }
 
-export function clearSyncedAssistantMessages(): void {
+export function clearSyncedAssistantMessages(options?: {
+  skipServerPush?: boolean;
+}): void {
   if (typeof window === "undefined") return;
   try {
     window.localStorage.removeItem(PENCILY_ASSISTANT_STORAGE_KEY);
@@ -109,6 +123,9 @@ export function clearSyncedAssistantMessages(): void {
     window.dispatchEvent(new CustomEvent(PENCILY_ASSISTANT_SYNC_EVENT));
   } catch {
     // Ignore dispatch errors
+  }
+  if (!options?.skipServerPush) {
+    void pushServerPreferences({ replaceAssistantMessages: [] });
   }
 }
 

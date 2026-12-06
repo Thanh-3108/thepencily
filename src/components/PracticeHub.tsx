@@ -7,6 +7,7 @@ import {
   ShieldCheck,
   Target,
 } from 'lucide-react';
+import { usePencily } from '@/context/PencilyContext';
 import type { SatUser } from '../types/sat';
 import {
   ALL_DOMAINS,
@@ -48,6 +49,7 @@ export const PracticeHub: React.FC<PracticeHubProps> = ({
   targetScore,
   onStartPractice,
 }) => {
+  const { preferences, updatePreferences } = usePencily();
   const [practiceTab, setPracticeTab] = useState<'drill' | 'full'>('drill');
 
   // Custom Drill states
@@ -57,13 +59,13 @@ export const PracticeHub: React.FC<PracticeHubProps> = ({
   const [difficulty, setDifficulty] = useState<SATDifficulty | 'All'>('All');
   const [questionCount, setQuestionCount] = useState<number>(10);
   const [timerMinutes, setTimerMinutes] = useState<number>(15);
-  const [lockdownEnabled, setLockdownEnabled] = useState<boolean>(false);
+  const lockdownEnabled = preferences.practiceLockdownEnabled;
 
   // Full Practice Test states (default 50% when user has no score yet)
   const [satScalePercent, setSatScalePercent] = useState<number>(
     scoreReport.hasData ? 100 : 50
   );
-  const [satLockdownEnabled, setSatLockdownEnabled] = useState<boolean>(false);
+  const satLockdownEnabled = preferences.satLockdownEnabled;
   const satPlan = useMemo(() => buildAdaptiveTestPlan(satScalePercent), [satScalePercent]);
 
   const availableDomains = useMemo(() => {
@@ -354,7 +356,11 @@ export const PracticeHub: React.FC<PracticeHubProps> = ({
                     role="switch"
                     aria-checked={lockdownEnabled}
                     aria-label="Toggle Proctor Lockdown"
-                    onClick={() => setLockdownEnabled((v) => !v)}
+                    onClick={() =>
+                      updatePreferences({
+                        practiceLockdownEnabled: !lockdownEnabled,
+                      })
+                    }
                     className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors cursor-pointer ${
                       lockdownEnabled ? 'bg-[#0F172A]' : 'bg-stone-300'
                     }`}
@@ -544,7 +550,11 @@ export const PracticeHub: React.FC<PracticeHubProps> = ({
                   role="switch"
                   aria-checked={satLockdownEnabled}
                   aria-label="Toggle Proctor Lockdown"
-                  onClick={() => setSatLockdownEnabled((v) => !v)}
+                  onClick={() =>
+                    updatePreferences({
+                      satLockdownEnabled: !satLockdownEnabled,
+                    })
+                  }
                   className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors cursor-pointer ${
                     satLockdownEnabled ? 'bg-[#0F172A]' : 'bg-stone-300'
                   }`}

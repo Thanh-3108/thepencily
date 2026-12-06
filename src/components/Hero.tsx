@@ -111,7 +111,7 @@ export function Hero({ onApplyTutorClick }: HeroProps) {
                   <Users className="w-3.5 h-3.5" />
                 </span>
                 <span className="font-medium text-[#0F2747]">
-                  {isVi ? "Nhóm nhỏ 3–8 bạn" : "Cozy Pods of 3–8"}
+                  {isVi ? "Nhóm nhỏ 3–8 bạn" : "Small Groups of 3–8"}
                 </span>
               </div>
             </div>

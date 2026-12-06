@@ -264,7 +264,7 @@ export function DashboardShop({ onSelectTab }: DashboardShopProps) {
           </div>
           <button
             type="button"
-            onClick={() => onSelectTab("classes")}
+            onClick={() => onSelectTab("calendar")}
             className="inline-flex items-center gap-1 text-xs font-semibold text-[#2563EB] hover:underline whitespace-nowrap shrink-0 cursor-pointer"
           >
             <span>{isVi ? "Xem lớp học" : "Browse classes"}</span>

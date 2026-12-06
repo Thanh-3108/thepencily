@@ -22,6 +22,23 @@ import {
   type PlatformProfile,
   type VoicePlatform,
 } from "@/lib/platform";
+import {
+  PENCILY_PREFS_SYNC_EVENT,
+  loadLocalUserPreferences,
+  pullServerPreferences,
+  pushServerPreferences,
+  saveLocalUserPreferences,
+} from "@/lib/serverPreferencesClient";
+import {
+  DEFAULT_USER_PREFERENCES,
+  mergeUserPreferences,
+  type UserPreferencesPatch,
+  type UserPreferencesState,
+} from "@/lib/userPreferencesSchema";
+import {
+  loadSyncedAssistantMessages,
+  saveSyncedAssistantMessages,
+} from "@/utils/pencilyAssistantSync";
 
 export interface StudentUser {
   platformRole?: PlatformProfile["role"];
@@ -151,10 +168,13 @@ interface PencilyContextType {
 
   language: AppLanguage;
   setLanguage: (lang: AppLanguage) => void;
+  preferences: UserPreferencesState;
+  updatePreferences: (patch: UserPreferencesPatch) => void;
   user: StudentUser;
   isLoggedIn: boolean;
   authChecked: boolean;
   loginWithDiscord: (discordData: Partial<StudentUser>) => void;
+  loginWithGoogle: (nextPath?: string) => Promise<void>;
   loginWithCustomDatabase: (userData: {
     email: string;
     name: string;
@@ -223,6 +243,9 @@ function profileUser(profile: PlatformProfile): StudentUser {
 const PencilyContext = createContext<PencilyContextType | null>(null);
 export function PencilyProvider({ children }: { children: React.ReactNode }) {
   const [language, setLanguageState] = useState<AppLanguage>("vi");
+  const [preferences, setPreferencesState] = useState<UserPreferencesState>(() => ({
+    ...DEFAULT_USER_PREFERENCES,
+  }));
   const [user, setUser] = useState<StudentUser>(initialUser);
   const [backendAuthenticated, setBackendAuthenticated] = useState(false);
   const [authChecked, setAuthChecked] = useState(!supabase);
@@ -267,6 +290,8 @@ export function PencilyProvider({ children }: { children: React.ReactNode }) {
     queueMicrotask(() => {
       try {
         const lang = localStorage.getItem("pencily_lang"); if (lang === "vi" || lang === "en") setLanguageState(lang);
+        const cachedPrefs = loadLocalUserPreferences();
+        setPreferencesState(cachedPrefs);
         const saved: Partial<StudentUser> = JSON.parse(localStorage.getItem("pencily_user") || "{}");
         // Cached data is presentation only. Never restore permissions or points from it.
         setUser({ ...initialUser, name: saved.name || initialUser.name, realName: saved.realName,
@@ -350,9 +375,93 @@ export function PencilyProvider({ children }: { children: React.ReactNode }) {
 
     if (backendAuthenticated) void fetchStudentEnrollmentIds().then(setRegisteredClassIds).catch((error) => setApiNotice(error.message));
   }, [ready, backendAuthenticated, refreshClasses]);
+  useEffect(() => {
+    if (!ready) return;
+    if (!backendAuthenticated) {
+      queueMicrotask(() => {
+        setPreferencesState(loadLocalUserPreferences());
+      });
+      return;
+    }
+
+    let active = true;
+    const localUserPrefs = loadLocalUserPreferences(user.id);
+    queueMicrotask(() => {
+      if (active) setPreferencesState(localUserPrefs);
+    });
+
+    void pullServerPreferences().then((prefs) => {
+      if (!active || !prefs) return;
+      saveLocalUserPreferences(prefs, user.id);
+      setPreferencesState(prefs);
+      if (prefs.language === "vi" || prefs.language === "en") {
+        setLanguageState(prefs.language);
+        try {
+          localStorage.setItem("pencily_lang", prefs.language);
+        } catch {}
+      }
+      if (prefs.hasSeenTour) {
+        try {
+          localStorage.setItem("pencily_has_seen_tour", "true");
+        } catch {}
+      }
+      const localChat = loadSyncedAssistantMessages();
+      if (prefs.assistantMessages.length > 0 && localChat.length === 0) {
+        saveSyncedAssistantMessages(prefs.assistantMessages, { skipServerPush: true });
+      } else if (prefs.assistantMessages.length === 0 && localChat.length > 0) {
+        void pushServerPreferences({
+          replaceAssistantMessages: localChat.slice(-16).map((m) => ({
+            id: m.id,
+            role: m.role,
+            text: m.text,
+          })),
+        });
+      }
+    });
+    return () => {
+      active = false;
+    };
+  }, [ready, backendAuthenticated, user.id]);
+  useEffect(() => {
+    if (!ready) return;
+    const activeUserId = backendAuthenticated ? user.id : undefined;
+    const onPrefsSync = () => {
+      setPreferencesState(loadLocalUserPreferences(activeUserId));
+    };
+    window.addEventListener(PENCILY_PREFS_SYNC_EVENT, onPrefsSync);
+    window.addEventListener("storage", onPrefsSync);
+    return () => {
+      window.removeEventListener(PENCILY_PREFS_SYNC_EVENT, onPrefsSync);
+      window.removeEventListener("storage", onPrefsSync);
+    };
+  }, [ready, backendAuthenticated, user.id]);
   useEffect(() => { if (ready) { try { localStorage.setItem("pencily_user", JSON.stringify(user)); } catch {} } }, [user, ready]);
   useEffect(() => { if (ready) { try { localStorage.setItem("pencily_posts", JSON.stringify(posts)); } catch {} } }, [posts, ready]);
-  const setLanguage = (value: AppLanguage) => { setLanguageState(value); try { localStorage.setItem("pencily_lang", value); } catch {} };
+  const updatePreferences = useCallback((patch: UserPreferencesPatch) => {
+    const activeUserId = backendAuthenticated ? user.id : undefined;
+    setPreferencesState((prev) => {
+      const next = mergeUserPreferences(prev, patch);
+      saveLocalUserPreferences(next, activeUserId);
+      return next;
+    });
+    if (patch.language === "vi" || patch.language === "en") {
+      setLanguageState(patch.language);
+      try {
+        localStorage.setItem("pencily_lang", patch.language);
+      } catch {}
+    }
+    if (backendAuthenticated) {
+      void pushServerPreferences(patch).then((synced) => {
+        if (synced) {
+          saveLocalUserPreferences(synced, activeUserId);
+          setPreferencesState(synced);
+        }
+      });
+    }
+  }, [backendAuthenticated, user.id]);
+  const setLanguage = (value: AppLanguage) => {
+    updatePreferences({ language: value });
+  };
   const logout = () => { void supabase?.auth.signOut().catch((error) => setApiNotice(error.message)); setBackendAuthenticated(false); setUser(initialUser); setRegisteredClassIds([]); document.cookie = "pencily_discord_user=; path=/; max-age=0"; };
   const updateUser = (changes: Partial<StudentUser>) => {
     const { name, realName, age, school, grade, avatar, interests } = changes;
@@ -417,6 +526,51 @@ export function PencilyProvider({ children }: { children: React.ReactNode }) {
   const addLearningMinutes = () => { setApiNotice("Phút học được server xác nhận qua heartbeat hai phía trong phòng WebRTC."); };
   const advanceTutorStep = () => { setApiNotice("Hồ sơ và lớp học cần Academic phê duyệt tại Tutor Studio."); };
   const loginWithDiscord = () => { window.location.href = "/api/auth/discord"; };
+  const loginWithGoogle = async (nextPath?: string) => {
+    const safeNext =
+      nextPath && nextPath.startsWith("/") && !nextPath.startsWith("//")
+        ? nextPath
+        : typeof window !== "undefined" &&
+          window.location.pathname &&
+          window.location.pathname !== "/signin"
+        ? `${window.location.pathname}${window.location.search}`
+        : "/dashboard";
+
+    if (!supabase) {
+      setApiNotice(
+        language === "vi"
+          ? "Hệ thống xác thực Google chưa sẵn sàng trên môi trường này."
+          : "Google authentication is not configured in this environment."
+      );
+      return;
+    }
+
+    try {
+      const callbackUrl = `${window.location.origin}/auth/callback?next=${encodeURIComponent(
+        safeNext
+      )}`;
+      const { error } = await supabase.auth.signInWithOAuth({
+        provider: "google",
+        options: {
+          redirectTo: callbackUrl,
+          queryParams: {
+            prompt: "select_account",
+          },
+        },
+      });
+      if (error) {
+        setApiNotice(error.message);
+      }
+    } catch (err) {
+      setApiNotice(
+        err instanceof Error
+          ? err.message
+          : language === "vi"
+          ? "Không thể kết nối Google Sign-In. Vui lòng thử lại."
+          : "Could not start Google Sign-In. Please try again."
+      );
+    }
+  };
   const loginWithCustomDatabase: PencilyContextType["loginWithCustomDatabase"] = (userData) => {
     const updatedUser: StudentUser = {
       ...user,
@@ -480,9 +634,9 @@ export function PencilyProvider({ children }: { children: React.ReactNode }) {
   const addCommentToPost = (id: string, value: string) => { if (!value.trim()) return; setPosts((previous) => previous.map((post) => post.id === id ? { ...post, commentsCount: post.commentsCount + 1, comments: [...(post.comments || []), { id: crypto.randomUUID(), text: value.trim(), authorName: user.name, createdAt: "Vừa xong" }] } : post)); };
   const requestClass: PencilyContextType["requestClass"] = (input) => setClassRequests((previous) => [{ id: crypto.randomUUID(), ...input, requesterName: input.requesterName || user.name, school: input.school || user.school, votes: 1, hasVoted: true, createdAt: "Vừa xong" }, ...previous]);
   const voteClassRequest = (id: string) => setClassRequests((previous) => previous.map((item) => item.id === id ? { ...item, hasVoted: !item.hasVoted, votes: item.votes + (item.hasVoted ? -1 : 1) } : item));
-  return <PencilyContext.Provider value={{ user, language, setLanguage, isLoggedIn: backendAuthenticated, authChecked, backendAuthenticated, canHostClasses, isAdminUser,
+  return <PencilyContext.Provider value={{ user, language, setLanguage, preferences, updatePreferences, isLoggedIn: backendAuthenticated, authChecked, backendAuthenticated, canHostClasses, isAdminUser,
     apiNotice, clearNotice: () => setApiNotice(""), refreshProfile, refreshClasses, redeemReward,
-    loginWithDiscord, loginWithCustomDatabase, logout, updateUser, completeProfile, addPoints, addLearningMinutes, advanceTutorStep,
+    loginWithDiscord, loginWithGoogle, loginWithCustomDatabase, logout, updateUser, completeProfile, addPoints, addLearningMinutes, advanceTutorStep,
     classes, addClass, deleteClass, registeredClassIds, registerClass, cancelClassRegistration, isRegistered: (id) => registeredClassIds.includes(id),
     posts, createPost, toggleLikePost, addCommentToPost, classRequests, requestClass, voteClassRequest, activities,
     onlineStudentsCount: 0, activeVoiceRoomsCount: 0,

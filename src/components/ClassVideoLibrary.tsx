@@ -944,8 +944,9 @@ export function ClassVideoLibrary({
   const triggeredMilestoneRef = useRef<Set<string>>(new Set());
   const lastSecondRef = useRef<number>(-1);
 
-  // Load saved progress and custom H5P lessons from localStorage
+  // Load saved progress and custom H5P lessons from localStorage & reconcile with server
   useEffect(() => {
+    let active = true;
     try {
       const savedSolved = localStorage.getItem("pencily_solved_milestones");
       if (savedSolved) setSolvedMilestoneIds(JSON.parse(savedSolved));
@@ -961,6 +962,34 @@ export function ClassVideoLibrary({
     } catch {
       // ignore
     }
+
+    void import("@/lib/serverPreferencesClient").then(async ({ pullServerPreferences }) => {
+      const prefs = await pullServerPreferences();
+      if (!active || !prefs) return;
+      setAutoPauseAtMilestone(prefs.autoPauseAtMilestone);
+      if (prefs.solvedMilestones.length > 0) {
+        setSolvedMilestoneIds((prev) => {
+          const merged = Array.from(new Set([...prev, ...prefs.solvedMilestones]));
+          try {
+            localStorage.setItem("pencily_solved_milestones", JSON.stringify(merged));
+          } catch {}
+          return merged;
+        });
+      }
+      if (prefs.claimedLessons.length > 0) {
+        setClaimedLessonIds((prev) => {
+          const merged = Array.from(new Set([...prev, ...prefs.claimedLessons]));
+          try {
+            localStorage.setItem("pencily_claimed_lessons", JSON.stringify(merged));
+          } catch {}
+          return merged;
+        });
+      }
+    });
+
+    return () => {
+      active = false;
+    };
   }, []);
 
   // Update activeLesson when allLessons changes
@@ -1207,6 +1236,9 @@ export function ClassVideoLibrary({
   const handleToggleAutoPause = useCallback(() => {
     setAutoPauseAtMilestone((prev) => {
       const next = !prev;
+      void import("@/lib/serverPreferencesClient").then(({ pushServerPreferences }) =>
+        pushServerPreferences({ autoPauseAtMilestone: next })
+      );
       setRewardToast({
         message: next
           ? "⏸️ Đã bật: Tự động dừng tại cột mốc câu hỏi"
@@ -1267,6 +1299,9 @@ export function ClassVideoLibrary({
         try {
           localStorage.setItem("pencily_solved_milestones", JSON.stringify(updated));
         } catch {}
+        void import("@/lib/serverPreferencesClient").then(({ pushServerPreferences }) =>
+          pushServerPreferences({ addSolvedMilestones: [activeMilestone.id] })
+        );
 
         // Award Pencily Points!
         addPoints(activeMilestone.points, `Hoàn thành bài tập tương tác: ${activeMilestone.title}`);
@@ -1307,6 +1342,9 @@ export function ClassVideoLibrary({
     try {
       localStorage.setItem("pencily_claimed_lessons", JSON.stringify(updated));
     } catch {}
+    void import("@/lib/serverPreferencesClient").then(({ pushServerPreferences }) =>
+      pushServerPreferences({ addClaimedLessons: [activeLesson.id] })
+    );
 
     addPoints(5, `Hoàn thành xem toàn bộ buổi học: ${activeLesson.title}`);
     setRewardToast({

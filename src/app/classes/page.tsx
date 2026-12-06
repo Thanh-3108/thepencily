@@ -6,7 +6,7 @@ import { DashboardContent } from "@/components/DashboardContent";
 export default function ClassesPage() {
   return (
     <Suspense fallback={<div className="min-h-screen bg-pencil-pattern" />}>
-      <DashboardContent defaultTab="classes" />
+      <DashboardContent defaultTab="calendar" />
     </Suspense>
   );
 }

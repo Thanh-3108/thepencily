@@ -179,13 +179,6 @@ function SignInContent() {
                   : "Continue with Google"}
               </span>
             </button>
-
-            <Link
-              href="/dashboard"
-              className="block text-center text-xs font-medium text-[#64748B] hover:text-[#0F2747] py-1.5 transition-colors"
-            >
-              {isVi ? "Hoặc xem trước Dashboard ở chế độ khách" : "Or preview the Dashboard as a guest"}
-            </Link>
           </div>
 
           <p className="text-[11px] text-[#94A3B8] leading-relaxed pt-4 border-t border-[#EFECE4]">

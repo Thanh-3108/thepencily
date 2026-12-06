@@ -27,7 +27,7 @@ const SUBJECT_OPTIONS = [
 
 export default function OnboardingPage() {
   const router = useRouter();
-  const { user, completeProfile, updateUser, language, setLanguage, backendAuthenticated } =
+  const { user, completeProfile, updateUser, language, setLanguage, backendAuthenticated, loginWithGoogle } =
     usePencily();
   const isVi = language === "vi";
 
@@ -136,10 +136,11 @@ export default function OnboardingPage() {
           <button
             type="button"
             onClick={() => setLanguage(isVi ? "en" : "vi")}
-            className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-white hover:bg-[#FFF3D1]/70 border border-[#0F2747]/12 text-xs font-medium text-[#384A61] cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-2.5 py-2 rounded-lg text-xs font-medium text-[#384A61] hover:text-[#0F2747] hover:bg-[#FFF3D1]/60 transition-colors cursor-pointer"
+            title={isVi ? "Switch to English" : "Chuyển sang Tiếng Việt"}
           >
-            <Languages className="w-3.5 h-3.5" />
-            <span>{isVi ? "EN" : "VI"}</span>
+            <Languages className="w-3.5 h-3.5 text-[#5A6C82]" />
+            <span>{isVi ? "VI" : "EN"}</span>
           </button>
         </div>
       </header>
@@ -163,12 +164,13 @@ export default function OnboardingPage() {
                   ? "Bạn đang thiết lập ở chế độ khách. Đăng nhập để lưu hồ sơ và chứng nhận lâu dài."
                   : "Guest mode active. Sign in to permanently save your profile and certificates."}
               </span>
-              <Link
-                href="/signin"
-                className="font-bold text-[#4F7ECB] hover:underline whitespace-nowrap"
+              <button
+                type="button"
+                onClick={() => void loginWithGoogle("/onboarding")}
+                className="font-bold text-[#4F7ECB] hover:underline whitespace-nowrap cursor-pointer"
               >
                 {isVi ? "Đăng nhập" : "Sign in"}
-              </Link>
+              </button>
             </div>
           )}
 
