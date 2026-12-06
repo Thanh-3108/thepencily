@@ -2081,7 +2081,7 @@ export const QuestionBankView: React.FC<QuestionBankViewProps> = ({
                     className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-[#142B44] bg-[#FEF6DC] border border-[#E6C775] hover:border-[#142B44] rounded-lg transition-colors"
                   >
                     <MessageSquare className="w-3.5 h-3.5" />
-                    Ask Assistant / Fix On Spot
+                    Hỏi AI Pencily / Sửa câu hỏi
                   </button>
                 )}
                 <button

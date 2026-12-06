@@ -1,6 +1,7 @@
 import React from 'react';
 import Link from 'next/link';
-import { ArrowLeft, LogIn, LogOut, MessageSquare, UserCheck } from 'lucide-react';
+import { ArrowLeft, LogIn, LogOut, UserCheck } from 'lucide-react';
+import { usePencily } from '@/context/PencilyContext';
 import type { SatUser } from '../types/sat';
 
 export type AppTab = 'practice' | 'bank' | 'analytics';
@@ -30,6 +31,8 @@ export const TopNav: React.FC<TopNavProps> = ({
   onSignIn,
   onSignOut,
 }) => {
+  const { language } = usePencily();
+  const isVi = language === 'vi';
   const navItems: Array<{ id: AppTab; label: string; shortLabel: string }> = [
     { id: 'practice', label: 'Practice', shortLabel: 'Practice' },
     { id: 'bank', label: 'Question Bank', shortLabel: 'Bank' },
@@ -99,17 +102,25 @@ export const TopNav: React.FC<TopNavProps> = ({
           })}
         </nav>
 
-        {/* Zone 3: Assistant, Student/Admin Account & Primary Action */}
+        {/* Zone 3: Unified Pencily AI Assistant, Student/Admin Account & Primary Action */}
         <div className="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
           <button
             type="button"
             onClick={onOpenAssistant}
-            aria-label="Open SAT Assistant"
-            title="SAT Assistant"
-            className="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-2 text-xs font-semibold text-[#142B44] bg-[#FEF6DC] border border-[#E8C975] hover:border-[#142B44] rounded-lg transition-colors whitespace-nowrap shrink-0"
+            aria-label={isVi ? 'Mở Trợ lý AI Pencily' : 'Open Pencily AI Assistant'}
+            title={isVi ? 'Trợ lý AI Pencily' : 'Pencily AI'}
+            className="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 text-xs font-bold text-[#142B44] bg-[#FEF6DC] border border-[#E8C975] hover:border-[#142B44] rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer"
           >
-            <MessageSquare className="w-3.5 h-3.5 text-[#D97836] shrink-0" />
-            <span className="hidden lg:inline">Assistant</span>
+            <img
+              src="/assets/pencily/owl-eureka.png"
+              alt=""
+              aria-hidden="true"
+              referrerPolicy="no-referrer"
+              className="w-4 h-4 object-contain shrink-0"
+            />
+            <span className="hidden lg:inline">
+              {isVi ? 'Trợ lý AI Pencily' : 'Pencily AI'}
+            </span>
           </button>
 
           {authReady &&

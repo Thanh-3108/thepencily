@@ -2206,7 +2206,7 @@ export const BluebookExam: React.FC<BluebookExamProps> = ({
                   }}
                   className="md:hidden w-full px-4 py-2 text-left text-sm text-[#1A1D24] hover:bg-[#F7F8FB]"
                 >
-                  SAT Assistant
+                  Pencily AI · Report &amp; Fix
                 </button>
                 <button
                   type="button"

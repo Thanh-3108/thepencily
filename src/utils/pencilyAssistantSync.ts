@@ -10,7 +10,7 @@ export interface SyncedAssistantMessage {
   };
 }
 
-const STORAGE_KEY = "pencily_synced_assistant_thread_v1";
+export const PENCILY_ASSISTANT_STORAGE_KEY = "pencily_synced_assistant_thread_v1";
 export const PENCILY_ASSISTANT_SYNC_EVENT = "pencily:assistant-thread-updated";
 
 let msgCounter = 0;
@@ -20,11 +20,9 @@ export function createAssistantMessageId(prefix: "u" | "m"): string {
   return `${prefix}-${Date.now()}-${msgCounter}`;
 }
 
-export function loadSyncedAssistantMessages(): SyncedAssistantMessage[] {
-  if (typeof window === "undefined") return [];
+function parseThreadJson(raw: string | null): SyncedAssistantMessage[] {
+  if (!raw) return [];
   try {
-    const raw = window.sessionStorage.getItem(STORAGE_KEY);
-    if (!raw) return [];
     const parsed = JSON.parse(raw) as unknown;
     if (!Array.isArray(parsed)) return [];
     return parsed
@@ -43,26 +41,74 @@ export function loadSyncedAssistantMessages(): SyncedAssistantMessage[] {
   }
 }
 
+export function loadSyncedAssistantMessages(): SyncedAssistantMessage[] {
+  if (typeof window === "undefined") return [];
+  try {
+    const fromLocal = parseThreadJson(
+      window.localStorage.getItem(PENCILY_ASSISTANT_STORAGE_KEY)
+    );
+    if (fromLocal.length > 0) return fromLocal;
+
+    const fromSession = parseThreadJson(
+      window.sessionStorage.getItem(PENCILY_ASSISTANT_STORAGE_KEY)
+    );
+    if (fromSession.length > 0) {
+      window.localStorage.setItem(
+        PENCILY_ASSISTANT_STORAGE_KEY,
+        JSON.stringify(fromSession)
+      );
+      return fromSession;
+    }
+    return [];
+  } catch {
+    try {
+      return parseThreadJson(
+        window.sessionStorage.getItem(PENCILY_ASSISTANT_STORAGE_KEY)
+      );
+    } catch {
+      return [];
+    }
+  }
+}
+
 export function saveSyncedAssistantMessages(
   messages: SyncedAssistantMessage[]
 ): void {
   if (typeof window === "undefined") return;
+  const serialized = JSON.stringify(messages.slice(-24));
   try {
-    const trimmed = messages.slice(-24);
-    window.sessionStorage.setItem(STORAGE_KEY, JSON.stringify(trimmed));
-    window.dispatchEvent(new CustomEvent(PENCILY_ASSISTANT_SYNC_EVENT));
+    window.localStorage.setItem(PENCILY_ASSISTANT_STORAGE_KEY, serialized);
   } catch {
     // Ignore storage quota or private-mode errors
+  }
+  try {
+    window.sessionStorage.setItem(PENCILY_ASSISTANT_STORAGE_KEY, serialized);
+  } catch {
+    // Ignore storage quota or private-mode errors
+  }
+  try {
+    window.dispatchEvent(new CustomEvent(PENCILY_ASSISTANT_SYNC_EVENT));
+  } catch {
+    // Ignore dispatch errors
   }
 }
 
 export function clearSyncedAssistantMessages(): void {
   if (typeof window === "undefined") return;
   try {
-    window.sessionStorage.removeItem(STORAGE_KEY);
-    window.dispatchEvent(new CustomEvent(PENCILY_ASSISTANT_SYNC_EVENT));
+    window.localStorage.removeItem(PENCILY_ASSISTANT_STORAGE_KEY);
   } catch {
     // Ignore storage errors
+  }
+  try {
+    window.sessionStorage.removeItem(PENCILY_ASSISTANT_STORAGE_KEY);
+  } catch {
+    // Ignore storage errors
+  }
+  try {
+    window.dispatchEvent(new CustomEvent(PENCILY_ASSISTANT_SYNC_EVENT));
+  } catch {
+    // Ignore dispatch errors
   }
 }
 

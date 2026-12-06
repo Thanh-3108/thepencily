@@ -7,6 +7,7 @@ import { AnalyticsView } from './AnalyticsView';
 import { BluebookExam } from './BluebookExam';
 import { PracticeHub } from './PracticeHub';
 import { QuestionBankView } from './QuestionBankView';
+import { PencilyAssistantLauncher } from './PencilyAssistantDrawer';
 import { SATAssistantDrawer } from './SATAssistantDrawer';
 import { AppTab, TopNav } from './TopNav';
 import {
@@ -763,6 +764,20 @@ export function SatStudioApp() {
             </button>
           </div>
         </div>
+        {!assistantOpen && (
+          <PencilyAssistantLauncher
+            onClick={() => {
+              setAssistantQuestionId(null);
+              setAssistantOpen(true);
+            }}
+          />
+        )}
+        <SATAssistantDrawer
+          isOpen={assistantOpen}
+          onClose={() => setAssistantOpen(false)}
+          activeQuestion={null}
+          isAdmin={false}
+        />
       </div>
     );
   }
@@ -878,10 +893,20 @@ export function SatStudioApp() {
         )}
       </div>
 
+      {!assistantOpen && (
+        <PencilyAssistantLauncher
+          onClick={() => {
+            setAssistantQuestionId(null);
+            setAssistantOpen(true);
+          }}
+        />
+      )}
+
       <SATAssistantDrawer
         isOpen={assistantOpen}
         onClose={() => setAssistantOpen(false)}
         activeQuestion={assistantQuestion}
+        onDetachQuestion={() => setAssistantQuestionId(null)}
         isAdmin={isAdmin}
         onApplyQuestionFix={handleFixQuestion}
       />
