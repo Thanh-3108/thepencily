@@ -97,9 +97,6 @@ export function HomeHowItWorks() {
     <section className="py-18 sm:py-24 bg-[#FAF7EE] border-b border-[#0F2747]/10">
       <div className="max-w-6xl mx-auto px-5 sm:px-8 space-y-10">
         <div className="max-w-2xl space-y-3">
-          <p className="text-xs font-bold tracking-wide uppercase text-[#4F7ECB]">
-            {isVi ? "Mô hình học đồng đẳng" : "How Peer Learning Works"}
-          </p>
           <h2 className="font-editorial text-3xl sm:text-4xl font-semibold text-[#0F2747] leading-[1.18] text-balance">
             {isVi
               ? "Bốn bước đơn giản cho một buổi học hiệu quả."

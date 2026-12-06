@@ -11,7 +11,6 @@ import { HomePrograms } from "@/components/HomePrograms";
 import { HomeHowItWorks } from "@/components/HomeHowItWorks";
 import { HomeTutorPortfolio } from "@/components/HomeTutorPortfolio";
 import { HomeStudentStories } from "@/components/HomeStudentStories";
-import { OwlMascot } from "@/components/Logo";
 import { usePencily } from "@/context/PencilyContext";
 
 export default function Home() {
@@ -55,27 +54,6 @@ export default function Home() {
         : "Teach what you love, strengthen your communication skills, and earn verified community hours.",
       action: isVi ? "Tìm hiểu vai trò Tutor" : "Explore Peer Tutoring",
       href: "/dashboard?tab=become-tutor",
-    },
-  ];
-
-  const charterItems = [
-    {
-      title: isVi ? "100% Miễn phí" : "Always Free",
-      body: isVi
-        ? "Không thu học phí hay phụ phí thương mại dưới bất kỳ hình thức nào."
-        : "Zero tuition or hidden commercial fees for any student.",
-    },
-    {
-      title: isVi ? "Tôn trọng & Lắng nghe" : "Safe to Ask",
-      body: isVi
-        ? "Không phán xét khi bạn cần hỏi lại kiến thức căn bản hay bài tập khó."
-        : "Zero judgment when revisiting fundamentals or tricky questions.",
-    },
-    {
-      title: isVi ? "Đề cương được góp ý" : "Reviewed Outlines",
-      body: isVi
-        ? "Mỗi buổi học đều được Ban Academic xem trước giáo án để đảm bảo chất lượng."
-        : "Every session outline is reviewed beforehand by Ban Academic for clarity and accuracy.",
     },
   ];
 
@@ -132,39 +110,6 @@ export default function Home() {
                       <ArrowUpRight className="w-4 h-4 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
                     </div>
                   </Link>
-                ))}
-              </div>
-            </div>
-
-            {/* Warm Community Charter Band */}
-            <div className="mt-14 sm:mt-16 rounded-2xl bg-[#FFF9EF] border border-[#E5D7B8] p-6 sm:p-8 lg:p-10 shadow-pencily-soft">
-              <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 pb-6 border-b border-[#E5D7B8]">
-                <div className="flex items-center gap-4">
-                  <OwlMascot size="sm" />
-                  <div>
-                    <p className="text-xs font-semibold uppercase tracking-wider text-[#4F7ECB]">
-                      {isVi ? "Cam kết cộng đồng" : "Community Charter"}
-                    </p>
-                    <h3 className="font-editorial text-xl sm:text-2xl font-bold text-[#0F2747]">
-                      {isVi
-                        ? "An toàn, bình đẳng và phi lợi nhuận"
-                        : "Safe, welcoming, and strictly non-profit"}
-                    </h3>
-                  </div>
-                </div>
-                <p className="text-xs text-[#64748B] max-w-sm leading-relaxed">
-                  {isVi
-                    ? "Peer Tutor là các bạn học sinh đồng hành bổ trợ kiến thức, không thay thế thầy cô giáo trên lớp."
-                    : "Peer Tutors are fellow students supplementing your study journey rather than replacing formal teachers."}
-                </p>
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-6 pt-6">
-                {charterItems.map((c) => (
-                  <div key={c.title} className="space-y-1.5">
-                    <h4 className="text-sm font-bold text-[#0F2747]">{c.title}</h4>
-                    <p className="text-sm text-[#384A61] leading-relaxed">{c.body}</p>
-                  </div>
                 ))}
               </div>
             </div>

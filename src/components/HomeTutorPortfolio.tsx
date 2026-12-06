@@ -49,9 +49,6 @@ export function HomeTutorPortfolio({ onOpenTutorModal }: HomeTutorPortfolioProps
           {/* Left Column: Unboxed Benefits + Warm Golden Pill CTA */}
           <div className="lg:col-span-6 space-y-8">
             <div className="space-y-3">
-              <p className="text-xs font-semibold uppercase tracking-wider text-[#4F7ECB]">
-                {isVi ? "Dành cho Peer Tutor" : "For Peer Tutors"}
-              </p>
               <h2 className="font-editorial text-3xl sm:text-4xl font-bold text-[#0F2747] leading-[1.2] text-balance">
                 {isVi
                   ? "Chia sẻ thế mạnh SAT & IELTS, xây dựng hồ sơ ngoại khóa thực chất."
@@ -98,10 +95,7 @@ export function HomeTutorPortfolio({ onOpenTutorModal }: HomeTutorPortfolioProps
 
               <div className="flex items-start justify-between gap-4 pb-5 border-b border-[#EFE7D5] pt-1">
                 <div>
-                  <p className="font-mono text-[11px] font-semibold text-[#4F7ECB]">
-                    THE PENCILY · VERIFIED RECORD
-                  </p>
-                  <h3 className="font-editorial text-xl sm:text-2xl font-bold text-[#0F2747] mt-1">
+                  <h3 className="font-editorial text-xl sm:text-2xl font-bold text-[#0F2747]">
                     {isVi ? "Chứng nhận Peer Tutor" : "Peer Tutor Service Record"}
                   </h3>
                 </div>

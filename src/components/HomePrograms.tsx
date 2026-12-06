@@ -170,12 +170,9 @@ export function HomePrograms() {
                 />
 
                 <div className="space-y-4 pt-1">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <p className="text-xs font-semibold text-[#4F7ECB]">
-                      {isVi ? prog.metaVi : prog.metaEn}
-                    </p>
+                  <div>
                     <span
-                      className={`font-mono text-xs font-bold px-2.5 py-0.5 rounded-md tabular-nums ${
+                      className={`inline-block font-mono text-xs font-bold px-2.5 py-0.5 rounded-md tabular-nums ${
                         isSat
                           ? "bg-[#FFC83D]/35 text-[#0F2747]"
                           : "bg-[#4F7ECB]/15 text-[#0F2747]"
