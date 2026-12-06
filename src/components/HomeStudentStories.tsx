@@ -14,6 +14,9 @@ interface BoardMember {
   roleVi: string;
   roleEn: string;
   school: string;
+  quoteVi?: string;
+  quoteEn?: string;
+  quoteAccent?: string;
   descVi: string;
   descEn: string;
 }
@@ -25,12 +28,15 @@ const BOARD_OF_DIRECTORS: BoardMember[] = [
     image: "/founder.png",
     imagePosition: "object-center",
     roleVi: "Chủ tịch Điều hành Dự án",
-    roleEn: "Project President",
+    roleEn: "Founder & President Gen 1.0",
     school: "Phổ Thông Năng Khiếu, ĐHQG-HCM",
+    quoteVi: "“Chào buổi sáng mọi người lúc 3 giờ sáng nha”",
+    quoteEn: "“Chào buổi sáng mọi người lúc 3 giờ sáng nha”",
+    quoteAccent: "border-[#FFC83D]",
     descVi:
-      "Định hướng sản phẩm, tầm nhìn, hệ thống vận hành và chiến lược phát triển của The Pencily qua các thế hệ.",
+      "Đưa ra quyết định cuối cùng về sản phẩm, tầm nhìn, hệ thống vận hành và định vị chiến lược phát triển của The Pencily qua các thế hệ.",
     descEn:
-      "Directs platform strategy, organizational vision, operational framework, and cross-generational growth.",
+      "Final decision-maker for platform strategy, organizational vision, operational framework, and cross-generational growth.",
   },
   {
     id: "bao-ngan",
@@ -41,9 +47,9 @@ const BOARD_OF_DIRECTORS: BoardMember[] = [
     roleEn: "Vice Operational President",
     school: "Phổ Thông Năng Khiếu, ĐHQG-HCM",
     descVi:
-      "Quản trị tiến độ thực thi, kỷ luật nhân sự và quy trình tổ chức, điều phối các lớp học trực tuyến.",
+      "Quản trị tiến độ thực thi, kỷ luật nhân sự và quy trình tổ chức lớp; làm chủ hệ thống dữ liệu Keep Track, Master Sheet và Runsheet điều phối.",
     descEn:
-      "Directs execution timelines, team discipline, and session runsheets across all active cohorts.",
+      "Directs execution timelines, team discipline, and class operations across Keep Track, Master Sheet, and Runsheet coordination.",
   },
   {
     id: "thuy-tram",
@@ -54,9 +60,9 @@ const BOARD_OF_DIRECTORS: BoardMember[] = [
     roleEn: "Vice Community President",
     school: "Dong A University",
     descVi:
-      "Định hướng trải nghiệm cộng đồng Tutor và Học sinh; xây dựng văn hóa gắn kết và an toàn tâm lý học đường.",
+      "Quản lý và định hướng trải nghiệm cho cộng đồng Tutor - Học sinh; kiến tạo văn hóa gắn kết, đa dạng và bảo vệ an toàn tâm lý học đường.",
     descEn:
-      "Oversees tutor and student experience, nurturing inclusive culture and psychological safety.",
+      "Oversees tutor and student experience, nurturing inclusive culture, diversity, and psychological safety.",
   },
   {
     id: "minh-khoa",
@@ -64,12 +70,15 @@ const BOARD_OF_DIRECTORS: BoardMember[] = [
     image: "/co-founder.png",
     imagePosition: "object-center",
     roleVi: "Cố vấn & Đồng sáng lập",
-    roleEn: "Advisor & Co-Founder",
+    roleEn: "Co-Founder & Advisor",
     school: "Phổ Thông Năng Khiếu, ĐHQG-HCM",
+    quoteVi: "“Kiên định với giá trị đồng đẳng, trao quyền cho từng thành viên phát triển.”",
+    quoteEn: "“Steadfast in peer values, empowering every member to thrive.”",
+    quoteAccent: "border-[#4F7ECB]",
     descVi:
-      "Định hình chiến lược dài hạn, chuẩn mực kiểm định học thuật và cố vấn các quyết định trọng yếu của tổ chức.",
+      "Đồng hành định hình chiến lược dài hạn, tiêu chuẩn kiểm định học thuật và cố vấn định hướng phát triển toàn diện của The Pencily.",
     descEn:
-      "Advises on strategic growth, academic quality standards, and key organizational decisions.",
+      "Advises on long-term strategic growth, academic quality standards, and holistic development of The Pencily.",
   },
 ];
 
@@ -94,42 +103,55 @@ export function HomeStudentStories() {
 
         {/* Clean 4-Column Editorial Team Grid with proper 1:1 framing */}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-          {BOARD_OF_DIRECTORS.map((member) => (
-            <article
-              key={member.id}
-              className="rounded-2xl bg-white border border-[#0F2747]/12 hover:border-[#0F2747]/35 overflow-hidden flex flex-col justify-between shadow-pencily-soft shadow-pencily-hover transition-all hover:-translate-y-0.5"
-            >
-              <div>
-                <div className="relative aspect-square w-full bg-[#FFF9EF] overflow-hidden border-b border-[#EFE7D5]">
-                  <Image
-                    src={member.image}
-                    alt={member.name}
-                    fill
-                    sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 25vw"
-                    className={`object-cover ${member.imagePosition}`}
-                  />
-                </div>
-
-                <div className="p-5 space-y-2.5">
-                  <div>
-                    <h3 className="font-editorial text-base font-bold text-[#0F2747]">
-                      {member.name}
-                    </h3>
-                    <p className="text-xs font-semibold text-[#4F7ECB] mt-0.5">
-                      {isVi ? member.roleVi : member.roleEn}
-                    </p>
-                    <p className="text-[11px] text-[#64748B] mt-0.5">
-                      {member.school}
-                    </p>
+          {BOARD_OF_DIRECTORS.map((member) => {
+            const quote = isVi ? member.quoteVi : member.quoteEn;
+            return (
+              <article
+                key={member.id}
+                className="rounded-2xl bg-white border border-[#0F2747]/12 hover:border-[#0F2747]/35 overflow-hidden flex flex-col justify-between shadow-pencily-soft shadow-pencily-hover transition-all hover:-translate-y-0.5"
+              >
+                <div>
+                  <div className="relative aspect-square w-full bg-[#FFF9EF] overflow-hidden border-b border-[#EFE7D5]">
+                    <Image
+                      src={member.image}
+                      alt={member.name}
+                      fill
+                      sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 25vw"
+                      className={`object-cover ${member.imagePosition}`}
+                    />
                   </div>
 
-                  <p className="text-xs sm:text-[13px] text-[#384A61] leading-relaxed pt-1">
-                    {isVi ? member.descVi : member.descEn}
-                  </p>
+                  <div className="p-5 space-y-2.5">
+                    <div>
+                      <h3 className="font-editorial text-base font-bold text-[#0F2747]">
+                        {member.name}
+                      </h3>
+                      <p className="text-xs font-semibold text-[#4F7ECB] mt-0.5">
+                        {isVi ? member.roleVi : member.roleEn}
+                      </p>
+                      <p className="text-[11px] text-[#64748B] mt-0.5">
+                        {member.school}
+                      </p>
+                    </div>
+
+                    {quote && (
+                      <blockquote
+                        className={`font-serif italic text-xs sm:text-[13px] text-[#0F2747] border-l-3 ${
+                          member.quoteAccent || "border-[#FFC83D]"
+                        } pl-2.5 py-0.5 leading-snug bg-[#FFFDF8]`}
+                      >
+                        {quote}
+                      </blockquote>
+                    )}
+
+                    <p className="text-xs sm:text-[13px] text-[#384A61] leading-relaxed pt-1">
+                      {isVi ? member.descVi : member.descEn}
+                    </p>
+                  </div>
                 </div>
-              </div>
-            </article>
-          ))}
+              </article>
+            );
+          })}
         </div>
 
         {/* Warm Navy & Gold Closing Band */}

@@ -24,8 +24,8 @@ export default function Home() {
       index: "01",
       title: isVi ? "Phòng học trực tuyến miễn phí" : "Free Live Study Rooms",
       body: isVi
-        ? "Ôn tập Digital SAT và IELTS theo từng kỹ năng, dạng bài trong nhóm nhỏ cùng các Peer Tutor đồng trang lứa."
-        : "Focused small-group Digital SAT and IELTS sessions led by relatable high school peers.",
+        ? "Học theo lớp chuyên biệt: Digital SAT gồm 2 lớp Math (700+) & RW (600+) mục tiêu 1300+, IELTS gồm 4 lớp kỹ năng riêng (4 buổi/lớp) mục tiêu 6.5+."
+        : "Focused tracks: Digital SAT (Math 700+ & RW 600+, target 1300+) and 4 separate 4-session IELTS skill classes (target 6.5+).",
       action: isVi ? "Xem lịch lớp học" : "Browse classes",
       href: "/dashboard?tab=classes",
     },
@@ -74,8 +74,8 @@ export default function Home() {
     {
       title: isVi ? "Đề cương được góp ý" : "Reviewed Outlines",
       body: isVi
-        ? "Mỗi buổi học đều được ban học vụ xem trước giáo án để đảm bảo chất lượng."
-        : "Every session outline is reviewed beforehand for clarity and accuracy.",
+        ? "Mỗi buổi học đều được Ban Academic xem trước giáo án để đảm bảo chất lượng."
+        : "Every session outline is reviewed beforehand by Ban Academic for clarity and accuracy.",
     },
   ];
 

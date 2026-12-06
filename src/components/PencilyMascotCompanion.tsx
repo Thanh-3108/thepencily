@@ -2,230 +2,471 @@
 
 import React, { useState, useRef, useEffect } from "react";
 import { usePathname } from "next/navigation";
-import { X, Send } from "lucide-react";
-import { OwlMascot } from "./Logo";
+import {
+  AlertCircle,
+  BookOpen,
+  Compass,
+  GraduationCap,
+  Lightbulb,
+  Loader2,
+  RotateCcw,
+  Send,
+  X,
+} from "lucide-react";
 import { usePencily } from "@/context/PencilyContext";
-
-interface Message {
-  id: string;
-  role: "assistant" | "user";
-  text: string;
-}
-
-function getLocalAnswer(query: string, isVi: boolean): string {
-  const q = query.toLowerCase();
-  if (q.includes("sat") || q.includes("bluebook")) {
-    return isVi
-      ? "Bạn có thể vào mục Digital SAT trên thanh điều hướng để làm đề mô phỏng Bluebook hoàn chỉnh, đầy đủ đồng hồ và bảng công thức."
-      : "Head to Digital SAT in the navigation bar to practice full Bluebook-style modules with timers and math tools.";
-  }
-  if (q.includes("tutor") || q.includes("dạy") || q.includes("đăng ký")) {
-    return isVi
-      ? "Để trở thành Peer Tutor, bạn vào Dashboard → Đăng ký Tutor hoặc Kênh Peer Tutor để nộp hồ sơ và chọn môn thế mạnh."
-      : "Open Dashboard → Apply as Tutor or Tutor Studio to submit your application and pick the subjects you want to teach.";
-  }
-  if (q.includes("pp") || q.includes("điểm") || q.includes("quà") || q.includes("shop")) {
-    return isVi
-      ? "Bạn tích lũy Pencily Points (PP) khi tham gia buổi học (+10 PP), đề xuất chuyên đề (+5 PP) hoặc đứng lớp Tutor (+30 PP/giờ), sau đó đổi sổ tay và buổi cố vấn 1-1 tại Cửa hàng PP."
-      : "Earn Pencily Points (PP) by attending rooms (+10 PP), requesting topics (+5 PP), or hosting as a tutor (+30 PP/hr), then redeem them in the PP Shop.";
-  }
-  if (q.includes("phí") || q.includes("tiền") || q.includes("free")) {
-    return isVi
-      ? "The Pencily là cộng đồng học tập phi lợi nhuận 100% — tất cả các buổi học nhóm, bài giảng và chứng nhận đều miễn phí."
-      : "The Pencily is 100% non-profit — every study session, archive, and certificate is completely free.";
-  }
-  return isVi
-    ? "Mình có thể hướng dẫn bạn cách tham gia lớp học, luyện thi Digital SAT, tích điểm PP hoặc ứng tuyển Peer Tutor. Bạn muốn tìm hiểu phần nào?"
-    : "I can help with joining study rooms, Digital SAT practice, earning Pencily Points, or applying as a Peer Tutor. What would you like to know?";
-}
+import {
+  PENCILY_ASSISTANT_SYNC_EVENT,
+  clearSyncedAssistantMessages,
+  createAssistantMessageId,
+  getAssistantAuthHeaders,
+  loadSyncedAssistantMessages,
+  saveSyncedAssistantMessages,
+  type SyncedAssistantMessage,
+} from "@/utils/pencilyAssistantSync";
 
 export function PencilyMascotCompanion() {
   const pathname = usePathname();
-  const { language, backendAuthenticated } = usePencily();
+  const { language } = usePencily();
   const isVi = language === "vi";
 
   const [isOpen, setIsOpen] = useState(false);
   const [input, setInput] = useState("");
-  const [loading, setLoading] = useState(false);
-  const [messages, setMessages] = useState<Message[]>([
-    {
-      id: "welcome",
-      role: "assistant",
-      text: isVi
-        ? "Chào bạn, mình là Cú Pencily. Bạn cần hướng dẫn tìm lớp học, luyện Digital SAT hay đăng ký Peer Tutor?"
-        : "Hi! I'm Pencily Owl. Need help finding a study room, practicing Digital SAT, or applying as a Peer Tutor?",
-    },
-  ]);
+  const [isSending, setIsSending] = useState(false);
+  const [errorText, setErrorText] = useState("");
+  const [messages, setMessages] = useState<SyncedAssistantMessage[]>([]);
 
   const endRef = useRef<HTMLDivElement>(null);
+  const inputRef = useRef<HTMLTextAreaElement>(null);
+
+  // Sync shared conversation history with SAT Assistant Drawer (general thread)
+  useEffect(() => {
+    const syncFromStorage = () => {
+      setMessages(loadSyncedAssistantMessages());
+    };
+    syncFromStorage();
+    window.addEventListener(PENCILY_ASSISTANT_SYNC_EVENT, syncFromStorage);
+    return () => {
+      window.removeEventListener(PENCILY_ASSISTANT_SYNC_EVENT, syncFromStorage);
+    };
+  }, []);
 
   useEffect(() => {
-    endRef.current?.scrollIntoView({ behavior: "smooth" });
-  }, [messages, isOpen]);
+    if (isOpen) {
+      endRef.current?.scrollIntoView({ behavior: "smooth" });
+      window.setTimeout(() => inputRef.current?.focus(), 60);
+    }
+  }, [messages.length, isOpen]);
 
-  // Hide inside SAT exam studio and live video rooms so it never distracts
+  // Hide inside SAT exam studio and live video rooms (SAT Studio renders its own synced drawer)
   if (pathname?.startsWith("/sat") || pathname?.startsWith("/room/")) {
     return null;
   }
 
-  const quickPrompts = isVi
+  const quickActions = isVi
     ? [
-        "Lớp học có miễn phí không?",
-        "Cách tích điểm PP",
-        "Đăng ký làm Peer Tutor",
-        "Luyện thi Digital SAT ở đâu?",
+        {
+          label: "Lộ trình Digital SAT (1300+)",
+          sub: "2 lớp Math 700+ & RW 600+",
+          prompt:
+            "Cho mình biết chi tiết cấu trúc 2 lớp Digital SAT (Math 700+, RW 600+, aim tổng 1300+) và cách luyện đề trên SAT Studio.",
+          icon: BookOpen,
+        },
+        {
+          label: "Lộ trình IELTS 4 kỹ năng (6.5+)",
+          sub: "4 lớp riêng × 4 buổi",
+          prompt:
+            "Chương trình IELTS của The Pencily chia 4 lớp kỹ năng (4 buổi/lớp) với mục tiêu Reading/Listening 7.0+ và Speaking/Writing 6.0+ như thế nào?",
+          icon: Compass,
+        },
+        {
+          label: "Đăng ký Peer Tutor",
+          sub: "Giáo án soạn sẵn & Ban Academic",
+          prompt:
+            "Hướng dẫn mình quy trình đăng ký làm Peer Tutor SAT/IELTS và Ban Academic duyệt hồ sơ như thế nào?",
+          icon: GraduationCap,
+        },
+        {
+          label: "Chiến thuật SAT & Desmos",
+          sub: "Quản lý thời gian 2 module",
+          prompt:
+            "Chia sẻ giúp mình chiến thuật phân bổ thời gian Digital SAT và mẹo dùng Desmos hiệu quả cho mục tiêu 1300+.",
+          icon: Lightbulb,
+        },
       ]
     : [
-        "Are classes really free?",
-        "How do Pencily Points work?",
-        "How to become a Peer Tutor",
-        "Where is Digital SAT practice?",
+        {
+          label: "Digital SAT Track (1300+)",
+          sub: "2 classes: Math 700+ & RW 600+",
+          prompt:
+            "Explain The Pencily's 2 Digital SAT classes (Math 700+, RW 600+, overall 1300+) and how to practice in SAT Studio.",
+          icon: BookOpen,
+        },
+        {
+          label: "IELTS 4-Skill Classes (6.5+)",
+          sub: "4 separate 4-session classes",
+          prompt:
+            "How do The Pencily's 4 separate 4-session IELTS skill classes (R/L 7.0+, S/W 6.0+, overall 6.5+) work?",
+          icon: Compass,
+        },
+        {
+          label: "Become a Peer Tutor",
+          sub: "Prepared slides & Ban Academic",
+          prompt:
+            "How do I apply to become a SAT/IELTS Peer Tutor and get approved by Ban Academic?",
+          icon: GraduationCap,
+        },
+        {
+          label: "SAT Pacing & Desmos Tips",
+          sub: "2-module adaptive strategy",
+          prompt:
+            "Give me a concise Digital SAT pacing strategy and high-leverage Desmos shortcuts to reach 1300+.",
+          icon: Lightbulb,
+        },
       ];
 
   const handleSend = async (rawText?: string) => {
     const text = (rawText ?? input).trim();
-    if (!text || loading) return;
+    if (!text || isSending) return;
 
-    const userMsg: Message = { id: `u-${Date.now()}`, role: "user", text };
-    setMessages((prev) => [...prev, userMsg]);
+    setErrorText("");
+    const userMsg: SyncedAssistantMessage = {
+      id: createAssistantMessageId("u"),
+      role: "user",
+      text,
+    };
+    const nextHistory = [...messages, userMsg];
+    setMessages(nextHistory);
+    saveSyncedAssistantMessages(nextHistory);
     setInput("");
-    setLoading(true);
+    setIsSending(true);
 
     try {
-      if (backendAuthenticated) {
-        const res = await fetch("/api/ai/ask", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ question: text, language }),
-        });
-        if (res.ok) {
-          const data = (await res.json()) as { answer?: string; reply?: string };
-          const answer = data.answer || data.reply;
-          if (answer) {
-            setMessages((prev) => [
-              ...prev,
-              { id: `a-${Date.now()}`, role: "assistant", text: answer },
-            ]);
-            setLoading(false);
-            return;
-          }
-        }
-      }
-    } catch {
-      // Fallback cleanly to built-in FAQ helper
-    }
+      const headers = await getAssistantAuthHeaders();
+      const res = await fetch("/api/assistant/chat", {
+        method: "POST",
+        headers,
+        body: JSON.stringify({
+          mode: "platform",
+          language,
+          messages: nextHistory.map((m) => ({ role: m.role, text: m.text })),
+        }),
+      });
 
-    const fallback = getLocalAnswer(text, isVi);
-    setMessages((prev) => [
-      ...prev,
-      { id: `a-${Date.now()}`, role: "assistant", text: fallback },
-    ]);
-    setLoading(false);
+      const data = (await res.json()) as {
+        reply?: string;
+        answer?: string;
+        error?: string;
+      };
+
+      if (!res.ok) {
+        throw new Error(
+          data.error ||
+            (isVi
+              ? "Không thể kết nối tới Trợ lý AI Pencily lúc này."
+              : "Unable to reach Pencily AI Assistant right now.")
+        );
+      }
+
+      const replyText = (data.reply || data.answer || "").trim();
+      if (!replyText) {
+        throw new Error(
+          isVi
+            ? "Trợ lý AI chưa trả về nội dung. Vui lòng thử lại."
+            : "Assistant returned an empty response. Please try again."
+        );
+      }
+
+      const updated: SyncedAssistantMessage[] = [
+        ...nextHistory,
+        {
+          id: createAssistantMessageId("m"),
+          role: "model",
+          text: replyText,
+        },
+      ];
+      setMessages(updated);
+      saveSyncedAssistantMessages(updated);
+    } catch (err) {
+      setErrorText(
+        err instanceof Error
+          ? err.message
+          : isVi
+          ? "Không thể kết nối tới Trợ lý AI Pencily."
+          : "Unable to reach Pencily AI Assistant."
+      );
+    } finally {
+      setIsSending(false);
+    }
   };
 
-  return (
-    <div className="fixed bottom-5 right-5 z-40">
-      {isOpen ? (
-        <div className="w-[340px] sm:w-[370px] rounded-2xl bg-white border border-[#E6E1D6] shadow-2xl overflow-hidden flex flex-col max-h-[520px] animate-fadeIn">
-          {/* Header */}
-          <div className="px-4 py-3 border-b border-[#EFECE4] bg-[#FCFBF8] flex items-center justify-between gap-2">
-            <div className="flex items-center gap-2.5">
-              <OwlMascot size="sm" />
-              <div>
-                <p className="text-sm font-semibold text-[#0F2747]">
-                  {isVi ? "Hỏi đáp The Pencily" : "The Pencily Guide"}
-                </p>
-                <p className="text-[11px] text-[#64748B]">
-                  {isVi ? "Hướng dẫn nhanh về lớp học & PP" : "Quick help for rooms & PP"}
-                </p>
-              </div>
-            </div>
-            <button
-              type="button"
-              onClick={() => setIsOpen(false)}
-              className="p-1.5 rounded-lg text-[#64748B] hover:text-[#0F2747] hover:bg-[#F3EFE6] cursor-pointer"
-              aria-label="Đóng"
-            >
-              <X className="w-4 h-4" />
-            </button>
-          </div>
-
-          {/* Messages */}
-          <div className="flex-1 overflow-y-auto p-4 space-y-3 bg-[#FAF8F4]">
-            {messages.map((m) => (
-              <div
-                key={m.id}
-                className={`flex ${m.role === "user" ? "justify-end" : "justify-start"}`}
-              >
-                <div
-                  className={`max-w-[85%] px-3.5 py-2.5 rounded-2xl text-xs sm:text-[13px] leading-relaxed ${
-                    m.role === "user"
-                      ? "bg-[#0F2747] text-white"
-                      : "bg-white border border-[#E6E1D6] text-[#334155]"
-                  }`}
-                >
-                  {m.text}
-                </div>
-              </div>
-            ))}
-            {loading && (
-              <div className="text-xs text-[#94A3B8] px-1">
-                {isVi ? "Đang trả lời..." : "Thinking..."}
-              </div>
-            )}
-            <div ref={endRef} />
-          </div>
-
-          {/* Clean Quick Prompts (Zero emoji spam) */}
-          <div className="px-3.5 py-2 border-t border-[#EFECE4] bg-white flex flex-wrap gap-1.5">
-            {quickPrompts.map((prompt) => (
-              <button
-                key={prompt}
-                type="button"
-                onClick={() => handleSend(prompt)}
-                className="px-2.5 py-1 rounded-lg bg-[#FAF8F4] hover:bg-[#F3EFE6] border border-[#E6E1D6] text-[11px] font-medium text-[#334155] transition-colors cursor-pointer"
-              >
-                {prompt}
-              </button>
-            ))}
-          </div>
-
-          {/* Input */}
-          <form
-            onSubmit={(e) => {
-              e.preventDefault();
-              void handleSend();
-            }}
-            className="p-3 border-t border-[#EFECE4] bg-white flex items-center gap-2"
-          >
-            <input
-              type="text"
-              value={input}
-              onChange={(e) => setInput(e.target.value)}
-              placeholder={isVi ? "Nhập câu hỏi của bạn..." : "Ask a question..."}
-              className="flex-1 px-3.5 py-2 rounded-xl bg-[#FAF8F4] border border-[#E6E1D6] focus:border-[#0F2747] focus:bg-white focus:outline-none text-xs sm:text-sm text-[#0F2747]"
-            />
-            <button
-              type="submit"
-              disabled={!input.trim() || loading}
-              className="p-2.5 rounded-xl bg-[#0F2747] hover:bg-[#1B3A63] text-white disabled:opacity-40 cursor-pointer transition-colors"
-              aria-label={isVi ? "Gửi" : "Send"}
-            >
-              <Send className="w-4 h-4 text-[#FFC83D]" />
-            </button>
-          </form>
-        </div>
-      ) : (
+  if (!isOpen) {
+    return (
+      <div className="fixed bottom-5 right-5 z-40">
         <button
           type="button"
           onClick={() => setIsOpen(true)}
-          className="inline-flex items-center gap-2.5 pl-2.5 pr-4 py-2 rounded-2xl bg-white hover:bg-[#FAF8F4] border border-[#E6E1D6] shadow-lg text-xs font-semibold text-[#0F2747] transition-all hover:-translate-y-0.5 cursor-pointer"
-          aria-label={isVi ? "Mở hướng dẫn The Pencily" : "Open The Pencily guide"}
+          className="inline-flex items-center gap-2.5 pl-2 pr-4 py-2 rounded-2xl bg-[#142B44] hover:bg-[#1C3B5E] text-white border border-[#F5BC38]/60 shadow-lg text-xs font-bold transition-all hover:-translate-y-0.5 cursor-pointer"
+          aria-label={isVi ? "Mở Trợ lý AI Pencily" : "Open Pencily AI Assistant"}
         >
-          <OwlMascot size="sm" />
-          <span className="hidden sm:inline">{isVi ? "Hỏi đáp nhanh" : "Quick Help"}</span>
+          <span className="w-8 h-8 rounded-xl bg-[#FAF6EE] border border-[#F5BC38]/70 flex items-center justify-center overflow-hidden shrink-0">
+            <img
+              src="/assets/pencily/owl-eureka.png"
+              alt="Pencily AI Owl"
+              referrerPolicy="no-referrer"
+              className="w-6 h-6 object-contain"
+            />
+          </span>
+          <span className="hidden sm:inline">
+            {isVi ? "Trợ lý AI Pencily" : "Pencily AI"}
+          </span>
         </button>
-      )}
+      </div>
+    );
+  }
+
+  return (
+    <div
+      role="dialog"
+      aria-modal="false"
+      aria-label={isVi ? "Trợ lý AI Pencily" : "Pencily AI Assistant"}
+      className="fixed inset-y-0 right-0 z-[70] w-full max-w-[440px] bg-[#FAF6EE] border-l border-[#D8CBB6] shadow-2xl flex flex-col animate-drawer"
+    >
+      {/* Signature Unified Mascot Header (Synced with SATAssistantDrawer) */}
+      <div className="px-4 py-3.5 bg-[#142B44] text-white flex items-center justify-between gap-3 shrink-0">
+        <div className="flex items-center gap-3 min-w-0">
+          <div className="w-11 h-11 rounded-xl bg-[#FAF6EE] border border-[#F5BC38]/70 flex items-center justify-center shrink-0 overflow-hidden shadow-xs">
+            <img
+              src="/assets/pencily/owl-eureka.png"
+              alt="The Pencily Study Owl"
+              referrerPolicy="no-referrer"
+              className="w-9 h-9 object-contain"
+            />
+          </div>
+          <div className="min-w-0">
+            <h2 className="text-base font-bold tracking-tight truncate text-white leading-tight">
+              {isVi ? "Trợ lý AI Pencily" : "Pencily AI Assistant"}
+            </h2>
+            <p className="text-[11px] text-[#EBDAC1] truncate mt-0.5">
+              {isVi
+                ? "Digital SAT · IELTS · Đồng bộ cùng SAT Studio"
+                : "Digital SAT · IELTS · Synced with SAT Studio"}
+            </p>
+          </div>
+        </div>
+
+        <div className="flex items-center gap-1 shrink-0">
+          {messages.length > 0 && (
+            <button
+              type="button"
+              title={isVi ? "Xóa cuộc trò chuyện" : "Clear conversation"}
+              aria-label={isVi ? "Xóa cuộc trò chuyện" : "Clear conversation"}
+              onClick={() => {
+                setMessages([]);
+                clearSyncedAssistantMessages();
+                setErrorText("");
+              }}
+              className="p-2 text-[#EBDAC1] hover:text-white rounded-lg hover:bg-white/10 transition-colors cursor-pointer"
+            >
+              <RotateCcw className="w-4 h-4" />
+            </button>
+          )}
+          <button
+            type="button"
+            aria-label={isVi ? "Đóng Trợ lý AI Pencily" : "Close Pencily AI Assistant"}
+            onClick={() => setIsOpen(false)}
+            className="p-2 text-[#EBDAC1] hover:text-white rounded-lg hover:bg-white/10 transition-colors cursor-pointer"
+          >
+            <X className="w-4 h-4" />
+          </button>
+        </div>
+      </div>
+      <div className="pencily-stripe shrink-0" aria-hidden="true" />
+
+      {/* Scrollable Studio Canvas / Conversation Thread */}
+      <div className="flex-1 overflow-y-auto px-4 py-4 space-y-4 pencily-studio-bg">
+        {messages.length === 0 ? (
+          <div className="space-y-5">
+            {/* Warm Notebook Welcome Note */}
+            <div className="pencily-lined-paper border border-[#E2D5BF] rounded-xl p-4 shadow-[0_2px_0_0_#E7DAC4] flex items-start gap-3">
+              <img
+                src="/assets/pencily/owl-waving.png"
+                alt="The Pencily Owl Tutor"
+                referrerPolicy="no-referrer"
+                className="w-12 h-auto shrink-0 mt-0.5"
+              />
+              <div className="space-y-1 min-w-0">
+                <div className="flex items-center gap-1.5">
+                  <span className="text-xs font-bold text-[#142B44]">
+                    {isVi
+                      ? "Chào bạn! Mình là Cú Pencily"
+                      : "Hi! I'm Pencily AI"}
+                  </span>
+                  <img
+                    src="/assets/pencily/sparkles-gold.png"
+                    alt=""
+                    aria-hidden="true"
+                    referrerPolicy="no-referrer"
+                    className="w-5 h-auto shrink-0"
+                  />
+                </div>
+                <p className="text-xs text-[#5C5349] leading-relaxed">
+                  {isVi
+                    ? "Trợ lý AI hợp nhất cho toàn bộ nền tảng & SAT Studio. Hỏi mình về lộ trình Digital SAT (1300+), 4 lớp kỹ năng IELTS (6.5+), Ban Academic hoặc bài tập bạn đang ôn."
+                    : "Unified AI assistant synced across the platform & SAT Studio. Ask about Digital SAT (1300+), 4 IELTS skill classes (6.5+), Ban Academic, or study strategies."}
+                </p>
+              </div>
+            </div>
+
+            {/* Quick Actions */}
+            <div className="space-y-2.5">
+              <div className="text-xs font-bold text-[#142B44]">
+                {isVi ? "Gợi ý hỏi nhanh" : "Quick Topics"}
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                {quickActions.map((qa) => {
+                  const Icon = qa.icon;
+                  return (
+                    <button
+                      key={qa.label}
+                      type="button"
+                      disabled={isSending}
+                      onClick={() => void handleSend(qa.prompt)}
+                      className="pencily-card group p-3.5 text-left rounded-xl hover:border-[#142B44] hover:-translate-y-0.5 transition-all disabled:opacity-50 space-y-1.5 cursor-pointer"
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="w-7 h-7 rounded-lg bg-[#FEF6DC] border border-[#F5BC38]/60 flex items-center justify-center text-[#142B44]">
+                          <Icon className="w-3.5 h-3.5" />
+                        </span>
+                      </div>
+                      <div className="text-xs font-bold text-[#142B44] group-hover:text-[#D97836] transition-colors">
+                        {qa.label}
+                      </div>
+                      <div className="text-[11px] text-[#5C5349] leading-snug">
+                        {qa.sub}
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* Editorial Paper-Plane Flourish */}
+            <div className="pt-2 flex justify-center opacity-80 pointer-events-none select-none">
+              <img
+                src="/assets/pencily/wave-navy-plane.png"
+                alt=""
+                aria-hidden="true"
+                referrerPolicy="no-referrer"
+                className="w-40 h-auto"
+              />
+            </div>
+          </div>
+        ) : (
+          messages.map((msg) => (
+            <div
+              key={msg.id}
+              className={`flex flex-col ${
+                msg.role === "user" ? "items-end" : "items-start"
+              }`}
+            >
+              <div
+                className={`flex items-start gap-2 max-w-[94%] ${
+                  msg.role === "user" ? "flex-row-reverse" : "flex-row"
+                }`}
+              >
+                {msg.role === "model" && (
+                  <img
+                    src="/assets/pencily/owl-eureka.png"
+                    alt="Pencily Owl"
+                    referrerPolicy="no-referrer"
+                    className="w-7 h-7 object-contain shrink-0 mt-1"
+                  />
+                )}
+                <div
+                  className={`rounded-2xl px-3.5 py-2.5 text-xs leading-relaxed whitespace-pre-wrap ${
+                    msg.role === "user"
+                      ? "bg-[#142B44] text-white rounded-tr-xs"
+                      : "pencily-card text-[#142B44] rounded-tl-xs"
+                  }`}
+                >
+                  {msg.text}
+                </div>
+              </div>
+            </div>
+          ))
+        )}
+
+        {isSending && (
+          <div className="flex items-center gap-2.5 text-xs text-[#5C5349] px-1">
+            <img
+              src="/assets/pencily/owl-eureka.png"
+              alt=""
+              aria-hidden="true"
+              referrerPolicy="no-referrer"
+              className="w-6 h-6 object-contain"
+            />
+            <Loader2 className="w-3.5 h-3.5 animate-spin text-[#D97836]" />
+            <span className="font-medium">
+              {isVi ? "Đang suy nghĩ…" : "Thinking…"}
+            </span>
+          </div>
+        )}
+
+        {errorText && (
+          <div
+            role="alert"
+            className="flex items-start gap-2 p-3 rounded-xl bg-[#FEF2F2] border border-[#FECACA] text-xs text-[#B91C1C]"
+          >
+            <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
+            <span>{errorText}</span>
+          </div>
+        )}
+
+        <div ref={endRef} />
+      </div>
+
+      {/* Input Form */}
+      <form
+        onSubmit={(e) => {
+          e.preventDefault();
+          void handleSend();
+        }}
+        className="p-3.5 border-t border-[#E2D5BF] bg-[#FFFDF9] space-y-1.5 shrink-0"
+      >
+        <div className="flex items-end gap-2">
+          <textarea
+            ref={inputRef}
+            rows={2}
+            value={input}
+            onChange={(e) => setInput(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === "Enter" && !e.shiftKey) {
+                e.preventDefault();
+                void handleSend();
+              }
+            }}
+            placeholder={
+              isVi
+                ? "Hỏi về Digital SAT, IELTS hoặc cách dùng The Pencily…"
+                : "Ask about Digital SAT, IELTS, or The Pencily…"
+            }
+            className="flex-1 resize-none px-3.5 py-2.5 text-xs bg-[#FAF6EE] border border-[#D8CBB6] rounded-xl focus:outline-none focus:border-[#142B44] focus:bg-white text-[#142B44] placeholder:text-[#8C7D6B]"
+          />
+          <button
+            type="submit"
+            disabled={isSending || !input.trim()}
+            aria-label={isVi ? "Gửi tin nhắn" : "Send message"}
+            className="h-10 w-10 rounded-xl bg-[#D97836] text-white hover:bg-[#C26323] disabled:bg-[#C7BDB1] transition-colors flex items-center justify-center shrink-0 shadow-[0_2px_0_0_rgba(20,43,68,0.18)] cursor-pointer"
+          >
+            <Send className="w-4 h-4" />
+          </button>
+        </div>
+        <div className="text-[10px] text-[#8C7D6B] px-1">
+          {isVi
+            ? "Nhấn Enter để gửi · Shift+Enter để xuống dòng"
+            : "Press Enter to send · Shift+Enter for new line"}
+        </div>
+      </form>
     </div>
   );
 }

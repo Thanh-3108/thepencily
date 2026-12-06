@@ -171,47 +171,41 @@ export function InteractiveDoodleHero() {
 
   return (
     <div className="w-full rounded-2xl bg-white border border-[#E6E1D6] shadow-pencily-soft overflow-hidden">
-      {/* Subtle sketchbook header bar */}
-      <div className="px-4 py-3 border-b border-[#EFECE4] flex items-center justify-between gap-3 bg-[#FCFBF8]">
-        <span className="text-xs font-medium text-[#475569]">
-          {isVi ? "Bảng nháp The Pencily · Kéo chuột để vẽ thử" : "Pencily Scratchpad · Drag to sketch"}
-        </span>
-
-        <div className="flex items-center gap-2">
-          <div className="flex items-center gap-1.5" role="radiogroup" aria-label="Ink color">
-            {INK_OPTIONS.map((opt) => {
-              const active = inkColor === opt.color;
-              return (
-                <button
-                  key={opt.id}
-                  type="button"
-                  onClick={() => setInkColor(opt.color)}
-                  aria-label={isVi ? opt.labelVi : opt.labelEn}
-                  aria-checked={active}
-                  role="radio"
-                  className={`w-5 h-5 rounded-md border transition-transform cursor-pointer flex items-center justify-center ${
-                    active
-                      ? "border-[#0F2747] scale-110"
-                      : "border-[#D8D1C4] hover:scale-105"
-                  }`}
-                  style={{ backgroundColor: opt.color }}
-                />
-              );
-            })}
-          </div>
-
-          {hasUserDrawn && (
-            <button
-              type="button"
-              onClick={handleReset}
-              className="inline-flex items-center gap-1 px-2 py-1 rounded-md text-xs font-medium text-[#475569] hover:text-[#0F2747] hover:bg-[#F3EFE6] transition-colors cursor-pointer"
-              aria-label={isVi ? "Xóa bảng nháp" : "Clear sketchpad"}
-            >
-              <RotateCcw className="w-3.5 h-3.5" />
-              <span>{isVi ? "Xóa" : "Clear"}</span>
-            </button>
-          )}
+      {/* Minimal sketchbook toolbar (zero text for a clean, distraction-free pad) */}
+      <div className="px-4 py-3 border-b border-[#EFECE4] flex items-center justify-end gap-2 bg-[#FCFBF8]">
+        <div className="flex items-center gap-1.5" role="radiogroup" aria-label="Ink color">
+          {INK_OPTIONS.map((opt) => {
+            const active = inkColor === opt.color;
+            return (
+              <button
+                key={opt.id}
+                type="button"
+                onClick={() => setInkColor(opt.color)}
+                aria-label={isVi ? opt.labelVi : opt.labelEn}
+                aria-checked={active}
+                role="radio"
+                className={`w-5 h-5 rounded-md border transition-transform cursor-pointer flex items-center justify-center ${
+                  active
+                    ? "border-[#0F2747] scale-110"
+                    : "border-[#D8D1C4] hover:scale-105"
+                }`}
+                style={{ backgroundColor: opt.color }}
+              />
+            );
+          })}
         </div>
+
+        {hasUserDrawn && (
+          <button
+            type="button"
+            onClick={handleReset}
+            className="inline-flex items-center justify-center w-7 h-7 rounded-md text-[#475569] hover:text-[#0F2747] hover:bg-[#F3EFE6] transition-colors cursor-pointer"
+            aria-label={isVi ? "Xóa bảng nháp" : "Clear sketchpad"}
+            title={isVi ? "Xóa bảng nháp" : "Clear sketchpad"}
+          >
+            <RotateCcw className="w-3.5 h-3.5" />
+          </button>
+        )}
       </div>
 
       {/* Interactive drafting canvas */}
@@ -225,15 +219,8 @@ export function InteractiveDoodleHero() {
           isHoveringRef.current = false;
           finishStroke();
         }}
-        className="relative h-[300px] sm:h-[340px] w-full bg-stationery-grid select-none touch-none cursor-crosshair overflow-hidden"
+        className="relative h-[300px] sm:h-[340px] w-full bg-white select-none touch-none cursor-crosshair overflow-hidden"
       >
-        {/* Subtle notebook study annotations (quiet background context, never noisy) */}
-        <div className="pointer-events-none absolute top-4 left-4 text-[11px] font-mono text-[#94A3B8] select-none">
-          SAT · IELTS Peer Study
-        </div>
-        <div className="pointer-events-none absolute bottom-4 right-4 text-[11px] font-mono text-[#94A3B8] select-none">
-          Digital SAT · IELTS
-        </div>
 
         {/* SVG Drawing Layer */}
         <svg className="absolute inset-0 w-full h-full pointer-events-none">

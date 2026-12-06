@@ -57,8 +57,8 @@ export function NativeTutorApplication({ onSuccess, className = "" }: NativeTuto
           </h3>
           <p className="text-xs sm:text-sm text-[#475569] max-w-lg mx-auto leading-relaxed">
             {isVi
-              ? `Hồ sơ môn ${formData.primarySubject} của bạn đã được ghi nhận. Ban Học vụ sẽ liên hệ qua Email để cấp quyền Tutor và gửi giáo án.`
-              : `Your ${formData.primarySubject} application has been recorded. Our team will reach out via Email with lesson slides and host access.`}
+              ? `Hồ sơ môn ${formData.primarySubject} của bạn đã được ghi nhận. Ban Academic sẽ liên hệ qua Email để cấp quyền Tutor và gửi giáo án.`
+              : `Your ${formData.primarySubject} application has been recorded. Ban Academic will reach out via Email with lesson slides and host access.`}
           </p>
         </div>
 

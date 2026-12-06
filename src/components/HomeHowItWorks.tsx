@@ -25,8 +25,8 @@ const STEPS: StepItem[] = [
     num: "01",
     titleVi: "Chọn môn học và khung giờ phù hợp",
     titleEn: "Pick a subject and time that fits",
-    summaryVi: "Xem lịch các buổi học Digital SAT & IELTS đang mở theo kỹ năng ngay trên Dashboard.",
-    summaryEn: "Browse open weekly Digital SAT & IELTS sessions by skill right on your Dashboard.",
+    summaryVi: "Chọn lớp Digital SAT (Math 700+ / RW 600+) hoặc 1 trong 4 lớp kỹ năng IELTS (4 buổi/lớp) trên Dashboard.",
+    summaryEn: "Pick Digital SAT (Math 700+ / RW 600+) or one of the 4 IELTS skill classes (4 sessions each) on your Dashboard.",
     detailVi:
       "Mỗi lớp học đều hiển thị rõ mục tiêu buổi học, tên Peer Tutor phụ trách, số chỗ còn trống và liên kết vào phòng. Bạn có thể đăng ký trước chỉ với một cú nhấp chuột — hoàn toàn miễn phí.",
     detailEn:
@@ -50,8 +50,8 @@ const STEPS: StepItem[] = [
     metricValue: "3–8",
     metricLabelVi: "Học viên mỗi nhóm nhỏ",
     metricLabelEn: "Peers per study group",
-    tipVi: "Phòng học hỗ trợ ghi chú trực tiếp và chia sẻ màn hình ngay trên trình duyệt.",
-    tipEn: "Rooms support live shared notes and browser screen sharing out of the box.",
+    tipVi: "Các phòng học tổ chức trực tiếp qua link voice Discord, Google Meet hoặc Zoom với giáo án chuẩn do The Pencily soạn sẵn.",
+    tipEn: "Sessions run live via Discord, Google Meet, or Zoom links using pre-prepared Pencily lesson slides.",
   },
   {
     num: "03",

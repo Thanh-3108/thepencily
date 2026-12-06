@@ -25,23 +25,23 @@ export function AboutProgramsView({ onOpenTutorModal }: AboutProgramsViewProps) 
 
   const flagshipPrograms = [
     {
-      titleVi: "Digital SAT: Reading & Writing + Math",
-      titleEn: "Digital SAT: Reading & Writing + Math",
-      badgeVi: "Chương trình cốt lõi",
-      badgeEn: "Core Track",
+      titleVi: "Digital SAT · 2 Lớp học (Aim tổng 1300+)",
+      titleEn: "Digital SAT · 2 Classes (Overall Aim 1300+)",
+      badgeVi: "Aim tổng 1300+",
+      badgeEn: "Target 1300+",
       descVi:
-        "Phân tích tư duy đọc hiểu Reading & Writing theo từng dạng câu hỏi (Craft & Structure, Information & Ideas, Standard English Conventions) kết hợp chiến thuật SAT Math, Desmos và phòng thi thử chuẩn Bluebook.",
+        "Chia thành 2 lớp học riêng biệt: lớp SAT Math (mục tiêu 700+) và lớp SAT Reading & Writing (mục tiêu 600+), hướng tới tổng điểm từ 1300+ kết hợp phòng luyện thi thử Bluebook.",
       descEn:
-        "Targeted breakdowns for Digital SAT Reading & Writing alongside Math problem-solving, Desmos workflows, and full Bluebook-style adaptive practice.",
+        "Split into 2 dedicated classes: SAT Math (target 700+) and SAT Reading & Writing (target 600+) aiming for 1300+ overall alongside Bluebook-style adaptive mock tests.",
       subjectsVi: [
-        "Reading & Writing (Inference, Transitions, Grammar)",
-        "SAT Math & Desmos tốc độ",
-        "Chữa đề thực chiến theo nhóm 3–8 bạn",
+        "Lớp SAT Math — Mục tiêu 700+ (Chiến thuật & Desmos)",
+        "Lớp SAT Reading & Writing (RW) — Mục tiêu 600+",
+        "Phòng luyện đề Digital SAT chuẩn Bluebook miễn phí",
       ],
       subjectsEn: [
-        "Reading & Writing (Inference, Transitions, Grammar)",
-        "SAT Math & Desmos Shortcuts",
-        "Small-Group Mock Review (3–8 Peers)",
+        "SAT Math Class — Target 700+ (Strategies & Desmos)",
+        "SAT Reading & Writing (RW) Class — Target 600+",
+        "Free Bluebook-style Digital SAT Practice Studio",
       ],
       href: "/sat",
       ctaVi: "Mở Digital SAT Studio",
@@ -49,23 +49,23 @@ export function AboutProgramsView({ onOpenTutorModal }: AboutProgramsViewProps) 
       accent: "bg-[#FFC83D]",
     },
     {
-      titleVi: "IELTS Academic: Road to 6.5 – 8.0+",
-      titleEn: "IELTS Academic: Road to 6.5 – 8.0+",
-      badgeVi: "Chương trình cốt lõi",
-      badgeEn: "Core Track",
+      titleVi: "IELTS · 4 Lớp kỹ năng × 4 Buổi (Aim tổng 6.5+)",
+      titleEn: "IELTS · 4 Skill Classes × 4 Sessions (Overall Aim 6.5+)",
+      badgeVi: "Aim tổng 6.5+",
+      badgeEn: "Target 6.5+",
       descVi:
-        "Tập trung phát triển đồng đều 4 kỹ năng với điểm nhấn ở Writing & Speaking. Sửa chi tiết lập luận Task 1 & Task 2, luyện phản xạ Speaking theo bộ đề Forecast cùng Peer Tutor đạt 7.5 – 8.5+.",
+        "Phân chia thành 4 lớp học riêng cho từng kỹ năng, mỗi lớp kéo dài 4 buổi với giáo án soạn sẵn bởi The Pencily: Reading aim 7.0+, Listening aim 7.0+, Speaking aim 6.0+ và Writing aim 6.0+ (tổng 6.5+).",
       descEn:
-        "Balanced four-skill training focused on Writing & Speaking. Peer essay reviews for Task 1 & 2 plus weekly voice practice using current Speaking prompts with 7.5–8.5+ tutors.",
+        "Structured as 4 separate 4-session skill classes using pre-prepared Pencily lesson plans: Reading 7.0+, Listening 7.0+, Speaking 6.0+, and Writing 6.0+ (Overall 6.5+).",
       subjectsVi: [
-        "IELTS Writing Task 1 & Task 2",
-        "IELTS Speaking Part 1–3 & Forecast",
-        "Reading & Listening Strategy",
+        "IELTS Reading (4 buổi · Aim 7.0+) & Listening (4 buổi · Aim 7.0+)",
+        "IELTS Speaking (4 buổi · Aim 6.0+) & Writing (4 buổi · Aim 6.0+)",
+        "Học trực tuyến qua Discord, Google Meet hoặc Zoom cùng Peer Tutor",
       ],
       subjectsEn: [
-        "IELTS Writing Task 1 & Task 2",
-        "IELTS Speaking Part 1–3 & Forecast",
-        "Reading & Listening Strategy",
+        "IELTS Reading (4 sessions · Aim 7.0+) & Listening (4 sessions · Aim 7.0+)",
+        "IELTS Speaking (4 sessions · Aim 6.0+) & Writing (4 sessions · Aim 6.0+)",
+        "Live sessions via Discord, Google Meet, or Zoom with Peer Tutors",
       ],
       href: "/dashboard?tab=classes",
       ctaVi: "Xem lịch phòng học IELTS",
@@ -76,31 +76,31 @@ export function AboutProgramsView({ onOpenTutorModal }: AboutProgramsViewProps) 
 
   const formats = [
     {
-      titleVi: "Phòng Voice Học Nhóm (Voice Pods)",
-      titleEn: "Study Voice Pods",
+      titleVi: "Phòng Voice Học Nhóm (Discord / Meet / Zoom)",
+      titleEn: "Live Voice Study Rooms (Discord / Meet / Zoom)",
       icon: Headphones,
       descVi:
-        "Quy mô từ 3 đến 6 bạn học sinh. Không khí thảo luận cởi mở, bật mic trao đổi trực tiếp, giải đề theo nhóm mà không bị cảm giác e ngại hay phán xét.",
+        "Học trực tiếp qua liên kết Discord, Google Meet hoặc Zoom trong không khí cởi mở, bật mic trao đổi thoải mái và chữa bài tập thực chiến mà không áp lực.",
       descEn:
-        "Small 3 to 6-student audio rooms for open, stress-free discussion, real-time problem solving, and peer accountability.",
+        "Join live via Discord, Google Meet, or Zoom links for open discussion, real-time Q&A, and zero-pressure peer learning.",
     },
     {
-      titleVi: "Lớp Học Chuyên Đề Trực Tuyến (Meet & Rooms)",
-      titleEn: "Interactive Classrooms",
+      titleVi: "Giáo Án Chuẩn Do Dự Án Soạn Sẵn",
+      titleEn: "Pre-Prepared Pencily Curriculum",
       icon: Video,
       descVi:
-        "Tutor chia sẻ màn hình slide, bảng vẽ tương tác, giảng lý thuyết cô đọng trong 45 phút và dành 30 phút còn lại để giải đáp toàn bộ thắc mắc của người học.",
+        "Mỗi lớp SAT (Math / RW) và từng lớp kỹ năng IELTS (4 buổi) đều sử dụng bộ giáo án, slide và bài tập đã được Ban Academic chuẩn hóa sẵn cho Tutor.",
       descEn:
-        "Live screen-sharing and interactive whiteboards with 45 minutes of concise concept breakdown followed by 30 minutes of open Q&A.",
+        "Every SAT (Math / RW) and 4-session IELTS skill class uses standardized slides and drills prepared by Ban Academic.",
     },
     {
-      titleVi: "Kho Tài Liệu & Ghi Chú Trọng Tâm (Library)",
-      titleEn: "Open Resource Library",
+      titleVi: "Phòng Luyện Thi Digital SAT Bluebook",
+      titleEn: "Digital SAT Bluebook Studio",
       icon: FileText,
       descVi:
-        "Toàn bộ tài liệu tóm tắt trọng tâm, slide bài giảng, đề thi thử có lời giải chi tiết đều được lưu trữ vĩnh viễn và chia sẻ miễn phí 100% cho mọi thành viên.",
+        "Luyện đề thích ứng 2 module với ngân hàng câu hỏi phong phú, đồng hồ đếm ngược, bảng công thức, máy tính Desmos và Trợ lý AI Pencily hoàn toàn miễn phí.",
       descEn:
-        "Curated concise notes, presentation decks, and annotated mock exams stored permanently and shared completely free of charge.",
+        "Adaptive 2-module practice with a rich question bank, timer, Desmos calculator, and Pencily AI Assistant completely free.",
     },
   ];
 

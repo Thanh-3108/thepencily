@@ -112,6 +112,35 @@ body {
   box-shadow: 0 6px 16px -4px rgba(15, 39, 71, 0.09), 0 20px 36px -16px rgba(15, 39, 71, 0.14);
 }
 
+/* Shared Pencily AI Assistant & SAT Studio stationery surfaces (zero dots) */
+.pencily-stripe {
+  height: 3px;
+  background: linear-gradient(90deg, #F5BC38 0%, #D97836 52%, #4F7ECB 100%);
+}
+
+.pencily-studio-bg {
+  background-color: #FAF6EE;
+  background-image:
+    linear-gradient(to right, rgba(20, 43, 68, 0.03) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(20, 43, 68, 0.03) 1px, transparent 1px);
+  background-size: 28px 28px;
+}
+
+.pencily-lined-paper {
+  background-color: #FFFDF8;
+  background-image: repeating-linear-gradient(
+    transparent,
+    transparent 25px,
+    rgba(216, 203, 182, 0.35) 26px
+  );
+}
+
+.pencily-card {
+  background-color: #FFFDF9;
+  border: 1px solid #DFD0B7;
+  box-shadow: 0 2px 0 0 #E7DAC4;
+}
+
 @keyframes drawerSlideIn {
   from {
     transform: translateX(100%);

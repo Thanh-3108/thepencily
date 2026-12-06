@@ -97,8 +97,8 @@ export function TutorWorkspace({ onOpenClassStudio }: TutorWorkspaceProps) {
       });
       setFeedback(
         isVi
-          ? "Đã gửi hồ sơ Peer Tutor thành công! Ban Học vụ sẽ phản hồi sớm."
-          : "Application submitted! The Academic team will review it shortly."
+          ? "Đã gửi hồ sơ Peer Tutor thành công! Ban Academic sẽ phản hồi sớm."
+          : "Application submitted! Ban Academic will review it shortly."
       );
       await loadData();
     } catch (err) {
@@ -244,8 +244,8 @@ export function TutorWorkspace({ onOpenClassStudio }: TutorWorkspaceProps) {
                 <p className="text-xs font-medium text-[#2563EB] pt-1">
                   {data.application.status === "pending"
                     ? isVi
-                      ? "Đang chờ Ban Học vụ xác nhận"
-                      : "Pending Academic confirmation"
+                      ? "Đang chờ Ban Academic xác nhận"
+                      : "Pending Ban Academic confirmation"
                     : isVi
                     ? "Cần bổ sung thêm thông tin"
                     : "Revision requested"}

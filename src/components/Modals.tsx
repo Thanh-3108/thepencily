@@ -229,8 +229,8 @@ export function ContributeResourceModal({
             </h3>
             <p className="text-xs text-[#64748B] max-w-sm mx-auto leading-relaxed">
               {isVi
-                ? `Tài liệu "${formData.title}" đã được chuyển tới Ban Học vụ để kiểm duyệt và công bố.`
-                : `"${formData.title}" has been queued for Academic review before release.`}
+                ? `Tài liệu "${formData.title}" đã được chuyển tới Ban Academic để kiểm duyệt và công bố.`
+                : `"${formData.title}" has been queued for Ban Academic review before release.`}
             </p>
             <button
               type="button"
@@ -305,8 +305,8 @@ export function RequestClassModal({
               onChange={(e) => setSubject(e.target.value)}
               className="w-full px-3.5 py-2.5 rounded-xl border border-[#D8D1C4] focus:border-[#0F2747] focus:outline-none bg-white text-sm text-[#0F2747]"
             >
-              <option value="Digital SAT">Digital SAT (Reading & Writing / Math)</option>
-              <option value="IELTS">IELTS (4 kỹ năng Academic)</option>
+              <option value="Digital SAT">Digital SAT (Math 700+ / RW 600+ · Aim 1300+)</option>
+              <option value="IELTS">IELTS (4 lớp kỹ năng × 4 buổi · Aim 6.5+)</option>
             </select>
           </div>
 

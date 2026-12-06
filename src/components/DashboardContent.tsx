@@ -936,8 +936,8 @@ export function DashboardContent({ defaultTab = "calendar" }: { defaultTab?: Das
                             en: "Submit the application form",
                           },
                           {
-                            vi: "Ban học vụ xem hồ sơ SAT / IELTS",
-                            en: "Academic team reviews SAT / IELTS background",
+                            vi: "Ban Academic xem hồ sơ SAT / IELTS",
+                            en: "Ban Academic reviews SAT / IELTS background",
                           },
                           {
                             vi: "Buổi tập giảng thử 15 phút",
@@ -974,7 +974,7 @@ export function DashboardContent({ defaultTab = "calendar" }: { defaultTab?: Das
                         href="mailto:contact@thepencily.com?subject=Ung%20Tuyen%20Peer%20Tutor"
                         className="inline-flex items-center gap-1.5 text-xs font-bold text-[#4F7ECB] hover:underline"
                       >
-                        <span>{isVi ? "Liên hệ Ban Học vụ" : "Email Academic Team"}</span>
+                        <span>{isVi ? "Liên hệ Ban Academic" : "Email Ban Academic"}</span>
                         <ExternalLink className="w-3 h-3" />
                       </a>
                     </div>

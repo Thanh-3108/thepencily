@@ -33,12 +33,12 @@ export function HomeTutorPortfolio({ onOpenTutorModal }: HomeTutorPortfolioProps
     },
     {
       num: "03",
-      titleVi: "Có ban học vụ góp ý trước khi lên lớp",
+      titleVi: "Có Ban Academic góp ý trước khi lên lớp",
       titleEn: "Constructive review before you host",
       descVi:
-        "Bạn không phải tự xoay xở một mình — đội ngũ học vụ luôn góp ý đề cương và tập giảng thử 15 phút để buổi đầu tiên thật tự tin.",
+        "Bạn không phải tự xoay xở một mình — Ban Academic luôn góp ý đề cương và tập giảng thử 15 phút để buổi đầu tiên thật tự tin.",
       descEn:
-        "You are never left on your own — academic reviewers give practical feedback on your outline and a quick 15-minute dry run.",
+        "You are never left on your own — Ban Academic gives practical feedback on your outline and a quick 15-minute dry run.",
     },
   ];
 
@@ -156,7 +156,7 @@ export function HomeTutorPortfolio({ onOpenTutorModal }: HomeTutorPortfolioProps
                 <div className="inline-flex items-center gap-1.5 text-[#15803D] font-semibold">
                   <CheckCircle2 className="w-4 h-4 shrink-0" />
                   <span>
-                    {isVi ? "Xác nhận bởi Ban Học vụ The Pencily" : "Verified by Academic Board"}
+                    {isVi ? "Xác nhận bởi Ban Academic The Pencily" : "Verified by Ban Academic · The Pencily"}
                   </span>
                 </div>
                 <span className="font-mono text-[#64748B]">PDF · 2026</span>

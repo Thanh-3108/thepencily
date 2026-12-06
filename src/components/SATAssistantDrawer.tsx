@@ -12,6 +12,13 @@ import {
   X,
 } from 'lucide-react';
 import { SATChoice, SATDifficulty, SATDomain, SATQuestion } from '../types/sat';
+import {
+  PENCILY_ASSISTANT_SYNC_EVENT,
+  clearSyncedAssistantMessages,
+  getAssistantAuthHeaders,
+  loadSyncedAssistantMessages,
+  saveSyncedAssistantMessages,
+} from '../utils/pencilyAssistantSync';
 
 export interface QuestionFixPayload {
   questionId: string;
@@ -83,14 +90,27 @@ export const SATAssistantDrawer: React.FC<SATAssistantDrawerProps> = ({
   const threadEndRef = useRef<HTMLDivElement | null>(null);
   const inputRef = useRef<HTMLTextAreaElement | null>(null);
 
-  // Reset thread smoothly when switching to a different question
+  // Reset or sync thread smoothly when switching active question vs general thread
   useEffect(() => {
     const qId = activeQuestion?.id ?? null;
     if (qId !== lastQuestionIdRef.current) {
       lastQuestionIdRef.current = qId;
-      setMessages([]);
+      setMessages(qId ? [] : loadSyncedAssistantMessages());
       setErrorText('');
     }
+  }, [activeQuestion?.id]);
+
+  // Keep general (non-question) thread synced with Platform AI Assistant
+  useEffect(() => {
+    if (activeQuestion?.id) return;
+    const syncFromStorage = () => {
+      setMessages(loadSyncedAssistantMessages());
+    };
+    syncFromStorage();
+    window.addEventListener(PENCILY_ASSISTANT_SYNC_EVENT, syncFromStorage);
+    return () => {
+      window.removeEventListener(PENCILY_ASSISTANT_SYNC_EVENT, syncFromStorage);
+    };
   }, [activeQuestion?.id]);
 
   useEffect(() => {
@@ -112,14 +132,19 @@ export const SATAssistantDrawer: React.FC<SATAssistantDrawerProps> = ({
     };
     const nextHistory = [...messages, userMsg];
     setMessages(nextHistory);
+    if (!activeQuestion) {
+      saveSyncedAssistantMessages(nextHistory);
+    }
     setInput('');
     setIsSending(true);
 
     try {
+      const headers = await getAssistantAuthHeaders();
       const res = await fetch('/api/assistant/chat', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers,
         body: JSON.stringify({
+          mode: 'sat',
           messages: nextHistory.map((m) => ({ role: m.role, text: m.text })),
           question: activeQuestion
             ? {
@@ -202,15 +227,19 @@ export const SATAssistantDrawer: React.FC<SATAssistantDrawerProps> = ({
         };
       }
 
-      setMessages((prev) => [
-        ...prev,
+      const updatedThread: ChatMessage[] = [
+        ...nextHistory,
         {
           id: `m-${Date.now()}`,
           role: 'model',
           text: data.reply || 'Done.',
           fixApplied: appliedBadge,
         },
-      ]);
+      ];
+      setMessages(updatedThread);
+      if (!activeQuestion) {
+        saveSyncedAssistantMessages(updatedThread);
+      }
     } catch (err) {
       setErrorText(err instanceof Error ? err.message : 'Unable to reach SAT Assistant.');
     } finally {
@@ -223,7 +252,9 @@ export const SATAssistantDrawer: React.FC<SATAssistantDrawerProps> = ({
     if (isOpen && initialPrompt && !isSending) {
       const promptToSend = initialPrompt;
       onClearInitialPrompt?.();
-      void sendMessage(promptToSend);
+      queueMicrotask(() => {
+        void sendMessage(promptToSend);
+      });
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isOpen, initialPrompt]);
@@ -302,7 +333,7 @@ export const SATAssistantDrawer: React.FC<SATAssistantDrawerProps> = ({
           </div>
           <div className="min-w-0">
             <h2 className="text-base font-bold tracking-tight truncate text-white leading-tight">
-              {repairOnly ? 'Report & Fix Question' : 'SAT Assistant & Live Fixer'}
+              {repairOnly ? 'Report & Fix Question' : 'Pencily AI · SAT Studio'}
             </h2>
             {activeQuestion ? (
               <p className="text-[11px] text-[#EBDAC1] truncate mt-0.5 font-mono">
@@ -310,7 +341,7 @@ export const SATAssistantDrawer: React.FC<SATAssistantDrawerProps> = ({
               </p>
             ) : (
               <p className="text-[11px] text-[#EBDAC1] mt-0.5">
-                English tutor · Live Question Bank repairs
+                Synced with Platform AI · SAT Tutor &amp; Fixer
               </p>
             )}
           </div>
@@ -324,6 +355,9 @@ export const SATAssistantDrawer: React.FC<SATAssistantDrawerProps> = ({
               aria-label="Clear conversation"
               onClick={() => {
                 setMessages([]);
+                if (!activeQuestion) {
+                  clearSyncedAssistantMessages();
+                }
                 setErrorText('');
               }}
               className="p-2 text-[#EBDAC1] hover:text-white rounded-lg hover:bg-white/10 transition-colors"

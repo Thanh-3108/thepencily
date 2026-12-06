@@ -1,98 +1,85 @@
 import { authenticate, body, fail, rateLimit } from "@/lib/server/backend";
-import { PlatformError, asObject } from "@/lib/platform";
+import { asObject } from "@/lib/platform";
+import { chatWithPencilyAssistant } from "@/lib/server/ai";
+import {
+  sanitizeChatTurns,
+  type PencilyQuestionContext,
+} from "@/lib/pencilyAssistantPrompt";
 
-interface ChatTurn {
-  role: "user" | "model";
-  text: string;
+// Lightweight in-memory fallback rate limiter for unauthenticated/guest sessions
+const guestRateWindow = new Map<string, { count: number; resetAt: number }>();
+
+function checkGuestRateLimit(request: Request, maxPerMinute = 15): boolean {
+  const forwarded = request.headers.get("x-forwarded-for") || "";
+  const ip = forwarded.split(",")[0]?.trim() || "local-guest";
+  const now = Date.now();
+  const entry = guestRateWindow.get(ip);
+
+  if (!entry || now > entry.resetAt) {
+    guestRateWindow.set(ip, { count: 1, resetAt: now + 60_000 });
+    return true;
+  }
+
+  if (entry.count >= maxPerMinute) {
+    return false;
+  }
+
+  entry.count += 1;
+  return true;
 }
 
 export async function POST(request: Request) {
   try {
-    const { user } = await authenticate(request);
-    await rateLimit(`sat-ai:${user.id}`, 20);
+    const authHeader = request.headers.get("authorization");
+    if (authHeader && /^Bearer\s+.+/i.test(authHeader)) {
+      try {
+        const { user } = await authenticate(request);
+        await rateLimit(`ai-chat:${user.id}`, 20);
+      } catch {
+        if (!checkGuestRateLimit(request, 15)) {
+          return Response.json(
+            { error: "Bạn thao tác quá nhanh. Vui lòng chờ một phút." },
+            { status: 429 }
+          );
+        }
+      }
+    } else if (!checkGuestRateLimit(request, 15)) {
+      return Response.json(
+        { error: "Bạn thao tác quá nhanh. Vui lòng chờ một phút." },
+        { status: 429 }
+      );
+    }
 
     const input = asObject(await body(request));
-    const messages = Array.isArray(input.messages)
-      ? (input.messages as ChatTurn[]).slice(-10)
-      : [];
-    const question = input.question as Record<string, unknown> | undefined;
+    const messages = sanitizeChatTurns(input.messages, 12);
+    const question =
+      input.question && typeof input.question === "object"
+        ? (input.question as PencilyQuestionContext)
+        : undefined;
+    const mode =
+      input.mode === "platform" || input.mode === "sat"
+        ? input.mode
+        : question
+        ? "sat"
+        : "platform";
+    const language =
+      input.language === "vi" || input.language === "en"
+        ? input.language
+        : undefined;
     const userSelectedAnswer =
       typeof input.userSelectedAnswer === "string" ? input.userSelectedAnswer : "";
     const hideAnswerKey = Boolean(input.hideAnswerKey);
 
-    const key = process.env.GEMINI_API_KEY;
-    const model = process.env.GEMINI_MODEL || "gemini-2.5-flash";
-    if (!key) {
-      throw new PlatformError(
-        "SAT Assistant chưa được cấu hình GEMINI_API_KEY trên server.",
-        503
-      );
-    }
+    const reply = await chatWithPencilyAssistant({
+      mode,
+      language,
+      messages,
+      question,
+      userSelectedAnswer,
+      hideAnswerKey,
+    });
 
-    const systemPrompt = [
-      "You are The Pencily Digital SAT Tutor & Question Quality Reviewer.",
-      "Be concise, rigorous, and encouraging. Respond in the user's language (Vietnamese or English).",
-      "Keep all help inside this chat. Never ask the student to submit, send, or contact Discord, Gmail, email, or any external service.",
-      hideAnswerKey
-        ? "EXAM MODE ACTIVE: Do NOT reveal the final answer key directly unless the student already submitted or explicitly asks for a step-by-step hint; guide them with Socratic hints."
-        : "PRACTICE/REVIEW MODE: You may explain the solution step-by-step, why distractors are wrong, and Desmos/Bluebook strategies.",
-      question
-        ? `ACTIVE QUESTION CONTEXT:\n${JSON.stringify({
-            id: question.id,
-            section: question.section,
-            domain: question.domain,
-            skill: question.skill,
-            difficulty: question.difficulty,
-            passage: question.passage,
-            stem: question.stem,
-            choices: question.choices,
-            ...(hideAnswerKey ? {} : { correctAnswer: question.correctAnswer, rationale: question.rationale }),
-            userSelectedAnswer,
-          })}`
-        : "No active question selected — help the student with general Digital SAT strategy.",
-    ].join("\n\n");
-
-    const contents = messages.map((m) => ({
-      role: m.role === "model" ? "model" : "user",
-      parts: [{ text: String(m.text || "").slice(0, 4000) }],
-    }));
-
-    const response = await fetch(
-      `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,
-      {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          "x-goog-api-key": key,
-        },
-        signal: AbortSignal.timeout(25000),
-        body: JSON.stringify({
-          systemInstruction: { parts: [{ text: systemPrompt }] },
-          contents,
-          generationConfig: { maxOutputTokens: 1200, temperature: 0.3 },
-        }),
-      }
-    );
-
-    if (!response.ok) {
-      throw new PlatformError(
-        response.status === 429
-          ? "AI đang bận tạm thời. Hãy thử lại sau ít phút."
-          : "Không thể kết nối tới dịch vụ AI.",
-        response.status === 429 ? 429 : 502
-      );
-    }
-
-    const data = (await response.json()) as {
-      candidates?: { content?: { parts?: { text?: string }[] } }[];
-    };
-    const reply =
-      data.candidates?.[0]?.content?.parts
-        ?.map((p) => p.text || "")
-        .join("")
-        .trim() || "Xin lỗi, mình chưa thể tạo phản hồi lúc này.";
-
-    return Response.json({ reply, appliedFix: null });
+    return Response.json({ reply, answer: reply, appliedFix: null });
   } catch (error) {
     return fail(error);
   }

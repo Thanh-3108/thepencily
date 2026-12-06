@@ -160,11 +160,11 @@ export function TutorClassStudioDrawer({
               placeholder={
                 category === "sat"
                   ? isVi
-                    ? "VD: Chữa đề Digital SAT Math — Desmos"
-                    : "e.g. Digital SAT Math — Desmos Walkthrough"
+                    ? "VD: SAT Math (Aim 700+) hoặc SAT RW (Aim 600+)"
+                    : "e.g. SAT Math (Aim 700+) or SAT RW (Aim 600+)"
                   : isVi
-                  ? "VD: Luyện IELTS Speaking Part 2 & 3"
-                  : "e.g. IELTS Speaking Part 2 & 3 Practice"
+                  ? "VD: IELTS Reading (Buổi 1/4 · Aim 7.0+) hoặc IELTS Speaking (Aim 6.0+)"
+                  : "e.g. IELTS Reading (Session 1/4 · Aim 7.0+) or IELTS Speaking (Aim 6.0+)"
               }
               className="w-full px-3.5 py-2.5 rounded-xl bg-white border border-[#0F2747]/15 focus:border-[#4F7ECB] focus:outline-none text-sm text-[#0F2747]"
             />
@@ -286,8 +286,8 @@ export function TutorClassStudioDrawer({
               onChange={(e) => setNote(e.target.value)}
               placeholder={
                 isVi
-                  ? "VD: Phù hợp mục tiêu 1400+ SAT hoặc band 6.5+ IELTS"
-                  : "e.g. Target 1400+ SAT or Band 6.5+ IELTS"
+                  ? "VD: Mục tiêu SAT tổng 1300+ (Math 700+ / RW 600+) hoặc IELTS 4 buổi (tổng 6.5+)"
+                  : "e.g. Target SAT 1300+ (Math 700+ / RW 600+) or 4-session IELTS skill class (6.5+)"
               }
               className="w-full px-3.5 py-2 rounded-xl bg-white border border-[#0F2747]/15 focus:border-[#4F7ECB] focus:outline-none text-sm text-[#0F2747] resize-none"
             />
