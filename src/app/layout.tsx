@@ -3,6 +3,7 @@ import { Plus_Jakarta_Sans, Lora, JetBrains_Mono } from "next/font/google";
 import "./globals.css";
 import { PencilyProvider } from "@/context/PencilyContext";
 import { PencilyMascotCompanion } from "@/components/PencilyMascotCompanion";
+import { Analytics } from "@vercel/analytics/next";
 
 const plusJakartaSans = Plus_Jakarta_Sans({
   variable: "--font-sans",
@@ -67,6 +68,7 @@ export default function RootLayout({
           {children}
           <PencilyMascotCompanion />
         </PencilyProvider>
+        <Analytics />
       </body>
     </html>
   );
