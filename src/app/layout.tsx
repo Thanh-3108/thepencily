@@ -4,6 +4,7 @@ import "./globals.css";
 import { PencilyProvider } from "@/context/PencilyContext";
 import { PencilyMascotCompanion } from "@/components/PencilyMascotCompanion";
 import { Analytics } from "@vercel/analytics/next";
+import { SpeedInsights } from "@vercel/speed-insights/next";
 
 const plusJakartaSans = Plus_Jakarta_Sans({
   variable: "--font-sans",
@@ -75,6 +76,7 @@ export default function RootLayout({
           <PencilyMascotCompanion />
         </PencilyProvider>
         <Analytics />
+        <SpeedInsights />
       </body>
     </html>
   );
