@@ -43,6 +43,33 @@ export interface ChatAssistantRequest extends PencilyPromptOptions {
   messages: PencilyChatTurn[];
 }
 
+function sleep(ms: number): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+function buildLocalPlatformFallback(
+  input: ChatAssistantRequest,
+  lastUserText: string
+): string | null {
+  if (input.question) return null;
+  const q = lastUserText.toLowerCase();
+  const isEn = input.language === "en" && !/[àáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ]/i.test(q);
+
+  if (/(tutor|giảng|dạy|ứng tuyển|tình nguyện|form|đăng ký dạy|apply)/i.test(q)) {
+    return isEn
+      ? `To become a **Peer Tutor** at The Pencily:\n1. Submit your application at [Peer Tutor Application Form](https://forms.gle/y7143v1g2qCMjPZU8) (or click **Apply as a Peer Tutor** on [thepencily.studio](https://thepencily.studio)).\n2. Ban Academic reviews your profile and gives feedback on the standardized slides/lesson plan.\n3. Complete a 15-minute dry-run teaching session.\n4. Once approved, you can host classes on [/classes](/classes) via [Discord](https://discord.gg/6hpEf4wC4z), Google Meet, or Zoom and earn a Certificate of Completion.`
+      : `Để đăng ký làm **Peer Tutor** tại The Pencily:\n1. Điền [Đơn đăng ký Peer Tutor](https://forms.gle/y7143v1g2qCMjPZU8) (hoặc bấm nút **Đăng ký trở thành Peer Tutor** ngay trên [thepencily.studio](https://thepencily.studio)), chọn môn muốn dạy (SAT Math, SAT RW hoặc IELTS).\n2. Ban Academic thẩm định hồ sơ và góp ý dựa trên giáo án/slide chuẩn của dự án.\n3. Tập giảng thử 15 phút để nhận góp ý chuyên môn.\n4. Sau khi được duyệt, bạn có thể mở lớp tại [/classes](/classes), dạy online qua [Discord The Pencily](https://discord.gg/6hpEf4wC4z), Google Meet hoặc Zoom và nhận chứng nhận giờ phụng sự.`;
+  }
+
+  if (/(pencily|chương trình|lớp|học phí|miễn phí|discord|liên hệ|contact|chào|hello|hi|xin chào)/i.test(q)) {
+    return isEn
+      ? `**The Pencily** is a 100% free, student-led nonprofit learning community for **Digital SAT** and **IELTS Academic**:\n- **Digital SAT (aim 1300+)**: Separate SAT Math (700+) and SAT Reading & Writing (600+) classes + full Bluebook-style adaptive simulator at [Digital SAT Studio](/sat).\n- **IELTS Academic (aim 6.5+)**: 4 skill-specific tracks (Reading 7.0+, Listening 7.0+, Speaking 6.0+, Writing 6.0+), 4 sessions each at [Classes](/classes).\n- **Community & Support**: Join [The Pencily Discord](https://discord.gg/6hpEf4wC4z), apply as a tutor via [Tutor Form](https://forms.gle/y7143v1g2qCMjPZU8), or email \`contact@thepencily.com\`.`
+      : `**The Pencily** là cộng đồng học tập phi lợi nhuận, 100% miễn phí do học sinh vận hành với 2 chương trình chính:\n- **Digital SAT (mục tiêu 1300+)**: Gồm lớp **SAT Math (700+)**, **SAT Reading & Writing (600+)** và phòng thi thử chuẩn Bluebook tại [Digital SAT Studio](/sat).\n- **IELTS Academic (mục tiêu 6.5+)**: Chia 4 lớp kỹ năng riêng (Reading 7.0+, Listening 7.0+, Speaking 6.0+, Writing 6.0+), mỗi lớp 4 buổi tại [Thư viện lớp học](/classes).\n- **Kết nối & Đăng ký**: Tham gia [Discord The Pencily](https://discord.gg/6hpEf4wC4z), đăng ký làm [Peer Tutor](https://forms.gle/y7143v1g2qCMjPZU8), hoặc liên hệ \`contact@thepencily.com\`.`;
+  }
+
+  return null;
+}
+
 export async function chatWithPencilyAssistant(
   input: ChatAssistantRequest
 ): Promise<string> {
@@ -65,6 +92,7 @@ export async function chatWithPencilyAssistant(
 
   type ProviderAttempt = {
     name: string;
+    delayBeforeMs?: number;
     run: () => Promise<string>;
   };
 
@@ -110,7 +138,6 @@ export async function chatWithPencilyAssistant(
       const content = (data.choices?.[0]?.message?.content ?? "").trim();
       if (content) return content;
     } catch {
-      // Pollinations may occasionally return plain text directly
       const trimmed = rawText.trim();
       if (trimmed && !trimmed.startsWith("<")) return trimmed;
     }
@@ -135,14 +162,24 @@ export async function chatWithPencilyAssistant(
     });
   }
 
-  // Priority 2: Pollinations.ai (zero-key free fallback)
+  // Priority 2: Pollinations.ai (zero-key free fallback, with alternate model & cooldown retry)
   providers.push({
-    name: "pollinations",
+    name: "pollinations-openai",
     run: () =>
       callOpenAiCompatible({
         url: "https://text.pollinations.ai/openai",
         model: (process.env.POLLINATIONS_MODEL || "openai").trim(),
-        timeoutMs: 25_000,
+        timeoutMs: 20_000,
+      }),
+  });
+  providers.push({
+    name: "pollinations-fast-retry",
+    delayBeforeMs: 2200,
+    run: () =>
+      callOpenAiCompatible({
+        url: "https://text.pollinations.ai/openai",
+        model: "openai-fast",
+        timeoutMs: 20_000,
       }),
   });
 
@@ -181,6 +218,9 @@ export async function chatWithPencilyAssistant(
   let sawRateLimit = false;
   for (const provider of providers) {
     try {
+      if (provider.delayBeforeMs) {
+        await sleep(provider.delayBeforeMs);
+      }
       const answer = await provider.run();
       if (answer) return answer;
     } catch (error) {
@@ -192,14 +232,20 @@ export async function chatWithPencilyAssistant(
     }
   }
 
+  const lastUserText = turns[turns.length - 1]?.text || "";
+  const localFallback = buildLocalPlatformFallback(input, lastUserText);
+  if (localFallback) {
+    return localFallback;
+  }
+
   if (sawRateLimit) {
     throw new PlatformError(
-      "Trợ lý AI đang tạm quá tải lượt truy cập. Vui lòng thử lại sau ít phút.",
+      "Trợ lý AI đang tạm quá tải lượt truy cập (giãn cách ~5–10 giây giữa các câu hỏi). Vui lòng thử gửi lại nhé.",
       429
     );
   }
   throw new PlatformError(
-    "Không thể kết nối tới các máy chủ AI lúc này. Vui lòng thử lại sau.",
+    "Không thể kết nối tới các máy chủ AI lúc này. Vui lòng thử lại sau vài giây.",
     502
   );
 }

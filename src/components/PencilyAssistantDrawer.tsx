@@ -1,6 +1,8 @@
 "use client";
 
 import React, { useEffect, useRef, useState } from "react";
+import katex from "katex";
+import "katex/dist/katex.min.css";
 import {
   AlertCircle,
   ArrowLeft,
@@ -78,9 +80,22 @@ export interface PencilyAssistantDrawerProps {
   ) => void;
 }
 
+function renderLatexHtml(expr: string, displayMode: boolean): string {
+  try {
+    return katex.renderToString(expr.trim(), {
+      displayMode,
+      throwOnError: false,
+      strict: false,
+    });
+  } catch {
+    return expr;
+  }
+}
+
 function renderInlineMarkdown(text: string): React.ReactNode[] {
   const tokens: React.ReactNode[] = [];
-  const pattern = /(\*\*[^*]+\*\*|`[^`]+`|\*[^*\n]+\*|\[[^\]]+\]\((?:https?:\/\/|\/)[^)\s]+\))/g;
+  const pattern =
+    /(\$\$[^$]+\$\$|\\\[[\s\S]+?\\\]|\\\([\s\S]+?\\\)|\$[^$\n]+\$|\*\*[^*]+\*\*|`[^`]+`|\*[^*\n]+\*|\[[^\]]+\]\((?:https?:\/\/|\/)[^)\s]+\))/g;
   let lastIndex = 0;
   let match: RegExpExecArray | null;
   let keyIdx = 0;
@@ -90,7 +105,41 @@ function renderInlineMarkdown(text: string): React.ReactNode[] {
       tokens.push(text.slice(lastIndex, match.index));
     }
     const token = match[0];
-    if (token.startsWith("**") && token.endsWith("**")) {
+    if (token.startsWith("$$") && token.endsWith("$$")) {
+      const html = renderLatexHtml(token.slice(2, -2), true);
+      tokens.push(
+        <span
+          key={`md-${keyIdx++}`}
+          className="block my-1.5 overflow-x-auto"
+          dangerouslySetInnerHTML={{ __html: html }}
+        />
+      );
+    } else if (token.startsWith("\\[") && token.endsWith("\\]")) {
+      const html = renderLatexHtml(token.slice(2, -2), true);
+      tokens.push(
+        <span
+          key={`md-${keyIdx++}`}
+          className="block my-1.5 overflow-x-auto"
+          dangerouslySetInnerHTML={{ __html: html }}
+        />
+      );
+    } else if (token.startsWith("\\(") && token.endsWith("\\)")) {
+      const html = renderLatexHtml(token.slice(2, -2), false);
+      tokens.push(
+        <span
+          key={`md-${keyIdx++}`}
+          dangerouslySetInnerHTML={{ __html: html }}
+        />
+      );
+    } else if (token.startsWith("$") && token.endsWith("$")) {
+      const html = renderLatexHtml(token.slice(1, -1), false);
+      tokens.push(
+        <span
+          key={`md-${keyIdx++}`}
+          dangerouslySetInnerHTML={{ __html: html }}
+        />
+      );
+    } else if (token.startsWith("**") && token.endsWith("**")) {
       tokens.push(
         <strong key={`md-${keyIdx++}`} className="font-semibold text-[#0F172A]">
           {token.slice(2, -2)}
