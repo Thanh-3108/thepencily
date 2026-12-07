@@ -1,7 +1,7 @@
 "use client";
 
 import React from "react";
-import { ArrowRight, CheckCircle2 } from "lucide-react";
+import { ArrowRight } from "lucide-react";
 import { usePencily } from "@/context/PencilyContext";
 
 interface HomeTutorPortfolioProps {
@@ -88,73 +88,18 @@ export function HomeTutorPortfolio({ onOpenTutorModal }: HomeTutorPortfolioProps
             )}
           </div>
 
-          {/* Right Column: Clean, Warm Official Service Certificate Preview */}
+          {/* Right Column: Official Certificate of Completion Preview */}
           <div className="lg:col-span-6">
-            <div className="relative overflow-hidden rounded-2xl bg-white dark:bg-[#111C2E] border border-[#0F2747]/15 dark:border-white/12 p-7 sm:p-9 shadow-pencily-soft space-y-7">
-              <div className="absolute top-0 inset-x-0 h-1.5 bg-[#FFC83D]" />
-
-              <div className="flex items-start justify-between gap-4 pb-5 border-b border-[#EFE7D5] dark:border-white/10 pt-1">
-                <div>
-                  <h3 className="font-editorial text-xl sm:text-2xl font-bold text-[#0F2747] dark:text-[#F4F1EA]">
-                    {isVi ? "Chứng nhận Peer Tutor" : "Peer Tutor Service Record"}
-                  </h3>
-                </div>
-                <span className="font-mono text-xs text-[#64748B] dark:text-[#94A3B8] tabular-nums">
-                  ID #PC-2026-084
-                </span>
-              </div>
-
-              <div className="space-y-1">
-                <p className="text-xs text-[#64748B] dark:text-[#94A3B8]">
-                  {isVi ? "Cấp cho học sinh" : "Awarded to"}
-                </p>
-                <p className="font-editorial text-2xl font-bold text-[#0F2747] dark:text-[#F4F1EA]">
-                  Nguyễn Hoàng Minh
-                </p>
-                <p className="text-sm text-[#384A61] dark:text-[#CBD5E1]">
-                  {isVi
-                    ? "Peer Tutor · Digital SAT & IELTS"
-                    : "Peer Tutor · Digital SAT & IELTS"}
-                </p>
-              </div>
-
-              {/* Clean Tabular Metrics Row */}
-              <div className="grid grid-cols-3 gap-4 py-5 border-y border-[#EFE7D5] dark:border-white/10">
-                <div>
-                  <div className="font-mono text-2xl font-bold text-[#0F2747] dark:text-[#F4F1EA] tabular-nums">
-                    24h
-                  </div>
-                  <div className="text-xs text-[#64748B] dark:text-[#94A3B8] mt-0.5">
-                    {isVi ? "Giờ đứng lớp" : "Hours taught"}
-                  </div>
-                </div>
-                <div>
-                  <div className="font-mono text-2xl font-bold text-[#0F2747] dark:text-[#F4F1EA] tabular-nums">
-                    18
-                  </div>
-                  <div className="text-xs text-[#64748B] dark:text-[#94A3B8] mt-0.5">
-                    {isVi ? "Buổi hoàn thành" : "Sessions led"}
-                  </div>
-                </div>
-                <div>
-                  <div className="font-mono text-2xl font-bold text-[#0F2747] dark:text-[#F4F1EA] tabular-nums">
-                    4.9/5
-                  </div>
-                  <div className="text-xs text-[#64748B] dark:text-[#94A3B8] mt-0.5">
-                    {isVi ? "Phản hồi bạn học" : "Peer rating"}
-                  </div>
-                </div>
-              </div>
-
-              <div className="flex items-center justify-between gap-4 text-xs text-[#384A61] dark:text-[#CBD5E1]">
-                <div className="inline-flex items-center gap-1.5 text-[#15803D] dark:text-emerald-400 font-semibold">
-                  <CheckCircle2 className="w-4 h-4 shrink-0" />
-                  <span>
-                    {isVi ? "Xác nhận bởi Ban Academic The Pencily" : "Verified by Ban Academic · The Pencily"}
-                  </span>
-                </div>
-                <span className="font-mono text-[#64748B] dark:text-[#94A3B8]">PDF · 2026</span>
-              </div>
+            <div className="relative overflow-hidden rounded-2xl bg-white dark:bg-[#111C2E] border border-[#0F2747]/15 dark:border-white/12 p-2.5 sm:p-3 shadow-pencily-soft">
+              <img
+                src="/assets/pencily/tutor-certificate-sample.jpg"
+                alt={
+                  isVi
+                    ? "Mẫu Chứng nhận Hoàn thành Flagship Tutor của The Pencily"
+                    : "The Pencily Flagship Tutor Certificate of Completion"
+                }
+                className="w-full h-auto rounded-xl object-contain block"
+              />
             </div>
           </div>
         </div>
