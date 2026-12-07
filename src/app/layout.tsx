@@ -3,6 +3,7 @@ import { Plus_Jakarta_Sans, Lora, JetBrains_Mono } from "next/font/google";
 import "./globals.css";
 import { PencilyProvider } from "@/context/PencilyContext";
 import { PencilyMascotCompanion } from "@/components/PencilyMascotCompanion";
+import { Analytics } from "@vercel/analytics/next";
 
 const plusJakartaSans = Plus_Jakarta_Sans({
   variable: "--font-sans",
@@ -52,6 +53,8 @@ export const metadata: Metadata = {
   },
 };
 
+const THEME_BOOT_SCRIPT = `(function(){try{var t=localStorage.getItem("pencily_theme");if(t==="dark"){document.documentElement.classList.add("dark");document.documentElement.style.colorScheme="dark";}else if(t==="light"){document.documentElement.classList.remove("dark");document.documentElement.style.colorScheme="light";}}catch(e){}})();`;
+
 export default function RootLayout({
   children,
 }: Readonly<{
@@ -60,13 +63,18 @@ export default function RootLayout({
   return (
     <html
       lang="vi"
+      suppressHydrationWarning
       className={`${plusJakartaSans.variable} ${lora.variable} ${jetbrainsMono.variable} h-full antialiased`}
     >
-      <body className="min-h-full flex flex-col bg-[#FAF8F4] text-[#0F2747] font-sans">
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: THEME_BOOT_SCRIPT }} />
+      </head>
+      <body className="min-h-full flex flex-col bg-[#FAF7EE] dark:bg-[#0B1320] text-[#0F2747] dark:text-[#F4F1EA] font-sans transition-colors duration-200">
         <PencilyProvider>
           {children}
           <PencilyMascotCompanion />
         </PencilyProvider>
+        <Analytics />
       </body>
     </html>
   );

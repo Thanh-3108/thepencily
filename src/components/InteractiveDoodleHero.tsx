@@ -1,63 +1,147 @@
 "use client";
 
-import React, { useEffect, useRef, useState } from "react";
-import { RotateCcw } from "lucide-react";
+import React, { useCallback, useEffect, useId, useRef, useState } from "react";
+import {
+  AlignJustify,
+  Check,
+  Download,
+  Eraser,
+  Grid2X2,
+  Highlighter,
+  Pencil,
+  Redo2,
+  RotateCcw,
+  Slash,
+  Square,
+  Undo2,
+} from "lucide-react";
 import { usePencily } from "@/context/PencilyContext";
-
-interface Point {
-  x: number;
-  y: number;
-}
-
-interface Stroke {
-  color: string;
-  points: Point[];
-}
+import {
+  commitHistory,
+  createInitialHistory,
+  eraseStrokesAtPoint,
+  getNextPaperPattern,
+  getStrokeRenderProps,
+  pointsToSvgPath,
+  redoHistory,
+  snapLineEndpoint,
+  STROKE_SIZE_OPTIONS,
+  undoHistory,
+  type DrawableTool,
+  type PaperPattern,
+  type Point,
+  type SketchHistory,
+  type SketchStroke,
+  type SketchTool,
+  type StrokeSizeId,
+} from "@/utils/sketchpadEngine";
 
 const INK_OPTIONS = [
   { id: "navy", color: "#0F2747", labelVi: "Mực xanh đậm", labelEn: "Navy ink" },
   { id: "cobalt", color: "#2563EB", labelVi: "Mực xanh dương", labelEn: "Cobalt ink" },
   { id: "gold", color: "#D97706", labelVi: "Mực vàng ấm", labelEn: "Amber ink" },
   { id: "emerald", color: "#15803D", labelVi: "Mực xanh lá", labelEn: "Forest ink" },
+  { id: "crimson", color: "#DC2626", labelVi: "Mực đỏ chấm bài", labelEn: "Crimson ink" },
 ] as const;
 
-function pointsToSvgPath(points: Point[]): string {
-  if (points.length === 0) return "";
-  if (points.length === 1) return `M ${points[0].x.toFixed(1)} ${points[0].y.toFixed(1)}`;
-  let d = `M ${points[0].x.toFixed(1)} ${points[0].y.toFixed(1)}`;
-  for (let i = 1; i < points.length - 1; i++) {
-    const midX = ((points[i].x + points[i + 1].x) / 2).toFixed(1);
-    const midY = ((points[i].y + points[i + 1].y) / 2).toFixed(1);
-    d += ` Q ${points[i].x.toFixed(1)} ${points[i].y.toFixed(1)}, ${midX} ${midY}`;
+const PAPER_META: Record<PaperPattern, { labelVi: string; labelEn: string }> = {
+  grid: { labelVi: "Giấy kẻ ô vuông", labelEn: "Drafting grid" },
+  lined: { labelVi: "Giấy kẻ ngang", labelEn: "Ruled paper" },
+  axes: { labelVi: "Hệ trục tọa độ XY", labelEn: "XY coordinate plane" },
+  blank: { labelVi: "Giấy trắng trơn", labelEn: "Blank ivory" },
+};
+
+function renderPaperIcon(pattern: PaperPattern) {
+  switch (pattern) {
+    case "grid":
+      return <Grid2X2 className="w-3.5 h-3.5" />;
+    case "lined":
+      return <AlignJustify className="w-3.5 h-3.5" />;
+    case "axes":
+      return (
+        <svg
+          width="14"
+          height="14"
+          viewBox="0 0 16 16"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="1.6"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          aria-hidden="true"
+        >
+          <path d="M8 2.5V13.5" />
+          <path d="M2.5 8H13.5" />
+          <path d="M6.2 4.3L8 2.5L9.8 4.3" />
+          <path d="M11.7 6.2L13.5 8L11.7 9.8" />
+        </svg>
+      );
+    case "blank":
+      return <Square className="w-3.5 h-3.5" />;
   }
-  const last = points[points.length - 1];
-  d += ` L ${last.x.toFixed(1)} ${last.y.toFixed(1)}`;
-  return d;
 }
 
 export function InteractiveDoodleHero() {
   const { language } = usePencily();
   const isVi = language === "vi";
+  const patternPrefix = useId().replace(/:/g, "");
 
   const boardRef = useRef<HTMLDivElement>(null);
   const pencilRef = useRef<HTMLDivElement>(null);
   const activePathRef = useRef<SVGPathElement>(null);
   const idlePathRef = useRef<SVGPathElement>(null);
 
+  const [tool, setTool] = useState<SketchTool>("pen");
+  const [strokeSize, setStrokeSize] = useState<StrokeSizeId>("medium");
   const [inkColor, setInkColor] = useState<string>(INK_OPTIONS[0].color);
-  const [strokes, setStrokes] = useState<Stroke[]>([]);
+  const [paperPattern, setPaperPattern] = useState<PaperPattern>("grid");
+  const [history, setHistory] = useState<SketchHistory>(createInitialHistory);
   const [hasUserDrawn, setHasUserDrawn] = useState(false);
+  const [justExported, setJustExported] = useState(false);
+
+  const strokes = history.present;
+  const canUndo = history.past.length > 0;
+  const canRedo = history.future.length > 0;
+  const canClear = strokes.length > 0 || hasUserDrawn;
 
   const isDrawingRef = useRef(false);
+  const isErasingRef = useRef(false);
+  const erasedDuringGestureRef = useRef(false);
+  const eraseSnapshotRef = useRef<SketchStroke[]>([]);
+  const strokesRef = useRef<SketchStroke[]>([]);
   const currentPointsRef = useRef<Point[]>([]);
+  const activeToolRef = useRef<SketchTool>("pen");
+  const activeSizeRef = useRef<StrokeSizeId>("medium");
   const activeColorRef = useRef<string>(INK_OPTIONS[0].color);
   const pointerPosRef = useRef<Point>({ x: 240, y: 170 });
   const pencilPosRef = useRef<Point>({ x: 240, y: 170 });
   const isHoveringRef = useRef(false);
+  const strokeCounterRef = useRef(0);
+  const exportTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    activeToolRef.current = tool;
+  }, [tool]);
+
+  useEffect(() => {
+    activeSizeRef.current = strokeSize;
+  }, [strokeSize]);
 
   useEffect(() => {
     activeColorRef.current = inkColor;
   }, [inkColor]);
+
+  useEffect(() => {
+    strokesRef.current = strokes;
+  }, [strokes]);
+
+  useEffect(() => {
+    return () => {
+      if (exportTimerRef.current !== null) {
+        window.clearTimeout(exportTimerRef.current);
+      }
+    };
+  }, []);
 
   // Smooth delta-time rAF loop mutating ONLY DOM refs (identical pace on 60Hz laptops & 144Hz+ monitors)
   useEffect(() => {
@@ -84,7 +168,8 @@ export function InteractiveDoodleHero() {
         let targetX = pointerPosRef.current.x;
         let targetY = pointerPosRef.current.y;
 
-        const isInteracting = isHoveringRef.current || isDrawingRef.current;
+        const isInteracting =
+          isHoveringRef.current || isDrawingRef.current || isErasingRef.current;
         if (!isInteracting) {
           if (!prefersReducedMotion) {
             t += dt * 0.9;
@@ -130,17 +215,42 @@ export function InteractiveDoodleHero() {
     };
   };
 
+  const applyEraserAt = useCallback((pt: Point) => {
+    const { nextStrokes, removedCount } = eraseStrokesAtPoint(strokesRef.current, pt, 15);
+    if (removedCount > 0) {
+      erasedDuringGestureRef.current = true;
+      strokesRef.current = nextStrokes;
+      setHistory((prev) => ({ ...prev, present: nextStrokes }));
+    }
+  }, []);
+
   const handlePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (e.button !== 0 && e.pointerType === "mouse") return;
     const pt = getLocalPoint(e);
-    isDrawingRef.current = true;
     isHoveringRef.current = true;
     pointerPosRef.current = pt;
+
+    if (activeToolRef.current === "eraser") {
+      isErasingRef.current = true;
+      erasedDuringGestureRef.current = false;
+      eraseSnapshotRef.current = strokesRef.current;
+      applyEraserAt(pt);
+      e.currentTarget.setPointerCapture(e.pointerId);
+      return;
+    }
+
+    const drawableTool = activeToolRef.current as DrawableTool;
+    const { width, opacity } = getStrokeRenderProps(drawableTool, activeSizeRef.current);
+
+    isDrawingRef.current = true;
     currentPointsRef.current = [pt];
     setHasUserDrawn(true);
     if (idlePathRef.current) idlePathRef.current.setAttribute("d", "");
     if (activePathRef.current) {
       activePathRef.current.setAttribute("stroke", activeColorRef.current);
-      activePathRef.current.setAttribute("d", pointsToSvgPath([pt]));
+      activePathRef.current.setAttribute("stroke-width", String(width));
+      activePathRef.current.setAttribute("stroke-opacity", String(opacity));
+      activePathRef.current.setAttribute("d", pointsToSvgPath([pt], drawableTool === "line"));
     }
     e.currentTarget.setPointerCapture(e.pointerId);
   };
@@ -149,94 +259,598 @@ export function InteractiveDoodleHero() {
     const pt = getLocalPoint(e);
     isHoveringRef.current = true;
     pointerPosRef.current = pt;
+
+    if (isErasingRef.current) {
+      applyEraserAt(pt);
+      return;
+    }
     if (!isDrawingRef.current) return;
 
     const pts = currentPointsRef.current;
+    if (activeToolRef.current === "line") {
+      const start = pts[0];
+      const snapped = snapLineEndpoint(start, pt, e.shiftKey);
+      currentPointsRef.current = [start, snapped];
+      if (activePathRef.current) {
+        activePathRef.current.setAttribute("d", pointsToSvgPath(currentPointsRef.current, true));
+      }
+      return;
+    }
+
     const last = pts[pts.length - 1];
     if (!last || Math.hypot(pt.x - last.x, pt.y - last.y) > 2.5) {
       pts.push(pt);
       if (activePathRef.current) {
-        activePathRef.current.setAttribute("d", pointsToSvgPath(pts));
+        activePathRef.current.setAttribute("d", pointsToSvgPath(pts, false));
       }
     }
   };
 
-  const finishStroke = () => {
+  const finishGesture = () => {
+    if (isErasingRef.current) {
+      isErasingRef.current = false;
+      if (erasedDuringGestureRef.current) {
+        const snapshotBeforeErase = eraseSnapshotRef.current;
+        const currentAfterErase = strokesRef.current;
+        setHistory((prev) => ({
+          past: [...prev.past, snapshotBeforeErase].slice(-40),
+          present: currentAfterErase,
+          future: [],
+        }));
+      }
+      erasedDuringGestureRef.current = false;
+      return;
+    }
+
     if (!isDrawingRef.current) return;
     isDrawingRef.current = false;
     const pts = currentPointsRef.current;
     if (pts.length > 1) {
-      const finished: Stroke = { color: activeColorRef.current, points: [...pts] };
-      setStrokes((prev) => [...prev.slice(-24), finished]);
+      const drawableTool = activeToolRef.current as DrawableTool;
+      const { width, opacity } = getStrokeRenderProps(drawableTool, activeSizeRef.current);
+      strokeCounterRef.current += 1;
+      const finished: SketchStroke = {
+        id: `stroke-${strokeCounterRef.current}`,
+        tool: drawableTool,
+        color: activeColorRef.current,
+        width,
+        opacity,
+        points: [...pts],
+      };
+      setHistory((prev) => commitHistory(prev, [...prev.present.slice(-59), finished]));
     }
     currentPointsRef.current = [];
     if (activePathRef.current) activePathRef.current.setAttribute("d", "");
   };
 
-  const handleReset = () => {
-    setStrokes([]);
+  const handleUndo = useCallback(() => {
+    setHistory((prev) => undoHistory(prev));
+  }, []);
+
+  const handleRedo = useCallback(() => {
+    setHistory((prev) => redoHistory(prev));
+  }, []);
+
+  const handleClear = () => {
+    if (strokes.length > 0) {
+      setHistory((prev) => commitHistory(prev, []));
+    }
     setHasUserDrawn(false);
     currentPointsRef.current = [];
     if (activePathRef.current) activePathRef.current.setAttribute("d", "");
   };
 
-  return (
-    <div className="w-full rounded-2xl bg-white border border-[#E6E1D6] shadow-pencily-soft overflow-hidden">
-      {/* Minimal sketchbook toolbar (zero text for a clean, distraction-free pad) */}
-      <div className="px-4 py-3 border-b border-[#EFECE4] flex items-center justify-end gap-2 bg-[#FCFBF8]">
-        <div className="flex items-center gap-1.5" role="radiogroup" aria-label="Ink color">
-          {INK_OPTIONS.map((opt) => {
-            const active = inkColor === opt.color;
-            return (
-              <button
-                key={opt.id}
-                type="button"
-                onClick={() => setInkColor(opt.color)}
-                aria-label={isVi ? opt.labelVi : opt.labelEn}
-                aria-checked={active}
-                role="radio"
-                className={`w-5 h-5 rounded-md border transition-transform cursor-pointer flex items-center justify-center ${
-                  active
-                    ? "border-[#0F2747] scale-110"
-                    : "border-[#D8D1C4] hover:scale-105"
-                }`}
-                style={{ backgroundColor: opt.color }}
-              />
-            );
-          })}
-        </div>
+  const handleSelectColor = (color: string) => {
+    setInkColor(color);
+    if (tool === "eraser") {
+      setTool("pen");
+    }
+  };
 
-        {hasUserDrawn && (
+  const handleCyclePaper = () => {
+    setPaperPattern((prev) => getNextPaperPattern(prev));
+  };
+
+  const handleExportPng = () => {
+    const board = boardRef.current;
+    if (!board) return;
+    const width = Math.round(board.clientWidth || 520);
+    const height = Math.round(board.clientHeight || 340);
+    const scale = 2;
+
+    const canvas = document.createElement("canvas");
+    canvas.width = width * scale;
+    canvas.height = height * scale;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return;
+
+    ctx.scale(scale, scale);
+    ctx.fillStyle = "#FFFFFF";
+    ctx.fillRect(0, 0, width, height);
+
+    // Draw selected paper pattern onto exported PNG
+    if (paperPattern === "grid") {
+      ctx.strokeStyle = "#ECE7DC";
+      ctx.lineWidth = 1;
+      for (let x = 24; x < width; x += 24) {
+        ctx.beginPath();
+        ctx.moveTo(x + 0.5, 0);
+        ctx.lineTo(x + 0.5, height);
+        ctx.stroke();
+      }
+      for (let y = 24; y < height; y += 24) {
+        ctx.beginPath();
+        ctx.moveTo(0, y + 0.5);
+        ctx.lineTo(width, y + 0.5);
+        ctx.stroke();
+      }
+    } else if (paperPattern === "lined") {
+      ctx.strokeStyle = "#ECE7DC";
+      ctx.lineWidth = 1;
+      for (let y = 28; y < height; y += 28) {
+        ctx.beginPath();
+        ctx.moveTo(0, y + 0.5);
+        ctx.lineTo(width, y + 0.5);
+        ctx.stroke();
+      }
+      ctx.strokeStyle = "#F3DFD7";
+      ctx.beginPath();
+      ctx.moveTo(44.5, 0);
+      ctx.lineTo(44.5, height);
+      ctx.stroke();
+    } else if (paperPattern === "axes") {
+      const cx = Math.round(width / 2);
+      const cy = Math.round(height / 2);
+      ctx.strokeStyle = "#F1ECE2";
+      ctx.lineWidth = 1;
+      for (let x = cx % 24; x < width; x += 24) {
+        ctx.beginPath();
+        ctx.moveTo(x + 0.5, 0);
+        ctx.lineTo(x + 0.5, height);
+        ctx.stroke();
+      }
+      for (let y = cy % 24; y < height; y += 24) {
+        ctx.beginPath();
+        ctx.moveTo(0, y + 0.5);
+        ctx.lineTo(width, y + 0.5);
+        ctx.stroke();
+      }
+      ctx.strokeStyle = "#94A3B8";
+      ctx.lineWidth = 1.25;
+      ctx.beginPath();
+      ctx.moveTo(16, cy);
+      ctx.lineTo(width - 16, cy);
+      ctx.moveTo(cx, 16);
+      ctx.lineTo(cx, height - 16);
+      ctx.stroke();
+    }
+
+    // Draw vector strokes
+    for (const stroke of strokes) {
+      if (stroke.points.length < 2) continue;
+      ctx.save();
+      ctx.strokeStyle = stroke.color;
+      ctx.lineWidth = stroke.width;
+      ctx.lineCap = "round";
+      ctx.lineJoin = "round";
+      ctx.globalAlpha = stroke.opacity;
+      if (stroke.tool === "highlighter") {
+        ctx.globalCompositeOperation = "multiply";
+      }
+      ctx.beginPath();
+      if (stroke.tool === "line") {
+        const first = stroke.points[0];
+        const last = stroke.points[stroke.points.length - 1];
+        ctx.moveTo(first.x, first.y);
+        ctx.lineTo(last.x, last.y);
+      } else {
+        ctx.moveTo(stroke.points[0].x, stroke.points[0].y);
+        for (let i = 1; i < stroke.points.length - 1; i++) {
+          const midX = (stroke.points[i].x + stroke.points[i + 1].x) / 2;
+          const midY = (stroke.points[i].y + stroke.points[i + 1].y) / 2;
+          ctx.quadraticCurveTo(stroke.points[i].x, stroke.points[i].y, midX, midY);
+        }
+        const last = stroke.points[stroke.points.length - 1];
+        ctx.lineTo(last.x, last.y);
+      }
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    const link = document.createElement("a");
+    link.download = "pencily-sketch.png";
+    link.href = canvas.toDataURL("image/png");
+    link.click();
+
+    setJustExported(true);
+    if (exportTimerRef.current !== null) window.clearTimeout(exportTimerRef.current);
+    exportTimerRef.current = window.setTimeout(() => setJustExported(false), 1600);
+  };
+
+  const handleKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
+    if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "z") {
+      e.preventDefault();
+      if (e.shiftKey) {
+        handleRedo();
+      } else {
+        handleUndo();
+      }
+    } else if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "y") {
+      e.preventDefault();
+      handleRedo();
+    }
+  };
+
+  const toolButtons: Array<{
+    id: SketchTool;
+    icon: React.ReactNode;
+    labelVi: string;
+    labelEn: string;
+  }> = [
+    { id: "pen", icon: <Pencil className="w-3.5 h-3.5" />, labelVi: "Bút viết", labelEn: "Pen" },
+    {
+      id: "highlighter",
+      icon: <Highlighter className="w-3.5 h-3.5" />,
+      labelVi: "Bút nhớ dòng",
+      labelEn: "Highlighter",
+    },
+    {
+      id: "line",
+      icon: <Slash className="w-3.5 h-3.5" />,
+      labelVi: "Kẻ đường thẳng (giữ Shift để khóa góc)",
+      labelEn: "Straight line (hold Shift to snap)",
+    },
+    {
+      id: "eraser",
+      icon: <Eraser className="w-3.5 h-3.5" />,
+      labelVi: "Tẩy nét vẽ",
+      labelEn: "Stroke eraser",
+    },
+  ];
+
+  const currentPaperLabel = isVi
+    ? PAPER_META[paperPattern].labelVi
+    : PAPER_META[paperPattern].labelEn;
+  const nextPaperLabel = isVi
+    ? PAPER_META[getNextPaperPattern(paperPattern)].labelVi
+    : PAPER_META[getNextPaperPattern(paperPattern)].labelEn;
+
+  const gridPatternId = `${patternPrefix}-grid`;
+  const linedPatternId = `${patternPrefix}-lined`;
+  const axesGridPatternId = `${patternPrefix}-axes-grid`;
+
+  return (
+    <div
+      tabIndex={0}
+      onKeyDown={handleKeyDown}
+      className="w-full rounded-2xl bg-white dark:bg-[#111C2E] border border-[#E6E1D6] dark:border-white/12 shadow-pencily-soft overflow-hidden focus:outline-none focus-visible:ring-2 focus-visible:ring-[#4F7ECB]/50"
+    >
+      {/* Tactile Archival Drafting Toolbar */}
+      <div className="px-3 py-2.5 border-b border-[#EFECE4] dark:border-white/10 flex flex-wrap items-center justify-between gap-2 bg-[#FCFBF8] dark:bg-[#162236]">
+        {/* Left: Tools + Stroke Weight + Paper Style */}
+        <div className="flex items-center gap-1.5">
+          {/* Drawing Tool Group */}
+          <div
+            className="flex items-center gap-0.5 p-0.5 rounded-lg bg-[#F3EFE6]/90 dark:bg-[#0B1320] border border-[#E6E1D6] dark:border-white/10"
+            role="radiogroup"
+            aria-label={isVi ? "Công cụ vẽ" : "Drawing tools"}
+          >
+            {toolButtons.map((item) => {
+              const active = tool === item.id;
+              const label = isVi ? item.labelVi : item.labelEn;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  role="radio"
+                  aria-checked={active}
+                  aria-label={label}
+                  title={label}
+                  onClick={() => setTool(item.id)}
+                  className={`w-7 h-7 rounded-md flex items-center justify-center transition-colors cursor-pointer ${
+                    active
+                      ? "bg-[#0F2747] dark:bg-[#F7C644] text-white dark:text-[#0B1320] shadow-xs"
+                      : "text-[#475569] dark:text-[#94A3B8] hover:text-[#0F2747] dark:hover:text-[#F4F1EA] hover:bg-white/80 dark:hover:bg-white/10"
+                  }`}
+                >
+                  {item.icon}
+                </button>
+              );
+            })}
+          </div>
+
+          <span className="h-4 w-px bg-[#E6E1D6] dark:bg-white/10 shrink-0" aria-hidden="true" />
+
+          {/* Stroke Weight Selector (Horizontal Ink Bars — Zero Dots) */}
+          <div
+            className="flex items-center gap-0.5"
+            role="radiogroup"
+            aria-label={isVi ? "Độ dày nét" : "Stroke weight"}
+          >
+            {STROKE_SIZE_OPTIONS.map((opt) => {
+              const active = strokeSize === opt.id;
+              const label = isVi ? opt.labelVi : opt.labelEn;
+              return (
+                <button
+                  key={opt.id}
+                  type="button"
+                  role="radio"
+                  aria-checked={active}
+                  aria-label={label}
+                  title={label}
+                  onClick={() => setStrokeSize(opt.id)}
+                  className={`w-6 h-7 rounded-md flex items-center justify-center transition-colors cursor-pointer ${
+                    active
+                      ? "bg-[#EFECE4] dark:bg-white/15 text-[#0F2747] dark:text-[#F4F1EA] border border-[#D8D1C4] dark:border-white/15"
+                      : "text-[#64748B] dark:text-[#94A3B8] hover:text-[#0F2747] dark:hover:text-[#F4F1EA] hover:bg-[#F3EFE6]/70 dark:hover:bg-white/10 border border-transparent"
+                  }`}
+                >
+                  <span
+                    className="block w-3.5 rounded-[1px] bg-current"
+                    style={{ height: `${opt.barHeightPx}px` }}
+                    aria-hidden="true"
+                  />
+                </button>
+              );
+            })}
+          </div>
+
+          <span className="h-4 w-px bg-[#E6E1D6] dark:bg-white/10 shrink-0" aria-hidden="true" />
+
+          {/* Paper Pattern Cycle Button */}
           <button
             type="button"
-            onClick={handleReset}
-            className="inline-flex items-center justify-center w-7 h-7 rounded-md text-[#475569] hover:text-[#0F2747] hover:bg-[#F3EFE6] transition-colors cursor-pointer"
-            aria-label={isVi ? "Xóa bảng nháp" : "Clear sketchpad"}
-            title={isVi ? "Xóa bảng nháp" : "Clear sketchpad"}
+            onClick={handleCyclePaper}
+            aria-label={
+              isVi
+                ? `Nền giấy: ${currentPaperLabel} (nhấn để chuyển sang ${nextPaperLabel})`
+                : `Paper style: ${currentPaperLabel} (switch to ${nextPaperLabel})`
+            }
+            title={
+              isVi
+                ? `${currentPaperLabel} → ${nextPaperLabel}`
+                : `${currentPaperLabel} → ${nextPaperLabel}`
+            }
+            className={`w-7 h-7 rounded-md flex items-center justify-center border transition-colors cursor-pointer ${
+              paperPattern !== "blank"
+                ? "bg-white dark:bg-[#0B1320] border-[#D8D1C4] dark:border-white/15 text-[#0F2747] dark:text-[#F4F1EA] hover:bg-[#F3EFE6] dark:hover:bg-white/10"
+                : "bg-transparent border-transparent text-[#475569] dark:text-[#94A3B8] hover:text-[#0F2747] dark:hover:text-[#F4F1EA] hover:bg-[#F3EFE6] dark:hover:bg-white/10"
+            }`}
           >
-            <RotateCcw className="w-3.5 h-3.5" />
+            {renderPaperIcon(paperPattern)}
           </button>
-        )}
+        </div>
+
+        {/* Right: Ink Swatches + Undo/Redo/Export/Clear */}
+        <div className="flex items-center gap-1.5">
+          <div
+            className="flex items-center gap-1.5"
+            role="radiogroup"
+            aria-label={isVi ? "Màu mực" : "Ink color"}
+          >
+            {INK_OPTIONS.map((opt) => {
+              const active = inkColor === opt.color && tool !== "eraser";
+              return (
+                <button
+                  key={opt.id}
+                  type="button"
+                  onClick={() => handleSelectColor(opt.color)}
+                  aria-label={isVi ? opt.labelVi : opt.labelEn}
+                  aria-checked={active}
+                  role="radio"
+                  title={isVi ? opt.labelVi : opt.labelEn}
+                  className={`w-[18px] h-[18px] rounded-[5px] border transition-transform cursor-pointer flex items-center justify-center ${
+                    active
+                      ? "border-[#0F2747] dark:border-[#F7C644] scale-110 ring-2 ring-[#0F2747]/20 dark:ring-[#F7C644]/35"
+                      : "border-[#D8D1C4] dark:border-white/25 hover:scale-105"
+                  }`}
+                  style={{ backgroundColor: opt.color }}
+                />
+              );
+            })}
+          </div>
+
+          <span className="h-4 w-px bg-[#E6E1D6] dark:bg-white/10 shrink-0" aria-hidden="true" />
+
+          <div className="flex items-center gap-0.5">
+            <button
+              type="button"
+              onClick={handleUndo}
+              disabled={!canUndo}
+              aria-label={isVi ? "Hoàn tác" : "Undo"}
+              title={isVi ? "Hoàn tác (Ctrl+Z)" : "Undo (Ctrl+Z)"}
+              className="w-7 h-7 rounded-md flex items-center justify-center text-[#475569] dark:text-[#94A3B8] hover:text-[#0F2747] dark:hover:text-[#F4F1EA] hover:bg-[#F3EFE6] dark:hover:bg-white/10 disabled:opacity-35 disabled:hover:bg-transparent disabled:cursor-not-allowed transition-colors cursor-pointer"
+            >
+              <Undo2 className="w-3.5 h-3.5" />
+            </button>
+
+            <button
+              type="button"
+              onClick={handleRedo}
+              disabled={!canRedo}
+              aria-label={isVi ? "Làm lại" : "Redo"}
+              title={isVi ? "Làm lại (Ctrl+Shift+Z)" : "Redo (Ctrl+Shift+Z)"}
+              className="w-7 h-7 rounded-md flex items-center justify-center text-[#475569] dark:text-[#94A3B8] hover:text-[#0F2747] dark:hover:text-[#F4F1EA] hover:bg-[#F3EFE6] dark:hover:bg-white/10 disabled:opacity-35 disabled:hover:bg-transparent disabled:cursor-not-allowed transition-colors cursor-pointer"
+            >
+              <Redo2 className="w-3.5 h-3.5" />
+            </button>
+
+            <button
+              type="button"
+              onClick={handleExportPng}
+              disabled={strokes.length === 0}
+              aria-label={isVi ? "Tải ảnh PNG" : "Download PNG"}
+              title={isVi ? "Tải bản vẽ PNG" : "Download sketch PNG"}
+              className="w-7 h-7 rounded-md flex items-center justify-center text-[#475569] dark:text-[#94A3B8] hover:text-[#0F2747] dark:hover:text-[#F4F1EA] hover:bg-[#F3EFE6] dark:hover:bg-white/10 disabled:opacity-35 disabled:hover:bg-transparent disabled:cursor-not-allowed transition-colors cursor-pointer"
+            >
+              {justExported ? (
+                <Check className="w-3.5 h-3.5 text-[#15803D] dark:text-emerald-400" />
+              ) : (
+                <Download className="w-3.5 h-3.5" />
+              )}
+            </button>
+
+            <button
+              type="button"
+              onClick={handleClear}
+              disabled={!canClear}
+              aria-label={isVi ? "Xóa bảng nháp" : "Clear sketchpad"}
+              title={isVi ? "Xóa bảng nháp" : "Clear sketchpad"}
+              className="w-7 h-7 rounded-md flex items-center justify-center text-[#475569] dark:text-[#94A3B8] hover:text-[#DC2626] dark:hover:text-rose-400 hover:bg-[#FEF2F2] dark:hover:bg-rose-950/50 disabled:opacity-35 disabled:hover:bg-transparent disabled:hover:text-[#475569] disabled:cursor-not-allowed transition-colors cursor-pointer"
+            >
+              <RotateCcw className="w-3.5 h-3.5" />
+            </button>
+          </div>
+        </div>
       </div>
 
-      {/* Interactive drafting canvas */}
+      {/* Interactive Drafting Canvas */}
       <div
         ref={boardRef}
+        data-testid="hero-sketchpad"
+        data-tool={tool}
+        data-paper={paperPattern}
+        data-stroke-count={strokes.length}
         onPointerDown={handlePointerDown}
         onPointerMove={handlePointerMove}
-        onPointerUp={finishStroke}
-        onPointerCancel={finishStroke}
+        onPointerUp={finishGesture}
+        onPointerCancel={finishGesture}
         onPointerLeave={() => {
           isHoveringRef.current = false;
-          finishStroke();
+          finishGesture();
         }}
-        className="relative h-[300px] sm:h-[340px] w-full bg-white select-none touch-none cursor-crosshair overflow-hidden"
+        className={`relative h-[300px] sm:h-[344px] w-full bg-white dark:bg-[#F6F2E8] select-none touch-none overflow-hidden ${
+          tool === "eraser" ? "cursor-cell" : "cursor-crosshair"
+        }`}
       >
+        {/* Crisp Vector Paper Pattern Layer */}
+        {paperPattern !== "blank" && (
+          <svg
+            className="absolute inset-0 w-full h-full pointer-events-none"
+            aria-hidden="true"
+          >
+            <defs>
+              <pattern
+                id={gridPatternId}
+                width="24"
+                height="24"
+                patternUnits="userSpaceOnUse"
+              >
+                <path
+                  d="M 24 0 L 0 0 0 24"
+                  fill="none"
+                  stroke="#EFECE4"
+                  strokeWidth="1"
+                />
+              </pattern>
+
+              <pattern
+                id={linedPatternId}
+                width="28"
+                height="28"
+                patternUnits="userSpaceOnUse"
+              >
+                <path
+                  d="M 0 28 L 28 28"
+                  fill="none"
+                  stroke="#EFECE4"
+                  strokeWidth="1"
+                />
+              </pattern>
+
+              <pattern
+                id={axesGridPatternId}
+                width="24"
+                height="24"
+                patternUnits="userSpaceOnUse"
+              >
+                <path
+                  d="M 24 0 L 0 0 0 24"
+                  fill="none"
+                  stroke="#F4F1EA"
+                  strokeWidth="1"
+                />
+              </pattern>
+            </defs>
+
+            {paperPattern === "grid" && (
+              <rect width="100%" height="100%" fill={`url(#${gridPatternId})`} />
+            )}
+
+            {paperPattern === "lined" && (
+              <>
+                <rect width="100%" height="100%" fill={`url(#${linedPatternId})`} />
+                <line
+                  x1="44"
+                  y1="0"
+                  x2="44"
+                  y2="100%"
+                  stroke="#F3DFD7"
+                  strokeWidth="1.25"
+                />
+              </>
+            )}
+
+            {paperPattern === "axes" && (
+              <>
+                <rect width="100%" height="100%" fill={`url(#${axesGridPatternId})`} />
+                {/* Horizontal X-axis */}
+                <line
+                  x1="18"
+                  y1="50%"
+                  x2="96%"
+                  y2="50%"
+                  stroke="#94A3B8"
+                  strokeWidth="1.25"
+                />
+                {/* Vertical Y-axis */}
+                <line
+                  x1="50%"
+                  y1="16"
+                  x2="50%"
+                  y2="95%"
+                  stroke="#94A3B8"
+                  strokeWidth="1.25"
+                />
+                <text
+                  x="95%"
+                  y="47%"
+                  textAnchor="end"
+                  fill="#64748B"
+                  fontSize="11"
+                  fontFamily="var(--font-lora), Georgia, serif"
+                  fontStyle="italic"
+                >
+                  x
+                </text>
+                <text
+                  x="52%"
+                  y="24"
+                  fill="#64748B"
+                  fontSize="11"
+                  fontFamily="var(--font-lora), Georgia, serif"
+                  fontStyle="italic"
+                >
+                  y
+                </text>
+                <text
+                  x="51.5%"
+                  y="54.5%"
+                  fill="#94A3B8"
+                  fontSize="10"
+                  fontFamily="var(--font-mono), monospace"
+                >
+                  O
+                </text>
+              </>
+            )}
+          </svg>
+        )}
 
         {/* SVG Drawing Layer */}
         <svg className="absolute inset-0 w-full h-full pointer-events-none">
           {/* Gentle idle ribbon before user interacts */}
-          {!hasUserDrawn && (
+          {!hasUserDrawn && strokes.length === 0 && (
             <path
               ref={idlePathRef}
               fill="none"
@@ -249,15 +863,21 @@ export function InteractiveDoodleHero() {
           )}
 
           {/* Completed user strokes */}
-          {strokes.map((stroke, idx) => (
+          {strokes.map((stroke) => (
             <path
-              key={idx}
-              d={pointsToSvgPath(stroke.points)}
+              key={stroke.id}
+              d={pointsToSvgPath(stroke.points, stroke.tool === "line")}
               fill="none"
               stroke={stroke.color}
-              strokeWidth="2.75"
+              strokeWidth={stroke.width}
+              strokeOpacity={stroke.opacity}
               strokeLinecap="round"
               strokeLinejoin="round"
+              style={
+                stroke.tool === "highlighter"
+                  ? { mixBlendMode: "multiply" }
+                  : undefined
+              }
             />
           ))}
 
@@ -266,37 +886,75 @@ export function InteractiveDoodleHero() {
             ref={activePathRef}
             fill="none"
             stroke={inkColor}
-            strokeWidth="2.75"
+            strokeWidth={getStrokeRenderProps(
+              tool === "eraser" ? "pen" : tool,
+              strokeSize
+            ).width}
+            strokeOpacity={
+              getStrokeRenderProps(tool === "eraser" ? "pen" : tool, strokeSize).opacity
+            }
             strokeLinecap="round"
             strokeLinejoin="round"
+            style={tool === "highlighter" ? { mixBlendMode: "multiply" } : undefined}
           />
         </svg>
 
-        {/* Minimalist Vector Pencil Cursor (DOM-ref animated at 60fps, zero re-renders) */}
+        {/* Minimalist Vector Pencil / Block Eraser Cursor (DOM-ref animated at 60fps, zero re-renders) */}
         <div
           ref={pencilRef}
           className="pointer-events-none absolute top-0 left-0 will-change-transform"
           style={{ transform: "translate3d(240px, 170px, 0)" }}
         >
-          <svg
-            width="34"
-            height="34"
-            viewBox="0 0 36 36"
-            fill="none"
-            className="-translate-x-[3px] -translate-y-[31px] drop-shadow-xs"
-            aria-hidden="true"
-          >
-            <path
-              d="M6 30L9.5 19.5L24.5 4.5C25.8 3.2 27.9 3.2 29.2 4.5L31.5 6.8C32.8 8.1 32.8 10.2 31.5 11.5L16.5 26.5L6 30Z"
-              fill="#FFC83D"
-              stroke="#0F2747"
-              strokeWidth="1.8"
-              strokeLinejoin="round"
-            />
-            <path d="M22 7L29 14" stroke="#0F2747" strokeWidth="1.8" />
-            <path d="M9.5 19.5L16.5 26.5" stroke="#0F2747" strokeWidth="1.8" />
-            <path d="M6 30L10.8 28.4L7.6 25.2L6 30Z" fill="#0F2747" />
-          </svg>
+          {tool === "eraser" ? (
+            <svg
+              width="30"
+              height="30"
+              viewBox="0 0 32 32"
+              fill="none"
+              className="-translate-x-[12px] -translate-y-[16px] drop-shadow-xs"
+              aria-hidden="true"
+            >
+              <path
+                d="M17.5 6.5L26 15L15 26H8.5L5.5 23L17.5 6.5Z"
+                fill="#FCE7F3"
+                stroke="#0F2747"
+                strokeWidth="1.8"
+                strokeLinejoin="round"
+              />
+              <path
+                d="M12.5 13.5L21 22"
+                stroke="#0F2747"
+                strokeWidth="1.6"
+              />
+              <path
+                d="M17.5 6.5L26 15L21 20L12.5 11.5L17.5 6.5Z"
+                fill="#FFFFFF"
+                stroke="#0F2747"
+                strokeWidth="1.8"
+                strokeLinejoin="round"
+              />
+            </svg>
+          ) : (
+            <svg
+              width="34"
+              height="34"
+              viewBox="0 0 36 36"
+              fill="none"
+              className="-translate-x-[3px] -translate-y-[31px] drop-shadow-xs"
+              aria-hidden="true"
+            >
+              <path
+                d="M6 30L9.5 19.5L24.5 4.5C25.8 3.2 27.9 3.2 29.2 4.5L31.5 6.8C32.8 8.1 32.8 10.2 31.5 11.5L16.5 26.5L6 30Z"
+                fill={tool === "highlighter" ? "#FDE047" : "#FFC83D"}
+                stroke="#0F2747"
+                strokeWidth="1.8"
+                strokeLinejoin="round"
+              />
+              <path d="M22 7L29 14" stroke="#0F2747" strokeWidth="1.8" />
+              <path d="M9.5 19.5L16.5 26.5" stroke="#0F2747" strokeWidth="1.8" />
+              <path d="M6 30L10.8 28.4L7.6 25.2L6 30Z" fill={inkColor} />
+            </svg>
+          )}
         </div>
       </div>
     </div>

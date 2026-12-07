@@ -49,6 +49,7 @@ import {
   mergeBuiltInQuestions,
   savePersistedState,
 } from '../utils/storage';
+import { drawRandomPracticeQuestions } from '../utils/satQuestionSampler';
 
 interface FixMeta {
   issueSummary: string;
@@ -122,6 +123,7 @@ export function SatStudioApp() {
   const cloudDocIdsRef = useRef<Set<string>>(cloudDocIds);
   const cloudUpdatedAtRef = useRef<Record<string, string>>({});
   const hydrationInFlightRef = useRef<Map<string, Promise<void>>>(new Map());
+  const recentDrawnIdsRef = useRef<Set<string>>(new Set());
 
   useEffect(() => {
     questionsRef.current = questions;
@@ -450,52 +452,25 @@ export function SatStudioApp() {
       return;
     }
 
-    let selected: SATQuestion[] = [];
-    if (config.explicitQuestions && config.explicitQuestions.length > 0) {
-      selected = config.explicitQuestions.slice(0, Math.max(1, config.questionCount));
-    } else if (config.questionIds && config.questionIds.length > 0) {
-      const idSet = new Set(config.questionIds);
-      selected = questions.filter((q) => idSet.has(q.id));
-    } else {
-      const pool = questions.filter((q) => {
-        if (config.section !== 'Mixed' && q.section !== config.section) return false;
-        if (config.domain && config.domain !== 'All' && q.domain !== config.domain) return false;
-        if (
-          config.difficulty &&
-          config.difficulty !== 'All' &&
-          q.difficulty !== config.difficulty
-        ) {
-          return false;
-        }
-        return true;
-      });
-      const attemptCountMap = new Map<string, number>();
-      attempts.forEach((a) => {
-        attemptCountMap.set(a.questionId, (attemptCountMap.get(a.questionId) || 0) + 1);
-      });
-      const sortPool = (list: SATQuestion[]) =>
-        [...list].sort((a, b) => {
-          if (a.source !== b.source) return a.source === 'imported' ? -1 : 1;
-          return (attemptCountMap.get(a.id) || 0) - (attemptCountMap.get(b.id) || 0);
-        });
-
-      const targetCount = Math.max(1, config.questionCount);
-      if (config.section === 'Mixed') {
-        const rwPool = sortPool(pool.filter((q) => q.section === 'Reading and Writing'));
-        const mathPool = sortPool(pool.filter((q) => q.section === 'Math'));
-        const interleaved: SATQuestion[] = [];
-        const maxLen = Math.max(rwPool.length, mathPool.length);
-        for (let i = 0; i < maxLen && interleaved.length < targetCount; i++) {
-          if (i < rwPool.length && interleaved.length < targetCount) interleaved.push(rwPool[i]);
-          if (i < mathPool.length && interleaved.length < targetCount) interleaved.push(mathPool[i]);
-        }
-        selected = interleaved;
-      } else {
-        selected = sortPool(pool).slice(0, targetCount);
-      }
-    }
+    const selected = drawRandomPracticeQuestions({
+      allQuestions: questions,
+      config,
+      attempts,
+      recentIds: recentDrawnIdsRef.current,
+    });
 
     if (selected.length === 0) return;
+
+    // Remember recently drawn questions so back-to-back drills always serve fresh items
+    const nextRecent = new Set(recentDrawnIdsRef.current);
+    for (const q of selected) {
+      nextRecent.add(q.id);
+    }
+    if (nextRecent.size > Math.max(40, Math.floor(questions.length * 0.75))) {
+      recentDrawnIdsRef.current = new Set(selected.map((q) => q.id));
+    } else {
+      recentDrawnIdsRef.current = nextRecent;
+    }
 
     if (typeof document !== 'undefined') {
       try {

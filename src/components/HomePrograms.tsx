@@ -139,14 +139,14 @@ export function HomePrograms() {
   return (
     <section
       id="chuong-trinh"
-      className="py-18 sm:py-24 bg-[#FFF9EF] border-y border-[#0F2747]/10"
+      className="py-18 sm:py-24 bg-[#FFF9EF] dark:bg-[#0F1A2C] border-y border-[#0F2747]/10 dark:border-white/10"
     >
       <div className="max-w-6xl mx-auto px-5 sm:px-8 space-y-10">
         <div className="space-y-3 max-w-2xl">
-          <p className="text-xs font-semibold uppercase tracking-wider text-[#4F7ECB]">
+          <p className="text-xs font-semibold uppercase tracking-wider text-[#4F7ECB] dark:text-[#7DA4E6]">
             {isVi ? "Hai chương trình trọng tâm" : "Two Focused Programs"}
           </p>
-          <h2 className="font-editorial text-3xl sm:text-4xl font-bold text-[#0F2747] leading-[1.2] text-balance">
+          <h2 className="font-editorial text-3xl sm:text-4xl font-bold text-[#0F2747] dark:text-[#F4F1EA] leading-[1.2] text-balance">
             {isVi
               ? "Tập trung chuyên sâu cho Digital SAT và IELTS."
               : "Built exclusively for Digital SAT and IELTS."}
@@ -161,7 +161,7 @@ export function HomePrograms() {
             return (
               <div
                 key={prog.id}
-                className="group relative overflow-hidden rounded-2xl bg-white border border-[#0F2747]/12 hover:border-[#0F2747]/35 p-7 sm:p-8 flex flex-col justify-between gap-7 shadow-pencily-soft shadow-pencily-hover transition-all hover:-translate-y-0.5"
+                className="group relative overflow-hidden rounded-2xl bg-white dark:bg-[#111C2E] border border-[#0F2747]/12 dark:border-white/10 hover:border-[#0F2747]/35 dark:hover:border-white/25 p-7 sm:p-8 flex flex-col justify-between gap-7 shadow-pencily-soft shadow-pencily-hover transition-all hover:-translate-y-0.5"
               >
                 <div
                   className={`absolute top-0 inset-x-0 h-1.5 ${
@@ -174,8 +174,8 @@ export function HomePrograms() {
                     <span
                       className={`inline-block font-mono text-xs font-bold px-2.5 py-0.5 rounded-md tabular-nums ${
                         isSat
-                          ? "bg-[#FFC83D]/35 text-[#0F2747]"
-                          : "bg-[#4F7ECB]/15 text-[#0F2747]"
+                          ? "bg-[#FFC83D]/35 dark:bg-[#F7C644]/20 text-[#0F2747] dark:text-[#F7C644]"
+                          : "bg-[#4F7ECB]/15 dark:bg-[#4F7ECB]/25 text-[#0F2747] dark:text-[#93C5FD]"
                       }`}
                     >
                       {isVi ? prog.overallBadgeVi : prog.overallBadgeEn}
@@ -183,10 +183,10 @@ export function HomePrograms() {
                   </div>
 
                   <div className="space-y-2.5">
-                    <h3 className="font-editorial text-2xl sm:text-[26px] font-bold text-[#0F2747]">
+                    <h3 className="font-editorial text-2xl sm:text-[26px] font-bold text-[#0F2747] dark:text-[#F4F1EA]">
                       {isVi ? prog.titleVi : prog.titleEn}
                     </h3>
-                    <p className="text-sm sm:text-[15px] text-[#384A61] leading-relaxed">
+                    <p className="text-sm sm:text-[15px] text-[#384A61] dark:text-[#CBD5E1] leading-relaxed">
                       {isVi ? prog.descVi : prog.descEn}
                     </p>
                   </div>
@@ -200,30 +200,30 @@ export function HomePrograms() {
                     {prog.tracks.map((track) => (
                       <div
                         key={track.nameEn}
-                        className="rounded-xl bg-[#FAF7EE] border border-[#0F2747]/10 px-3.5 py-2.5 flex items-center justify-between gap-2"
+                        className="rounded-xl bg-[#FAF7EE] dark:bg-[#0B1320] border border-[#0F2747]/10 dark:border-white/10 px-3.5 py-2.5 flex items-center justify-between gap-2"
                       >
                         <div className="min-w-0">
-                          <p className="text-xs font-bold text-[#0F2747]">
+                          <p className="text-xs font-bold text-[#0F2747] dark:text-[#F4F1EA]">
                             {isVi ? track.nameVi : track.nameEn}
                           </p>
-                          <p className="text-[11px] text-[#5A6C82]">
+                          <p className="text-[11px] text-[#5A6C82] dark:text-[#94A3B8]">
                             {isVi ? track.detailVi : track.detailEn}
                           </p>
                         </div>
-                        <span className="font-mono text-xs font-bold text-[#0F2747] bg-white border border-[#0F2747]/12 px-2 py-0.5 rounded-md shrink-0 tabular-nums">
+                        <span className="font-mono text-xs font-bold text-[#0F2747] dark:text-[#F4F1EA] bg-white dark:bg-[#162236] border border-[#0F2747]/12 dark:border-white/12 px-2 py-0.5 rounded-md shrink-0 tabular-nums">
                           {track.target}
                         </span>
                       </div>
                     ))}
                   </div>
 
-                  <ul className="space-y-2.5 pt-4 border-t border-[#EFE7D5]">
+                  <ul className="space-y-2.5 pt-4 border-t border-[#EFE7D5] dark:border-white/10">
                     {highlights.map((item, idx) => (
                       <li
                         key={idx}
-                        className="flex items-start gap-2.5 text-xs sm:text-sm text-[#334155] leading-relaxed"
+                        className="flex items-start gap-2.5 text-xs sm:text-sm text-[#334155] dark:text-[#CBD5E1] leading-relaxed"
                       >
-                        <Check className="w-4 h-4 text-[#15803D] shrink-0 mt-0.5" />
+                        <Check className="w-4 h-4 text-[#15803D] dark:text-emerald-400 shrink-0 mt-0.5" />
                         <span>{item}</span>
                       </li>
                     ))}
@@ -235,7 +235,7 @@ export function HomePrograms() {
                   className={`inline-flex items-center justify-between px-5 py-3 rounded-full text-sm font-bold transition-all ${
                     isSat
                       ? "bg-[#F7C644] hover:bg-[#F2B924] text-[#0F2747]"
-                      : "bg-[#0F2747] hover:bg-[#1B3A63] text-white"
+                      : "bg-[#0F2747] dark:bg-[#1E3A63] hover:bg-[#1B3A63] dark:hover:bg-[#274B7D] text-white"
                   }`}
                 >
                   <span>{isVi ? prog.ctaVi : prog.ctaEn}</span>

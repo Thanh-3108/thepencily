@@ -94,10 +94,10 @@ export function HomeHowItWorks() {
   const current = STEPS[activeIndex];
 
   return (
-    <section className="py-18 sm:py-24 bg-[#FAF7EE] border-b border-[#0F2747]/10">
+    <section className="py-18 sm:py-24 bg-[#FAF7EE] dark:bg-[#0B1320] border-b border-[#0F2747]/10 dark:border-white/10">
       <div className="max-w-6xl mx-auto px-5 sm:px-8 space-y-10">
         <div className="max-w-2xl space-y-3">
-          <h2 className="font-editorial text-3xl sm:text-4xl font-semibold text-[#0F2747] leading-[1.18] text-balance">
+          <h2 className="font-editorial text-3xl sm:text-4xl font-semibold text-[#0F2747] dark:text-[#F4F1EA] leading-[1.18] text-balance">
             {isVi
               ? "Bốn bước đơn giản cho một buổi học hiệu quả."
               : "Four simple steps from joining to mastering a topic."}
@@ -119,15 +119,15 @@ export function HomeHowItWorks() {
                   onClick={() => setActiveIndex(idx)}
                   className={`w-full text-left p-5 rounded-2xl border transition-all cursor-pointer flex items-start gap-4 ${
                     isActive
-                      ? "bg-white border-[#0F2747]/25 shadow-pencily-soft -translate-y-0.5"
-                      : "bg-[#FFF9EF]/60 border-transparent hover:bg-white/80 hover:border-[#0F2747]/12"
+                      ? "bg-white dark:bg-[#111C2E] border-[#0F2747]/25 dark:border-[#F7C644]/40 shadow-pencily-soft -translate-y-0.5"
+                      : "bg-[#FFF9EF]/60 dark:bg-[#111C2E]/40 border-transparent hover:bg-white/80 dark:hover:bg-[#111C2E]/80 hover:border-[#0F2747]/12 dark:hover:border-white/10"
                   }`}
                 >
                   <span
                     className={`font-mono text-xs font-bold px-2 py-0.5 rounded-md tabular-nums shrink-0 mt-0.5 ${
                       isActive
                         ? "bg-[#FFC83D] text-[#0F2747]"
-                        : "bg-[#0F2747]/8 text-[#64748B]"
+                        : "bg-[#0F2747]/8 dark:bg-white/10 text-[#64748B] dark:text-[#94A3B8]"
                     }`}
                   >
                     {step.num}
@@ -135,12 +135,12 @@ export function HomeHowItWorks() {
                   <div className="space-y-1 min-w-0">
                     <h3
                       className={`text-base font-semibold transition-colors ${
-                        isActive ? "text-[#0F2747]" : "text-[#384A61]"
+                        isActive ? "text-[#0F2747] dark:text-[#F4F1EA]" : "text-[#384A61] dark:text-[#CBD5E1]"
                       }`}
                     >
                       {isVi ? step.titleVi : step.titleEn}
                     </h3>
-                    <p className="text-sm text-[#5A6C82] leading-relaxed">
+                    <p className="text-sm text-[#5A6C82] dark:text-[#94A3B8] leading-relaxed">
                       {isVi ? step.summaryVi : step.summaryEn}
                     </p>
                   </div>
@@ -152,38 +152,38 @@ export function HomeHowItWorks() {
           {/* Right Detail Panel */}
           <div
             role="tabpanel"
-            className="lg:col-span-6 rounded-3xl bg-white border border-[#0F2747]/12 overflow-hidden flex flex-col justify-between shadow-pencily-soft"
+            className="lg:col-span-6 rounded-3xl bg-white dark:bg-[#111C2E] border border-[#0F2747]/12 dark:border-white/10 overflow-hidden flex flex-col justify-between shadow-pencily-soft"
           >
             <div className="h-1.5 w-full bg-gradient-to-r from-[#FFC83D] via-[#F7C644] to-[#4F7ECB]" />
             <div className="p-7 sm:p-9 flex-1 flex flex-col justify-between gap-8">
               <div className="space-y-6">
-                <div className="flex items-baseline justify-between gap-4 pb-6 border-b border-[#0F2747]/10">
+                <div className="flex items-baseline justify-between gap-4 pb-6 border-b border-[#0F2747]/10 dark:border-white/10">
                   <div>
-                    <span className="font-mono text-4xl sm:text-5xl font-semibold text-[#0F2747] tabular-nums tracking-tight">
+                    <span className="font-mono text-4xl sm:text-5xl font-semibold text-[#0F2747] dark:text-[#F4F1EA] tabular-nums tracking-tight">
                       {current.metricValue}
                     </span>
-                    <p className="text-xs sm:text-sm font-medium text-[#5A6C82] mt-1">
+                    <p className="text-xs sm:text-sm font-medium text-[#5A6C82] dark:text-[#94A3B8] mt-1">
                       {isVi ? current.metricLabelVi : current.metricLabelEn}
                     </p>
                   </div>
-                  <span className="font-mono text-xs font-semibold text-[#4F7ECB] bg-[#4F7ECB]/10 px-2.5 py-1 rounded-full tabular-nums">
+                  <span className="font-mono text-xs font-semibold text-[#4F7ECB] dark:text-[#7DA4E6] bg-[#4F7ECB]/10 dark:bg-[#4F7ECB]/20 px-2.5 py-1 rounded-full tabular-nums">
                     {current.num} / 04
                   </span>
                 </div>
 
                 <div className="space-y-3">
-                  <h3 className="font-editorial text-2xl font-semibold text-[#0F2747]">
+                  <h3 className="font-editorial text-2xl font-semibold text-[#0F2747] dark:text-[#F4F1EA]">
                     {isVi ? current.titleVi : current.titleEn}
                   </h3>
-                  <p className="text-sm sm:text-base text-[#384A61] leading-relaxed">
+                  <p className="text-sm sm:text-base text-[#384A61] dark:text-[#CBD5E1] leading-relaxed">
                     {isVi ? current.detailVi : current.detailEn}
                   </p>
                 </div>
               </div>
 
-              <div className="space-y-4 pt-5 border-t border-[#0F2747]/10">
-                <div className="p-3.5 rounded-xl bg-[#FFF9EF] border border-[#0F2747]/8 text-xs sm:text-sm text-[#384A61] leading-relaxed">
-                  <span className="font-semibold text-[#0F2747]">
+              <div className="space-y-4 pt-5 border-t border-[#0F2747]/10 dark:border-white/10">
+                <div className="p-3.5 rounded-xl bg-[#FFF9EF] dark:bg-[#0B1320] border border-[#0F2747]/8 dark:border-white/10 text-xs sm:text-sm text-[#384A61] dark:text-[#CBD5E1] leading-relaxed">
+                  <span className="font-semibold text-[#0F2747] dark:text-[#F4F1EA]">
                     {isVi ? "Ghi chú: " : "Note: "}
                   </span>
                   {isVi ? current.tipVi : current.tipEn}
@@ -191,7 +191,7 @@ export function HomeHowItWorks() {
 
                 <Link
                   href="/dashboard"
-                  className="inline-flex items-center gap-2 text-sm font-bold text-[#0F2747] hover:text-[#4F7ECB] transition-colors"
+                  className="inline-flex items-center gap-2 text-sm font-bold text-[#0F2747] dark:text-[#F7C644] hover:text-[#4F7ECB] dark:hover:text-[#FDE047] transition-colors"
                 >
                   <span>{isVi ? "Trải nghiệm ngay trên Dashboard" : "Try it on the Dashboard"}</span>
                   <ArrowRight className="w-4 h-4" />

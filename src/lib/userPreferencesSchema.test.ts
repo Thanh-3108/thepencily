@@ -55,6 +55,8 @@ test("mergeUserPreferences preserves read notification ids and toggles across up
   const updated = mergeUserPreferences(start, {
     markReadIds: ["tutor-invite", "welcome"],
     hasSeenTour: true,
+    theme: "dark",
+    handle: "  @congthanh  ",
     emailReminders: false,
     compactCalendar: true,
     sidebarCollapsed: true,
@@ -67,6 +69,8 @@ test("mergeUserPreferences preserves read notification ids and toggles across up
   assert.deepEqual(updated.readNotificationIds, ["welcome", "tutor-invite"]);
   assert.equal(updated.hasSeenTour, true);
   assert.equal(updated.language, "vi");
+  assert.equal(updated.theme, "dark");
+  assert.equal(updated.handle, "@congthanh");
   assert.equal(updated.emailReminders, false);
   assert.equal(updated.compactCalendar, true);
   assert.equal(updated.sidebarCollapsed, true);
@@ -75,9 +79,11 @@ test("mergeUserPreferences preserves read notification ids and toggles across up
   assert.equal(updated.satLockdownEnabled, true);
   assert.deepEqual(updated.solvedMilestones, ["m-2"]);
 
-  // Partial update leaves untouched boolean toggles intact
+  // Partial update leaves untouched boolean toggles, theme, and handle intact
   const partial = mergeUserPreferences(updated, { emailReminders: true });
   assert.equal(partial.emailReminders, true);
+  assert.equal(partial.theme, "dark");
+  assert.equal(partial.handle, "@congthanh");
   assert.equal(partial.compactCalendar, true);
   assert.equal(partial.sidebarCollapsed, true);
   assert.equal(DEFAULT_USER_PREFERENCES.emailReminders, true);

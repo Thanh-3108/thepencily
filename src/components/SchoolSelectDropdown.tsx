@@ -83,6 +83,18 @@ export default function SchoolSelectDropdown({
     return list;
   }, [value, activeProvince, allSchoolsFlat, selectedProvinceId]);
 
+  const [prevDetectedProvinceId, setPrevDetectedProvinceId] = useState(
+    initialDetection.provinceId
+  );
+  if (
+    initialDetection.provinceId &&
+    value &&
+    initialDetection.provinceId !== prevDetectedProvinceId
+  ) {
+    setPrevDetectedProvinceId(initialDetection.provinceId);
+    setSelectedProvinceId(initialDetection.provinceId);
+  }
+
   useEffect(() => {
     const handleClickOutside = (e: MouseEvent) => {
       if (containerRef.current && !containerRef.current.contains(e.target as Node)) {
@@ -106,7 +118,7 @@ export default function SchoolSelectDropdown({
   return (
     <div ref={containerRef} className={`relative space-y-1.5 ${className}`}>
       {label && (
-        <label className="block text-xs font-medium text-[#334155]">
+        <label className="block text-xs font-medium text-[#334155] dark:text-[#CBD5E1]">
           {label} {required && <span className="text-rose-600">*</span>}
         </label>
       )}
@@ -120,7 +132,7 @@ export default function SchoolSelectDropdown({
               setIsOpen(true);
             }}
             title={isVi ? "Chọn Tỉnh / Thành phố" : "Select Province / City"}
-            className="w-full px-2.5 py-2 rounded-lg border border-[#D8D1C4] focus:border-[#0F2747] focus:outline-none text-xs font-medium text-[#0F2747] bg-white transition cursor-pointer truncate"
+            className="w-full px-2.5 py-2 rounded-lg border border-[#D8D1C4] dark:border-white/15 focus:border-[#0F2747] dark:focus:border-[#F7C644] focus:outline-none text-xs font-medium text-[#0F2747] dark:text-[#F4F1EA] bg-white dark:bg-[#0B1320] transition cursor-pointer truncate"
           >
             {VIETNAM_PROVINCES_DATA.map((prov) => (
               <option key={prov.id} value={prov.id}>
@@ -131,7 +143,7 @@ export default function SchoolSelectDropdown({
         </div>
 
         <div className="col-span-7 sm:col-span-8 relative">
-          <Building2 className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-[#64748B] pointer-events-none" />
+          <Building2 className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-[#64748B] dark:text-[#94A3B8] pointer-events-none" />
           <input
             type="text"
             required={required}
@@ -147,7 +159,7 @@ export default function SchoolSelectDropdown({
                 ? `Tìm trường tại ${activeProvince.name}...`
                 : `Search schools in ${activeProvince.name}...`)
             }
-            className="w-full pl-8 pr-8 py-2 rounded-lg border border-[#D8D1C4] focus:border-[#0F2747] focus:outline-none text-xs font-medium text-[#0F2747] placeholder:text-[#94A3B8] bg-white transition"
+            className="w-full pl-8 pr-8 py-2 rounded-lg border border-[#D8D1C4] dark:border-white/15 focus:border-[#0F2747] dark:focus:border-[#F7C644] focus:outline-none text-xs font-medium text-[#0F2747] dark:text-[#F4F1EA] placeholder:text-[#94A3B8] bg-white dark:bg-[#0B1320] transition"
             autoComplete="off"
           />
 
@@ -155,7 +167,7 @@ export default function SchoolSelectDropdown({
             <button
               type="button"
               onClick={handleClear}
-              className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[#64748B] hover:text-[#0F2747] p-0.5 cursor-pointer"
+              className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[#64748B] dark:text-[#94A3B8] hover:text-[#0F2747] dark:hover:text-[#F4F1EA] p-0.5 cursor-pointer"
               aria-label="Xóa"
             >
               <X className="w-3.5 h-3.5" />
@@ -165,14 +177,14 @@ export default function SchoolSelectDropdown({
       </div>
 
       {isOpen && (
-        <div className="absolute top-full left-0 right-0 mt-1.5 max-h-56 overflow-y-auto bg-white rounded-xl border border-[#E6E1D6] shadow-lg z-50 divide-y divide-[#F1EDE5] animate-fadeIn">
-          <div className="px-3.5 py-2 bg-[#FAF8F4] flex items-center justify-between text-[11px] font-medium text-[#475569] sticky top-0 border-b border-[#E6E1D6] z-10">
+        <div className="absolute top-full left-0 right-0 mt-1.5 max-h-56 overflow-y-auto bg-white dark:bg-[#111C2E] rounded-xl border border-[#E6E1D6] dark:border-white/12 shadow-lg z-50 divide-y divide-[#F1EDE5] dark:divide-white/8 animate-fadeIn">
+          <div className="px-3.5 py-2 bg-[#FAF8F4] dark:bg-[#162236] flex items-center justify-between text-[11px] font-medium text-[#475569] dark:text-[#CBD5E1] sticky top-0 border-b border-[#E6E1D6] dark:border-white/10 z-10">
             <span>
               {isVi
                 ? `Trường tại ${activeProvince.name}`
                 : `Schools in ${activeProvince.name}`}
             </span>
-            <span className="font-mono text-[#64748B] tabular-nums">
+            <span className="font-mono text-[#64748B] dark:text-[#94A3B8] tabular-nums">
               {filteredSchools.length}
             </span>
           </div>
@@ -187,12 +199,12 @@ export default function SchoolSelectDropdown({
                   onClick={() => handleSelect(item.name)}
                   className={`w-full text-left px-3.5 py-2 text-xs flex items-center justify-between transition cursor-pointer ${
                     isSelected
-                      ? "bg-[#FAF8F4] text-[#0F2747] font-semibold"
-                      : "hover:bg-[#FAF8F4]/70 text-[#334155]"
+                      ? "bg-[#FAF8F4] dark:bg-white/10 text-[#0F2747] dark:text-[#F4F1EA] font-semibold"
+                      : "hover:bg-[#FAF8F4]/70 dark:hover:bg-white/5 text-[#334155] dark:text-[#CBD5E1]"
                   }`}
                 >
                   <div className="flex items-center gap-2 truncate pr-2">
-                    <span className="text-[10px] font-mono text-[#64748B] shrink-0">
+                    <span className="text-[10px] font-mono text-[#64748B] dark:text-[#94A3B8] shrink-0">
                       {item.level}
                     </span>
                     <span className="truncate">{item.name}</span>
@@ -201,13 +213,13 @@ export default function SchoolSelectDropdown({
                     <span className="text-[11px] text-[#94A3B8]">
                       {item.province}
                     </span>
-                    {isSelected && <Check className="w-3.5 h-3.5 text-emerald-600 shrink-0" />}
+                    {isSelected && <Check className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400 shrink-0" />}
                   </div>
                 </button>
               );
             })
           ) : (
-            <div className="p-3.5 text-center text-xs text-[#64748B]">
+            <div className="p-3.5 text-center text-xs text-[#64748B] dark:text-[#94A3B8]">
               {isVi
                 ? `Không có "${value}" trong danh mục — bạn vẫn có thể giữ tên trường này.`
                 : `"${value}" is not listed — you can still use this custom school name.`}

@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
 
 :root {
   --navy: #0F2747;
@@ -15,6 +16,21 @@
   --ink-secondary: #384A61;
   --ink-muted: #64748B;
   --blue: #4F7ECB;
+}
+
+.dark {
+  --navy: #F4F1EA;
+  --navy-soft: #CBD5E1;
+  --canvas: #0B1320;
+  --workspace: #0B1320;
+  --surface: #111C2E;
+  --cream-soft: #152236;
+  --hairline: rgba(255, 255, 255, 0.1);
+  --hairline-strong: rgba(255, 255, 255, 0.16);
+  --ink: #F4F1EA;
+  --ink-secondary: #CBD5E1;
+  --ink-muted: #94A3B8;
+  --blue: #7DA4E6;
 }
 
 @theme {
@@ -52,6 +68,11 @@ body {
   -moz-osx-font-smoothing: grayscale;
 }
 
+.dark body {
+  background-color: #0B1320;
+  color: #F4F1EA;
+}
+
 /* Editorial serif strictly for display headlines and quotes */
 .font-editorial {
   font-family: var(--font-serif), "Lora", Georgia, serif;
@@ -85,6 +106,16 @@ body {
   background: #C4B59D;
 }
 
+.dark ::-webkit-scrollbar-track {
+  background: #0F172A;
+}
+.dark ::-webkit-scrollbar-thumb {
+  background: #334155;
+}
+.dark ::-webkit-scrollbar-thumb:hover {
+  background: #475569;
+}
+
 /* Signature Pencily stationery drafting grid (subtle, clean, zero dots) */
 .bg-stationery-grid {
   background-color: #FAF7EE;
@@ -92,6 +123,13 @@ body {
     linear-gradient(to right, rgba(15, 39, 71, 0.04) 1px, transparent 1px),
     linear-gradient(to bottom, rgba(15, 39, 71, 0.04) 1px, transparent 1px);
   background-size: 32px 32px;
+}
+
+.dark .bg-stationery-grid {
+  background-color: #0B1320;
+  background-image:
+    linear-gradient(to right, rgba(244, 241, 234, 0.05) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(244, 241, 234, 0.05) 1px, transparent 1px);
 }
 
 /* Warm notebook workspace canvas */
@@ -103,13 +141,28 @@ body {
   background-size: 36px 36px;
 }
 
+.dark .bg-pencil-pattern {
+  background-color: #0B1320;
+  background-image:
+    linear-gradient(to right, rgba(244, 241, 234, 0.035) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(244, 241, 234, 0.035) 1px, transparent 1px);
+}
+
 /* Warm tactile stationery elevation */
 .shadow-pencily-soft {
   box-shadow: 0 2px 6px -1px rgba(15, 39, 71, 0.05), 0 12px 28px -14px rgba(15, 39, 71, 0.09);
 }
 
+.dark .shadow-pencily-soft {
+  box-shadow: 0 4px 14px -2px rgba(0, 0, 0, 0.35), 0 14px 32px -12px rgba(0, 0, 0, 0.45);
+}
+
 .shadow-pencily-hover:hover {
   box-shadow: 0 6px 16px -4px rgba(15, 39, 71, 0.09), 0 20px 36px -16px rgba(15, 39, 71, 0.14);
+}
+
+.dark .shadow-pencily-hover:hover {
+  box-shadow: 0 10px 24px -4px rgba(0, 0, 0, 0.5), 0 22px 40px -14px rgba(0, 0, 0, 0.6);
 }
 
 /* Shared Pencily AI Assistant & SAT Studio stationery surfaces (zero dots) */
@@ -126,6 +179,13 @@ body {
   background-size: 28px 28px;
 }
 
+.dark .pencily-studio-bg {
+  background-color: #0B1320;
+  background-image:
+    linear-gradient(to right, rgba(244, 241, 234, 0.04) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(244, 241, 234, 0.04) 1px, transparent 1px);
+}
+
 .pencily-lined-paper {
   background-color: #FFFDF8;
   background-image: repeating-linear-gradient(
@@ -135,10 +195,25 @@ body {
   );
 }
 
+.dark .pencily-lined-paper {
+  background-color: #111C2E;
+  background-image: repeating-linear-gradient(
+    transparent,
+    transparent 25px,
+    rgba(148, 163, 184, 0.14) 26px
+  );
+}
+
 .pencily-card {
   background-color: #FFFDF9;
   border: 1px solid #DFD0B7;
   box-shadow: 0 2px 0 0 #E7DAC4;
+}
+
+.dark .pencily-card {
+  background-color: #111C2E;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  box-shadow: 0 2px 0 0 rgba(0, 0, 0, 0.35);
 }
 
 @keyframes drawerSlideIn {

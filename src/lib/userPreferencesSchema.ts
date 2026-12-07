@@ -12,6 +12,8 @@ export interface UserPreferencesState {
   readNotificationIds: string[];
   hasSeenTour: boolean;
   language?: "vi" | "en";
+  theme?: "light" | "dark";
+  handle?: string;
   emailReminders: boolean;
   compactCalendar: boolean;
   sidebarCollapsed: boolean;
@@ -28,6 +30,8 @@ export interface UserPreferencesPatch {
   markReadIds?: string[];
   hasSeenTour?: boolean;
   language?: "vi" | "en";
+  theme?: "light" | "dark";
+  handle?: string;
   emailReminders?: boolean;
   compactCalendar?: boolean;
   sidebarCollapsed?: boolean;
@@ -134,16 +138,27 @@ export function sanitizeAssistantTurns(
   return out.slice(-maxItems);
 }
 
+export function sanitizeHandle(raw: unknown): string | undefined {
+  if (typeof raw !== "string") return undefined;
+  const trimmed = raw.trim().slice(0, 48);
+  return trimmed.length > 0 ? trimmed : "";
+}
+
 export function parseUserPreferences(raw: unknown): UserPreferencesState {
   const rec =
     raw && typeof raw === "object" ? (raw as Record<string, unknown>) : {};
   const language =
     rec.language === "vi" || rec.language === "en" ? rec.language : undefined;
+  const theme =
+    rec.theme === "light" || rec.theme === "dark" ? rec.theme : undefined;
+  const handle = sanitizeHandle(rec.handle);
 
   return {
     readNotificationIds: sanitizeIdList(rec.readNotificationIds, 120),
     hasSeenTour: rec.hasSeenTour === true,
     ...(language ? { language } : {}),
+    ...(theme ? { theme } : {}),
+    ...(handle !== undefined ? { handle } : {}),
     emailReminders:
       typeof rec.emailReminders === "boolean"
         ? rec.emailReminders
@@ -204,6 +219,12 @@ export function mergeUserPreferences(
       ? rec.language
       : current.language;
 
+  const theme =
+    rec.theme === "light" || rec.theme === "dark" ? rec.theme : current.theme;
+
+  const handlePatch = sanitizeHandle(rec.handle);
+  const handle = handlePatch !== undefined ? handlePatch : current.handle;
+
   const hasSeenTour =
     typeof rec.hasSeenTour === "boolean"
       ? current.hasSeenTour || rec.hasSeenTour
@@ -248,6 +269,8 @@ export function mergeUserPreferences(
     readNotificationIds,
     hasSeenTour,
     ...(language ? { language } : {}),
+    ...(theme ? { theme } : {}),
+    ...(handle !== undefined ? { handle } : {}),
     emailReminders,
     compactCalendar,
     sidebarCollapsed,

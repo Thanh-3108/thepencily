@@ -15,6 +15,7 @@ import {
   SATSection,
 } from '../types/sat';
 import { generateCalibratedReserveQuestion } from './satProceduralGenerator';
+import { createSeededRng, shufflePoolByFreshness } from './satQuestionSampler';
 
 /**
  * Official Digital SAT (College Board) Full-Scale Blueprint:
@@ -364,18 +365,25 @@ export function assembleAdaptiveModule(params: {
   bank: SATQuestion[];
   usedIds: Set<string>;
   seed: number;
+  attemptCounts?: ReadonlyMap<string, number>;
+  recentIds?: ReadonlySet<string>;
 }): AssembledModulePayload {
-  const { section, count, profile, bank, usedIds, seed } = params;
+  const { section, count, profile, bank, usedIds, seed, attemptCounts, recentIds } = params;
   const difficultySlots = buildDifficultyQuota(count, profile);
   const domainSlots = buildDomainSequence(section, count);
+  const rng = createSeededRng(seed);
 
-  // Available unused bank questions for this section, prioritizing imported questions first
-  const available = bank
-    .filter((q) => q.section === section && !usedIds.has(q.id))
-    .sort((a, b) => {
-      if (a.source !== b.source) return a.source === 'imported' ? -1 : 1;
-      return a.id.localeCompare(b.id);
-    });
+  // Seeded Fisher-Yates shuffle per freshness tier so pre-hydration matches module launch
+  // while every new test session draws genuinely varied questions.
+  const available = shufflePoolByFreshness(
+    bank.filter((q) => q.section === section && !usedIds.has(q.id)),
+    {
+      attemptCounts,
+      recentIds,
+      preferImported: true,
+      rng,
+    }
+  );
 
   const pickedIds = new Set<string>();
   const selected: SATQuestion[] = [];

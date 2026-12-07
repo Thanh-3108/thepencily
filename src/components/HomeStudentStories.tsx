@@ -60,14 +60,14 @@ export function HomeStudentStories() {
   const isVi = language === "vi";
 
   return (
-    <section id="doi-ngu" className="py-18 sm:py-24 bg-[#FAF7EE]">
+    <section id="doi-ngu" className="py-18 sm:py-24 bg-[#FAF7EE] dark:bg-[#0B1320]">
       <div className="max-w-6xl mx-auto px-5 sm:px-8 space-y-14">
         {/* Team Header */}
         <div className="max-w-2xl space-y-3">
-          <p className="text-xs font-semibold uppercase tracking-wider text-[#4F7ECB]">
+          <p className="text-xs font-semibold uppercase tracking-wider text-[#4F7ECB] dark:text-[#7DA4E6]">
             {isVi ? "Ban Điều Hành The Pencily" : "The Pencily Board of Directors"}
           </p>
-          <h2 className="font-editorial text-3xl sm:text-4xl font-bold text-[#0F2747] leading-[1.2] text-balance">
+          <h2 className="font-editorial text-3xl sm:text-4xl font-bold text-[#0F2747] dark:text-[#F4F1EA] leading-[1.2] text-balance">
             {isVi
               ? "Khởi xướng và vận hành bởi chính các bạn học sinh, sinh viên."
               : "Founded and operated by students."}
@@ -79,10 +79,10 @@ export function HomeStudentStories() {
           {BOARD_OF_DIRECTORS.map((member) => (
             <article
               key={member.id}
-              className="rounded-2xl bg-white border border-[#0F2747]/12 hover:border-[#0F2747]/35 overflow-hidden flex flex-col justify-between shadow-pencily-soft shadow-pencily-hover transition-all hover:-translate-y-0.5"
+              className="rounded-2xl bg-white dark:bg-[#111C2E] border border-[#0F2747]/12 dark:border-white/10 hover:border-[#0F2747]/35 dark:hover:border-white/25 overflow-hidden flex flex-col justify-between shadow-pencily-soft shadow-pencily-hover transition-all hover:-translate-y-0.5"
             >
               <div>
-                <div className="relative aspect-square w-full bg-[#FFF9EF] overflow-hidden border-b border-[#EFE7D5]">
+                <div className="relative aspect-square w-full bg-[#FFF9EF] dark:bg-[#162236] overflow-hidden border-b border-[#EFE7D5] dark:border-white/10">
                   <Image
                     src={member.image}
                     alt={member.name}
@@ -94,13 +94,13 @@ export function HomeStudentStories() {
 
                 <div className="p-5">
                   <div>
-                    <h3 className="font-editorial text-base font-bold text-[#0F2747]">
+                    <h3 className="font-editorial text-base font-bold text-[#0F2747] dark:text-[#F4F1EA]">
                       {member.name}
                     </h3>
-                    <p className="text-xs font-semibold text-[#4F7ECB] mt-0.5">
+                    <p className="text-xs font-semibold text-[#4F7ECB] dark:text-[#7DA4E6] mt-0.5">
                       {isVi ? member.roleVi : member.roleEn}
                     </p>
-                    <p className="text-[11px] text-[#64748B] mt-0.5">
+                    <p className="text-[11px] text-[#64748B] dark:text-[#94A3B8] mt-0.5">
                       {member.school}
                     </p>
                   </div>
@@ -111,7 +111,7 @@ export function HomeStudentStories() {
         </div>
 
         {/* Warm Navy & Gold Closing Band */}
-        <div className="rounded-2xl bg-[#0F2747] text-white p-8 sm:p-11 flex flex-col md:flex-row md:items-center justify-between gap-6 shadow-pencily-soft">
+        <div className="rounded-2xl bg-[#0F2747] dark:bg-[#162640] border border-transparent dark:border-white/12 text-white p-8 sm:p-11 flex flex-col md:flex-row md:items-center justify-between gap-6 shadow-pencily-soft">
           <div className="space-y-2 max-w-xl">
             <h3 className="font-editorial text-2xl sm:text-3xl font-bold text-white text-balance">
               {isVi

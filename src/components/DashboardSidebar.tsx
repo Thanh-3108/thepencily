@@ -109,7 +109,7 @@ export function DashboardSidebar({
   ) => (
     <div className="space-y-1">
       {!isCollapsed && (
-        <div className="px-3 pt-2 pb-1 text-[11px] font-semibold text-[#94A3B8]">
+        <div className="px-3 pt-2 pb-1 text-[11px] font-semibold text-[#94A3B8] dark:text-[#64748B]">
           {title}
         </div>
       )}
@@ -127,13 +127,15 @@ export function DashboardSidebar({
               isCollapsed ? "justify-center px-2 py-2.5" : "px-3 py-2.5 text-left"
             } ${
               active
-                ? "bg-[#FFF3D1]/75 text-[#0F2747] font-semibold border border-[#F7C644]/50"
-                : "text-[#384A61] hover:bg-[#FAF7EE] hover:text-[#0F2747] font-medium border border-transparent"
+                ? "bg-[#FFF3D1]/75 dark:bg-[#1E2E47] text-[#0F2747] dark:text-[#FFC83D] font-semibold border border-[#F7C644]/50 dark:border-[#FFC83D]/30"
+                : "text-[#384A61] dark:text-[#CBD5E1] hover:bg-[#FAF7EE] dark:hover:bg-[#162338] hover:text-[#0F2747] dark:hover:text-[#F4F1EA] font-medium border border-transparent"
             }`}
           >
             <Icon
               className={`w-[18px] h-[18px] shrink-0 ${
-                active ? "text-[#0F2747]" : "text-[#64748B]"
+                active
+                  ? "text-[#0F2747] dark:text-[#FFC83D]"
+                  : "text-[#64748B] dark:text-[#94A3B8]"
               }`}
             />
             {!isCollapsed && (
@@ -147,10 +149,10 @@ export function DashboardSidebar({
   );
 
   const sidebarContent = (
-    <div className="flex flex-col h-full bg-[#FFFDF8] border-r border-[#0F2747]/10 select-none">
+    <div className="flex flex-col h-full bg-[#FFFDF8] dark:bg-[#0F1A2C] border-r border-[#0F2747]/10 dark:border-[#24344D] select-none transition-colors">
       {/* Top Brand Header (Single link to Home, zero duplicate Home icon) */}
       <div
-        className={`h-16 px-4 border-b border-[#0F2747]/10 flex items-center shrink-0 ${
+        className={`h-16 px-4 border-b border-[#0F2747]/10 dark:border-[#24344D] flex items-center shrink-0 ${
           isCollapsed ? "justify-center" : "justify-between gap-2"
         }`}
       >
@@ -160,7 +162,7 @@ export function DashboardSidebar({
           title={isVi ? "Về trang chủ The Pencily" : "Back to The Pencily Home"}
         >
           {isCollapsed ? (
-            <span className="w-8 h-8 rounded-lg bg-[#0F2747] text-[#FFC83D] font-editorial font-bold text-base flex items-center justify-center">
+            <span className="w-8 h-8 rounded-lg bg-[#0F2747] dark:bg-[#FFC83D] text-[#FFC83D] dark:text-[#0F2747] font-editorial font-bold text-base flex items-center justify-center">
               P
             </span>
           ) : (
@@ -172,7 +174,7 @@ export function DashboardSidebar({
           <button
             type="button"
             onClick={onCloseMobile}
-            className="lg:hidden p-1.5 rounded-lg text-[#64748B] hover:text-[#0F2747] hover:bg-[#FAF7EE] cursor-pointer"
+            className="lg:hidden p-1.5 rounded-lg text-[#64748B] dark:text-[#94A3B8] hover:text-[#0F2747] dark:hover:text-[#F4F1EA] hover:bg-[#FAF7EE] dark:hover:bg-[#162338] cursor-pointer"
             aria-label={isVi ? "Đóng menu" : "Close sidebar"}
           >
             <X className="w-5 h-5" />
@@ -192,16 +194,16 @@ export function DashboardSidebar({
             href="/sat"
             onClick={() => onCloseMobile?.()}
             title={isCollapsed ? "Digital SAT Studio" : undefined}
-            className={`w-full flex items-center gap-3 rounded-xl transition-colors text-[#384A61] hover:bg-[#FAF7EE] hover:text-[#0F2747] font-medium border border-transparent ${
+            className={`w-full flex items-center gap-3 rounded-xl transition-colors text-[#384A61] dark:text-[#CBD5E1] hover:bg-[#FAF7EE] dark:hover:bg-[#162338] hover:text-[#0F2747] dark:hover:text-[#F4F1EA] font-medium border border-transparent ${
               isCollapsed ? "justify-center px-2 py-2.5" : "px-3 py-2.5"
             }`}
           >
-            <FileSpreadsheet className="w-[18px] h-[18px] shrink-0 text-[#4F7ECB]" />
+            <FileSpreadsheet className="w-[18px] h-[18px] shrink-0 text-[#4F7ECB] dark:text-[#7FA8EC]" />
             {!isCollapsed && (
               <span className="text-sm flex-1 truncate">Digital SAT</span>
             )}
             {!isCollapsed && (
-              <ExternalLink className="w-3.5 h-3.5 text-[#94A3B8] shrink-0" />
+              <ExternalLink className="w-3.5 h-3.5 text-[#94A3B8] dark:text-[#64748B] shrink-0" />
             )}
           </Link>
         )}
@@ -212,11 +214,11 @@ export function DashboardSidebar({
       </nav>
 
       {/* Desktop Collapse Toggle */}
-      <div className="hidden lg:flex p-3 border-t border-[#0F2747]/10 shrink-0">
+      <div className="hidden lg:flex p-3 border-t border-[#0F2747]/10 dark:border-[#24344D] shrink-0">
         <button
           type="button"
           onClick={onToggleCollapse}
-          className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-medium text-[#5A6C82] hover:text-[#0F2747] hover:bg-[#FAF7EE] transition-colors cursor-pointer ${
+          className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-medium text-[#5A6C82] dark:text-[#94A3B8] hover:text-[#0F2747] dark:hover:text-[#F4F1EA] hover:bg-[#FAF7EE] dark:hover:bg-[#162338] transition-colors cursor-pointer ${
             isCollapsed ? "justify-center" : ""
           }`}
           aria-label={
@@ -256,7 +258,7 @@ export function DashboardSidebar({
       {isMobileOpen && (
         <div className="lg:hidden fixed inset-0 z-50 flex">
           <div
-            className="fixed inset-0 bg-[#0F2747]/40 backdrop-blur-[2px]"
+            className="fixed inset-0 bg-[#0F2747]/40 dark:bg-black/60 backdrop-blur-[2px]"
             onClick={onCloseMobile}
             aria-hidden="true"
           />

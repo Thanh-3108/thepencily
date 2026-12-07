@@ -360,54 +360,115 @@ export function EditProfileModal({
   isOpen: boolean;
   onClose: () => void;
   initialData: { name: string; school: string; grade: string; discord: string };
-  onSave: (data: { name: string; school: string; grade: string; discord: string }) => void;
+  onSave: (data: {
+    name: string;
+    school: string;
+    grade: string;
+    discord: string;
+  }) => void | Promise<void>;
 }) {
   const { language } = usePencily();
   const isVi = language === "vi";
-  const [name, setName] = useState(initialData.name);
-  const [school, setSchool] = useState(initialData.school);
-  const [grade, setGrade] = useState(initialData.grade);
-  const [discord, setDiscord] = useState(initialData.discord);
+  const [name, setName] = useState(initialData.name || "");
+  const [school, setSchool] = useState(
+    initialData.school && initialData.school !== "Chưa cập nhật"
+      ? initialData.school
+      : ""
+  );
+  const [grade, setGrade] = useState(initialData.grade || "");
+  const [discord, setDiscord] = useState(
+    initialData.discord && initialData.discord !== "@pencily_student"
+      ? initialData.discord
+      : ""
+  );
+  const [saving, setSaving] = useState(false);
+  const [saveError, setSaveError] = useState<string | null>(null);
+
+  const syncSignature = isOpen
+    ? `${initialData.name}|${initialData.school}|${initialData.grade}|${initialData.discord}`
+    : "";
+  const [prevSyncSignature, setPrevSyncSignature] = useState(syncSignature);
+  if (syncSignature !== prevSyncSignature) {
+    setPrevSyncSignature(syncSignature);
+    if (isOpen) {
+      setName(initialData.name || "");
+      setSchool(
+        initialData.school && initialData.school !== "Chưa cập nhật"
+          ? initialData.school
+          : ""
+      );
+      setGrade(initialData.grade || "");
+      setDiscord(
+        initialData.discord && initialData.discord !== "@pencily_student"
+          ? initialData.discord
+          : ""
+      );
+      setSaveError(null);
+    }
+  }
 
   if (!isOpen) return null;
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!name.trim()) return;
-    onSave({
-      name: name.trim(),
-      school: school.trim(),
-      grade: grade.trim(),
-      discord: discord.trim(),
-    });
-    onClose();
+    if (!name.trim() || saving) return;
+    setSaving(true);
+    setSaveError(null);
+    try {
+      await onSave({
+        name: name.trim(),
+        school: school.trim(),
+        grade: grade.trim(),
+        discord: discord.trim(),
+      });
+      onClose();
+    } catch (err) {
+      setSaveError(
+        err instanceof Error
+          ? err.message
+          : isVi
+          ? "Không thể đồng bộ hồ sơ lên máy chủ. Vui lòng thử lại."
+          : "Could not sync profile to server. Please try again."
+      );
+    } finally {
+      setSaving(false);
+    }
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#0F2747]/50 backdrop-blur-xs animate-fadeIn">
-      <div className="relative w-full max-w-md bg-white border border-[#E6E1D6] rounded-2xl shadow-2xl p-6 sm:p-7 space-y-5 max-h-[90vh] overflow-y-auto">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#0F2747]/55 backdrop-blur-xs animate-fadeIn">
+      <div className="relative w-full max-w-md bg-white dark:bg-[#111C2E] border border-[#E6E1D6] dark:border-white/12 rounded-2xl shadow-2xl p-6 sm:p-7 space-y-5 max-h-[90vh] overflow-y-auto">
         <div className="flex items-start justify-between gap-3">
           <div>
-            <p className="text-xs font-bold uppercase tracking-wide text-[#4F7ECB]">
+            <p className="text-xs font-bold uppercase tracking-wide text-[#4F7ECB] dark:text-[#7DA4E6]">
               {isVi ? "Tài khoản" : "Account"}
             </p>
-            <h3 className="font-editorial text-2xl font-semibold text-[#0F2747] mt-0.5">
+            <h3 className="font-editorial text-2xl font-semibold text-[#0F2747] dark:text-[#F4F1EA] mt-0.5">
               {isVi ? "Chỉnh sửa hồ sơ" : "Edit Profile"}
             </h3>
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="p-1.5 rounded-lg text-[#64748B] hover:text-[#0F2747] hover:bg-[#FAF8F4] cursor-pointer"
+            className="p-1.5 rounded-lg text-[#64748B] dark:text-[#94A3B8] hover:text-[#0F2747] dark:hover:text-[#F4F1EA] hover:bg-[#FAF8F4] dark:hover:bg-white/10 cursor-pointer"
             aria-label="Đóng"
           >
             <X className="w-5 h-5" />
           </button>
         </div>
 
-        <form onSubmit={handleSubmit} className="space-y-4">
+        <form onSubmit={(e) => void handleSubmit(e)} className="space-y-4">
+          {saveError && (
+            <p
+              role="alert"
+              className="text-xs px-3 py-2 rounded-lg bg-rose-50 dark:bg-rose-950/50 border border-rose-200 dark:border-rose-500/30 text-rose-700 dark:text-rose-200"
+            >
+              {saveError}
+            </p>
+          )}
+
           <div>
-            <label className="block text-xs font-medium text-[#334155] mb-1">
+            <label className="block text-xs font-medium text-[#334155] dark:text-[#CBD5E1] mb-1">
               {isVi ? "Họ và tên *" : "Full Name *"}
             </label>
             <input
@@ -415,7 +476,7 @@ export function EditProfileModal({
               required
               value={name}
               onChange={(e) => setName(e.target.value)}
-              className="w-full px-3.5 py-2.5 rounded-xl border border-[#D8D1C4] focus:border-[#0F2747] focus:outline-none text-sm text-[#0F2747]"
+              className="w-full px-3.5 py-2.5 rounded-xl border border-[#D8D1C4] dark:border-white/15 bg-white dark:bg-[#0B1320] focus:border-[#0F2747] dark:focus:border-[#F7C644] focus:outline-none text-sm text-[#0F2747] dark:text-[#F4F1EA]"
             />
           </div>
 
@@ -429,7 +490,7 @@ export function EditProfileModal({
 
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="block text-xs font-medium text-[#334155] mb-1">
+              <label className="block text-xs font-medium text-[#334155] dark:text-[#CBD5E1] mb-1">
                 {isVi ? "Khối lớp" : "Grade"}
               </label>
               <input
@@ -437,12 +498,12 @@ export function EditProfileModal({
                 placeholder={isVi ? "Lớp 11 / 12" : "Grade 11 / 12"}
                 value={grade}
                 onChange={(e) => setGrade(e.target.value)}
-                className="w-full px-3.5 py-2.5 rounded-xl border border-[#D8D1C4] focus:border-[#0F2747] focus:outline-none text-sm text-[#0F2747]"
+                className="w-full px-3.5 py-2.5 rounded-xl border border-[#D8D1C4] dark:border-white/15 bg-white dark:bg-[#0B1320] focus:border-[#0F2747] dark:focus:border-[#F7C644] focus:outline-none text-sm text-[#0F2747] dark:text-[#F4F1EA]"
               />
             </div>
 
             <div>
-              <label className="block text-xs font-medium text-[#334155] mb-1">
+              <label className="block text-xs font-medium text-[#334155] dark:text-[#CBD5E1] mb-1">
                 {isVi ? "Biệt danh / Handle" : "Handle"}
               </label>
               <input
@@ -450,7 +511,7 @@ export function EditProfileModal({
                 placeholder="@username"
                 value={discord}
                 onChange={(e) => setDiscord(e.target.value)}
-                className="w-full px-3.5 py-2.5 rounded-xl border border-[#D8D1C4] focus:border-[#0F2747] focus:outline-none text-sm text-[#0F2747]"
+                className="w-full px-3.5 py-2.5 rounded-xl border border-[#D8D1C4] dark:border-white/15 bg-white dark:bg-[#0B1320] focus:border-[#0F2747] dark:focus:border-[#F7C644] focus:outline-none text-sm text-[#0F2747] dark:text-[#F4F1EA]"
               />
             </div>
           </div>
@@ -459,16 +520,26 @@ export function EditProfileModal({
             <button
               type="button"
               onClick={onClose}
-              className="px-4 py-2.5 rounded-xl border border-[#E6E1D6] text-xs font-medium text-[#475569] hover:bg-[#FAF8F4] cursor-pointer"
+              disabled={saving}
+              className="px-4 py-2.5 rounded-xl border border-[#E6E1D6] dark:border-white/15 text-xs font-medium text-[#475569] dark:text-[#CBD5E1] hover:bg-[#FAF8F4] dark:hover:bg-white/10 disabled:opacity-50 cursor-pointer"
             >
               {isVi ? "Hủy" : "Cancel"}
             </button>
             <button
               type="submit"
-              className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-xl bg-[#0F2747] hover:bg-[#1B3A63] text-white text-xs font-semibold cursor-pointer"
+              disabled={saving}
+              className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-xl bg-[#0F2747] dark:bg-[#F7C644] hover:bg-[#1B3A63] dark:hover:bg-[#F2B924] text-white dark:text-[#0B1320] text-xs font-semibold disabled:opacity-60 cursor-pointer"
             >
-              <Edit3 className="w-3.5 h-3.5 text-[#FFC83D]" />
-              <span>{isVi ? "Lưu thay đổi" : "Save Changes"}</span>
+              <Edit3 className="w-3.5 h-3.5 text-[#FFC83D] dark:text-[#0B1320]" />
+              <span>
+                {saving
+                  ? isVi
+                    ? "Đang lưu..."
+                    : "Saving..."
+                  : isVi
+                  ? "Lưu thay đổi"
+                  : "Save Changes"}
+              </span>
             </button>
           </div>
         </form>

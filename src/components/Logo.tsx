@@ -227,7 +227,7 @@ export function Logo({
       <div className="flex flex-col leading-none">
         <span
           className={`font-bold tracking-tight whitespace-nowrap ${textSize} ${
-            isLight ? "text-white" : "text-[#0F2747]"
+            isLight ? "text-white" : "text-[#0F2747] dark:text-[#F4F1EA]"
           }`}
         >
           The Pencily
@@ -235,7 +235,7 @@ export function Logo({
         {isFull && (
           <span
             className={`text-[10px] font-semibold tracking-widest uppercase mt-1 ${
-              isLight ? "text-amber-200" : "text-[#6B7A90]"
+              isLight ? "text-amber-200" : "text-[#6B7A90] dark:text-[#94A3B8]"
             }`}
           >
             Learn · Share · Grow

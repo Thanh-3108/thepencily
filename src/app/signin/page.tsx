@@ -37,7 +37,12 @@ function SignInContent() {
   const { isLoggedIn, language } = usePencily();
   const isVi = language === "vi";
 
-  const redirectParam = searchParams.get("redirect");
+  const rawRedirectParam = searchParams.get("redirect");
+  const redirectParam =
+    rawRedirectParam && rawRedirectParam.startsWith("/") && !rawRedirectParam.startsWith("//")
+      ? rawRedirectParam
+      : null;
+  const isTutorRedirect = Boolean(redirectParam?.includes("tab=become-tutor"));
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
@@ -142,13 +147,29 @@ function SignInContent() {
           <div className="p-7 sm:p-9 space-y-6">
           <div className="space-y-2">
             <p className="text-xs font-bold uppercase tracking-wide text-[#4F7ECB]">
-              {isVi ? "Cổng học sinh The Pencily" : "The Pencily Student Portal"}
+              {isTutorRedirect
+                ? isVi
+                  ? "Ứng tuyển Peer Tutor · The Pencily"
+                  : "Peer Tutor Application · The Pencily"
+                : isVi
+                ? "Cổng học sinh The Pencily"
+                : "The Pencily Student Portal"}
             </p>
             <h1 className="font-editorial text-2xl sm:text-3xl font-semibold text-[#0F2747]">
-              {isVi ? "Đăng nhập để bắt đầu học" : "Sign in to start learning"}
+              {isTutorRedirect
+                ? isVi
+                  ? "Đăng nhập để đăng ký Peer Tutor"
+                  : "Sign in to apply as a Peer Tutor"
+                : isVi
+                ? "Đăng nhập để bắt đầu học"
+                : "Sign in to start learning"}
             </h1>
             <p className="text-sm text-[#5A6C82] leading-relaxed">
-              {isVi
+              {isTutorRedirect
+                ? isVi
+                  ? "Đăng nhập nhanh với Google để vào trang đăng ký Peer Tutor trong Dashboard và nộp hồ sơ trực tuyến."
+                  : "Sign in with Google to open the Peer Tutor registration workspace inside your Dashboard."
+                : isVi
                 ? "Một chạm với tài khoản Google để tham gia phòng học Digital SAT & IELTS, tích lũy PP và xuất chứng nhận miễn phí."
                 : "One tap with Google to join Digital SAT & IELTS study rooms, earn PP, and export certificates — always free."}
             </p>

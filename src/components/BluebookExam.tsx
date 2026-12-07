@@ -41,6 +41,7 @@ import {
   buildAdaptiveTestPlan,
   determineAdaptiveRoute,
 } from '../utils/satAdaptiveEngine';
+import { buildAttemptCountMap } from '../utils/satQuestionSampler';
 import {
   createInitialProctorState,
   dismissPenaltyModal,
@@ -231,8 +232,19 @@ export const BluebookExam: React.FC<BluebookExamProps> = ({
   );
   const fullBankPool = allBankQuestions && allBankQuestions.length > 0 ? allBankQuestions : questions;
 
-  // Adaptive 4-Module MST state
-  const adaptiveSeedRef = useRef<number>(Math.floor(Date.now() % 1000000) + 17);
+  // Adaptive 4-Module MST state — fresh randomized seed per test session (lazily initialized outside render)
+  const adaptiveSeedRef = useRef<number>(0);
+  const getAdaptiveSeed = () => {
+    if (adaptiveSeedRef.current === 0) {
+      adaptiveSeedRef.current =
+        ((Date.now() ^ Math.floor(Math.random() * 0x7fffffff)) >>> 0) || 17;
+    }
+    return adaptiveSeedRef.current;
+  };
+  const historicalAttemptCounts = useMemo(
+    () => buildAttemptCountMap(existingAttempts),
+    [existingAttempts]
+  );
   const adaptiveUsedIdsRef = useRef<Set<string>>(new Set());
   const adaptiveBankUsedRef = useRef<number>(0);
   const adaptiveReserveUsedRef = useRef<number>(0);
@@ -1149,13 +1161,15 @@ export const BluebookExam: React.FC<BluebookExamProps> = ({
     if (!isAdaptiveSAT || !adaptivePlan || !onHydrateQuestions) return;
     if (phase !== 'checkin' && phase !== 'section-intro') return;
 
+    const sessionSeed = getAdaptiveSeed();
     const rwPreview = assembleAdaptiveModule({
       section: 'Reading and Writing',
       count: adaptivePlan.rwModule1Count,
       profile: 'routing',
       bank: fullBankPool,
       usedIds: new Set(),
-      seed: adaptiveSeedRef.current + 11,
+      seed: sessionSeed + 11,
+      attemptCounts: historicalAttemptCounts,
     });
     const mathPreview = assembleAdaptiveModule({
       section: 'Math',
@@ -1163,7 +1177,8 @@ export const BluebookExam: React.FC<BluebookExamProps> = ({
       profile: 'routing',
       bank: fullBankPool,
       usedIds: new Set(),
-      seed: adaptiveSeedRef.current + 33,
+      seed: sessionSeed + 33,
+      attemptCounts: historicalAttemptCounts,
     });
     const needIds = [...rwPreview.questions, ...mathPreview.questions]
       .filter((q) => q.needsHydration)
@@ -1204,7 +1219,8 @@ export const BluebookExam: React.FC<BluebookExamProps> = ({
       profile: 'routing',
       bank: fullBankPool,
       usedIds: adaptiveUsedIdsRef.current,
-      seed: adaptiveSeedRef.current + 11,
+      seed: getAdaptiveSeed() + 11,
+      attemptCounts: historicalAttemptCounts,
     });
     payload.questions.forEach((q) => adaptiveUsedIdsRef.current.add(q.id));
     adaptiveBankUsedRef.current += payload.bankUsed;
@@ -1223,7 +1239,8 @@ export const BluebookExam: React.FC<BluebookExamProps> = ({
       profile: 'routing',
       bank: fullBankPool,
       usedIds: adaptiveUsedIdsRef.current,
-      seed: adaptiveSeedRef.current + 33,
+      seed: getAdaptiveSeed() + 33,
+      attemptCounts: historicalAttemptCounts,
     });
     payload.questions.forEach((q) => adaptiveUsedIdsRef.current.add(q.id));
     adaptiveBankUsedRef.current += payload.bankUsed;
@@ -1354,7 +1371,8 @@ export const BluebookExam: React.FC<BluebookExamProps> = ({
         profile: decision.route,
         bank: fullBankPool,
         usedIds: adaptiveUsedIdsRef.current,
-        seed: adaptiveSeedRef.current + 22,
+        seed: getAdaptiveSeed() + 22,
+        attemptCounts: historicalAttemptCounts,
       });
       payload.questions.forEach((q) => adaptiveUsedIdsRef.current.add(q.id));
       adaptiveBankUsedRef.current += payload.bankUsed;
@@ -1386,7 +1404,8 @@ export const BluebookExam: React.FC<BluebookExamProps> = ({
         profile: decision.route,
         bank: fullBankPool,
         usedIds: adaptiveUsedIdsRef.current,
-        seed: adaptiveSeedRef.current + 44,
+        seed: getAdaptiveSeed() + 44,
+        attemptCounts: historicalAttemptCounts,
       });
       payload.questions.forEach((q) => adaptiveUsedIdsRef.current.add(q.id));
       adaptiveBankUsedRef.current += payload.bankUsed;

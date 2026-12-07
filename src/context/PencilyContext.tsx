@@ -155,6 +155,7 @@ export interface AutomationActivity {
 }
 
 export type AppLanguage = "vi" | "en";
+export type AppTheme = "light" | "dark";
 
 interface PencilyContextType {
   backendAuthenticated: boolean;
@@ -168,6 +169,9 @@ interface PencilyContextType {
 
   language: AppLanguage;
   setLanguage: (lang: AppLanguage) => void;
+  theme: AppTheme;
+  setTheme: (mode: AppTheme) => void;
+  toggleTheme: () => void;
   preferences: UserPreferencesState;
   updatePreferences: (patch: UserPreferencesPatch) => void;
   user: StudentUser;
@@ -185,7 +189,7 @@ interface PencilyContextType {
     avatar?: string;
   }) => void;
   logout: () => void;
-  updateUser: (data: Partial<StudentUser>) => void;
+  updateUser: (data: Partial<StudentUser>) => Promise<void>;
   completeProfile: (profile: { realName: string; displayName?: string; age?: number | string; school: string; grade: string; interests?: string[] }) => Promise<void>;
   addPoints: (amount: number, reason: string) => void;
   addLearningMinutes: (minutes: number) => void;
@@ -231,18 +235,51 @@ const initialUser: StudentUser = {
   points: 0, learningMinutes: 0, sessionsAttended: 0, rank: 0, badges: [],
   tutorProgress: { step1_registered: false, step2_syllabus: false, step3_mock: false, isVerifiedTutor: false },
 };
-function profileUser(profile: PlatformProfile): StudentUser {
-  return { ...initialUser, id: profile.id, name: profile.name, realName: profile.real_name,
-    age: profile.age ?? undefined, school: profile.school, grade: profile.grade, avatar: profile.avatar || profile.name.charAt(0),
-    platformRole: profile.role, role: profile.role === "admin" ? "Admin" : profile.role === "academic" ? "Academic" : profile.role === "tutor" ? "Peer Tutor" : "Học viên",
-    verified: profile.role !== "learner", points: profile.points, learningMinutes: profile.learning_minutes,
-    sessionsAttended: profile.sessions_attended, hasCompletedProfile: profile.has_completed_profile, interests: profile.interests,
-    tutorProgress: { step1_registered: profile.role !== "learner", step2_syllabus: false, step3_mock: false, isVerifiedTutor: profile.role === "tutor" || profile.role === "admin" },
+function profileUser(
+  profile: PlatformProfile,
+  extra?: { email?: string; isDiscordLinked?: boolean; handle?: string }
+): StudentUser {
+  const resolvedHandle = extra?.handle?.trim() || "";
+  return {
+    ...initialUser,
+    id: profile.id,
+    name: profile.name,
+    realName: profile.real_name,
+    age: profile.age ?? undefined,
+    school: profile.school || "Chưa cập nhật",
+    grade: profile.grade || "Học sinh",
+    handle: resolvedHandle || initialUser.handle,
+    discord: resolvedHandle,
+    email: extra?.email ?? "",
+    isDiscordLinked: extra?.isDiscordLinked,
+    avatar: profile.avatar || profile.name.charAt(0),
+    platformRole: profile.role,
+    role:
+      profile.role === "admin"
+        ? "Admin"
+        : profile.role === "academic"
+        ? "Academic"
+        : profile.role === "tutor"
+        ? "Peer Tutor"
+        : "Học viên",
+    verified: profile.role !== "learner",
+    points: profile.points,
+    learningMinutes: profile.learning_minutes,
+    sessionsAttended: profile.sessions_attended,
+    hasCompletedProfile: profile.has_completed_profile,
+    interests: profile.interests,
+    tutorProgress: {
+      step1_registered: profile.role !== "learner",
+      step2_syllabus: false,
+      step3_mock: false,
+      isVerifiedTutor: profile.role === "tutor" || profile.role === "admin",
+    },
   };
 }
 const PencilyContext = createContext<PencilyContextType | null>(null);
 export function PencilyProvider({ children }: { children: React.ReactNode }) {
   const [language, setLanguageState] = useState<AppLanguage>("vi");
+  const [theme, setThemeState] = useState<AppTheme>("light");
   const [preferences, setPreferencesState] = useState<UserPreferencesState>(() => ({
     ...DEFAULT_USER_PREFERENCES,
   }));
@@ -257,6 +294,13 @@ export function PencilyProvider({ children }: { children: React.ReactNode }) {
   const [activities] = useState<AutomationActivity[]>([]);
   const [ready, setReady] = useState(false);
   const [unreadNotifCount, setUnreadNotifCount] = useState<number>(0);
+
+  // Sync Tailwind dark class on <html> whenever theme changes
+  useEffect(() => {
+    if (typeof document === "undefined") return;
+    document.documentElement.classList.toggle("dark", theme === "dark");
+    document.documentElement.style.colorScheme = theme;
+  }, [theme]);
 
   // Dynamic Browser Tab Title:
   // "The Pencily" by default.
@@ -283,8 +327,15 @@ export function PencilyProvider({ children }: { children: React.ReactNode }) {
     );
   }, []);
   const refreshProfile = useCallback(async () => {
-    const result = await api<{ profile: PlatformProfile }>("/api/profile");
-    setUser(profileUser(result.profile)); setBackendAuthenticated(true);
+    const result = await api<{ profile: PlatformProfile; handle?: string }>("/api/profile");
+    setUser((prev) =>
+      profileUser(result.profile, {
+        email: prev.email,
+        isDiscordLinked: prev.isDiscordLinked,
+        handle: result.handle ?? prev.discord,
+      })
+    );
+    setBackendAuthenticated(true);
   }, []);
   useEffect(() => {
     queueMicrotask(() => {
@@ -292,11 +343,33 @@ export function PencilyProvider({ children }: { children: React.ReactNode }) {
         const lang = localStorage.getItem("pencily_lang"); if (lang === "vi" || lang === "en") setLanguageState(lang);
         const cachedPrefs = loadLocalUserPreferences();
         setPreferencesState(cachedPrefs);
+        const savedTheme = localStorage.getItem("pencily_theme");
+        const initialTheme: AppTheme =
+          savedTheme === "dark" || savedTheme === "light"
+            ? savedTheme
+            : cachedPrefs.theme === "dark" || cachedPrefs.theme === "light"
+            ? cachedPrefs.theme
+            : "light";
+        setThemeState(initialTheme);
         const saved: Partial<StudentUser> = JSON.parse(localStorage.getItem("pencily_user") || "{}");
-        // Cached data is presentation only. Never restore permissions or points from it.
-        setUser({ ...initialUser, name: saved.name || initialUser.name, realName: saved.realName,
-          school: saved.school || initialUser.school, grade: saved.grade || initialUser.grade, age: saved.age,
-          hasCompletedProfile: saved.hasCompletedProfile, interests: saved.interests });
+        // Cached data is presentation only. Never restore permissions or points from it,
+        // and never overwrite a real authenticated backend profile if already hydrated.
+        setUser((prev) =>
+          prev.id !== "user-new"
+            ? prev
+            : {
+                ...initialUser,
+                name: saved.name || initialUser.name,
+                realName: saved.realName,
+                school: saved.school || initialUser.school,
+                grade: saved.grade || initialUser.grade,
+                age: saved.age,
+                discord: saved.discord || "",
+                handle: saved.discord || saved.handle || initialUser.handle,
+                hasCompletedProfile: saved.hasCompletedProfile,
+                interests: saved.interests,
+              }
+        );
         const cachedPosts = JSON.parse(localStorage.getItem("pencily_posts") || "[]"); if (Array.isArray(cachedPosts)) setPosts(cachedPosts);
       } catch { /* Ignore invalid preview cache. */ }
       setReady(true);
@@ -322,9 +395,15 @@ export function PencilyProvider({ children }: { children: React.ReactNode }) {
         if (!active || version !== generation) return;
         if (!session) { setBackendAuthenticated(false); setAuthChecked(true); if (event === "SIGNED_OUT") { setUser(initialUser); setRegisteredClassIds([]); } return; }
         try {
-          const result = await api<{ profile: PlatformProfile }>("/api/profile");
+          const result = await api<{ profile: PlatformProfile; handle?: string }>("/api/profile");
           if (!active || version !== generation) return;
-          setUser({ ...profileUser(result.profile), email: session.user.email || "", isDiscordLinked: session.user.identities?.some((identity) => identity.provider === "discord") });
+          setUser(
+            profileUser(result.profile, {
+              email: session.user.email || "",
+              isDiscordLinked: session.user.identities?.some((identity) => identity.provider === "discord"),
+              handle: result.handle || "",
+            })
+          );
           setBackendAuthenticated(true);
           setAuthChecked(true);
         } catch (error) {
@@ -400,6 +479,20 @@ export function PencilyProvider({ children }: { children: React.ReactNode }) {
           localStorage.setItem("pencily_lang", prefs.language);
         } catch {}
       }
+      if (prefs.theme === "light" || prefs.theme === "dark") {
+        setThemeState(prefs.theme);
+        try {
+          localStorage.setItem("pencily_theme", prefs.theme);
+        } catch {}
+      }
+      if (typeof prefs.handle === "string") {
+        const syncedHandle = prefs.handle.trim();
+        setUser((prev) => ({
+          ...prev,
+          discord: syncedHandle,
+          handle: syncedHandle || prev.handle,
+        }));
+      }
       if (prefs.hasSeenTour) {
         try {
           localStorage.setItem("pencily_has_seen_tour", "true");
@@ -426,7 +519,11 @@ export function PencilyProvider({ children }: { children: React.ReactNode }) {
     if (!ready) return;
     const activeUserId = backendAuthenticated ? user.id : undefined;
     const onPrefsSync = () => {
-      setPreferencesState(loadLocalUserPreferences(activeUserId));
+      const synced = loadLocalUserPreferences(activeUserId);
+      setPreferencesState(synced);
+      if (synced.theme === "light" || synced.theme === "dark") {
+        setThemeState(synced.theme);
+      }
     };
     window.addEventListener(PENCILY_PREFS_SYNC_EVENT, onPrefsSync);
     window.addEventListener("storage", onPrefsSync);
@@ -450,6 +547,12 @@ export function PencilyProvider({ children }: { children: React.ReactNode }) {
         localStorage.setItem("pencily_lang", patch.language);
       } catch {}
     }
+    if (patch.theme === "light" || patch.theme === "dark") {
+      setThemeState(patch.theme);
+      try {
+        localStorage.setItem("pencily_theme", patch.theme);
+      } catch {}
+    }
     if (backendAuthenticated) {
       void pushServerPreferences(patch).then((synced) => {
         if (synced) {
@@ -462,13 +565,72 @@ export function PencilyProvider({ children }: { children: React.ReactNode }) {
   const setLanguage = (value: AppLanguage) => {
     updatePreferences({ language: value });
   };
+  const setTheme = useCallback(
+    (mode: AppTheme) => {
+      updatePreferences({ theme: mode });
+    },
+    [updatePreferences]
+  );
+  const toggleTheme = useCallback(() => {
+    setTheme(theme === "dark" ? "light" : "dark");
+  }, [setTheme, theme]);
   const logout = () => { void supabase?.auth.signOut().catch((error) => setApiNotice(error.message)); setBackendAuthenticated(false); setUser(initialUser); setRegisteredClassIds([]); document.cookie = "pencily_discord_user=; path=/; max-age=0"; };
-  const updateUser = (changes: Partial<StudentUser>) => {
-    const { name, realName, age, school, grade, avatar, interests } = changes;
-    const safe = Object.fromEntries(Object.entries({ name, realName, age, school, grade, avatar, interests }).filter(([,value]) => value !== undefined));
-    const next = { ...user, ...safe }; setUser(next);
-    if (backendAuthenticated && next.realName && next.school && next.age) {
-      void api<{ profile: PlatformProfile }>("/api/profile", { method: "PATCH", body: JSON.stringify({ name: next.name, realName: next.realName, age: next.age, school: next.school, grade: next.grade, interests: next.interests || [] }) }).then((result) => setUser(profileUser(result.profile))).catch((error) => setApiNotice(error.message));
+  const updateUser = async (changes: Partial<StudentUser>) => {
+    const { name, realName, age, school, grade, avatar, interests, discord, handle } = changes;
+    const resolvedHandle =
+      handle !== undefined ? handle : discord !== undefined ? discord : undefined;
+    const nextRealName =
+      realName !== undefined ? realName : name !== undefined ? name : user.realName || user.name;
+    const nextName = name !== undefined ? name : user.name;
+    const safe = Object.fromEntries(
+      Object.entries({
+        name: nextName,
+        realName: nextRealName,
+        age,
+        school,
+        grade,
+        avatar,
+        interests,
+        ...(resolvedHandle !== undefined
+          ? { discord: resolvedHandle, handle: resolvedHandle || initialUser.handle }
+          : {}),
+      }).filter(([, value]) => value !== undefined)
+    );
+    const next: StudentUser = { ...user, ...safe };
+    setUser(next);
+    try {
+      localStorage.setItem("pencily_user", JSON.stringify(next));
+    } catch {}
+
+    if (backendAuthenticated) {
+      try {
+        const result = await api<{ profile: PlatformProfile; handle?: string }>("/api/profile", {
+          method: "PATCH",
+          body: JSON.stringify({
+            name: next.name,
+            realName: next.realName || next.name,
+            ...(next.age !== undefined && next.age !== null && next.age !== ""
+              ? { age: Number(next.age) }
+              : {}),
+            school: next.school === "Chưa cập nhật" ? "" : next.school,
+            grade: next.grade,
+            interests: next.interests || [],
+            ...(resolvedHandle !== undefined ? { handle: resolvedHandle } : {}),
+          }),
+        });
+        setUser((prev) =>
+          profileUser(result.profile, {
+            email: prev.email,
+            isDiscordLinked: prev.isDiscordLinked,
+            handle: result.handle ?? prev.discord,
+          })
+        );
+      } catch (error) {
+        const msg =
+          error instanceof Error ? error.message : "Không thể đồng bộ hồ sơ lên máy chủ.";
+        setApiNotice(msg);
+        throw error;
+      }
     }
   };
   const completeProfile: PencilyContextType["completeProfile"] = async (profile) => {
@@ -491,7 +653,7 @@ export function PencilyProvider({ children }: { children: React.ReactNode }) {
 
     if (backendAuthenticated && supabase) {
       try {
-        const result = await api<{ profile: PlatformProfile }>("/api/profile", {
+        const result = await api<{ profile: PlatformProfile; handle?: string }>("/api/profile", {
           method: "PATCH",
           body: JSON.stringify({
             name: displayName,
@@ -502,7 +664,13 @@ export function PencilyProvider({ children }: { children: React.ReactNode }) {
             interests: profile.interests || [],
           }),
         });
-        setUser(profileUser(result.profile));
+        setUser((prev) =>
+          profileUser(result.profile, {
+            email: prev.email,
+            isDiscordLinked: prev.isDiscordLinked,
+            handle: result.handle ?? prev.discord,
+          })
+        );
       } catch (err) {
         console.warn("Backend profile update fallback:", err);
       }
@@ -621,7 +789,17 @@ export function PencilyProvider({ children }: { children: React.ReactNode }) {
   };
   const cancelClassRegistration = async (id: string) => { try { await cancelOnlineEnrollment(id); setRegisteredClassIds(await fetchStudentEnrollmentIds()); await refreshClasses(); } catch (error) { setApiNotice(error instanceof Error ? error.message : "Không thể hủy ghi danh."); } };
   const redeemReward = async (rewardId: string) => {
-    try { const result = await api<{ profile: PlatformProfile }>("/api/rewards", { method: "POST", body: JSON.stringify({ rewardId }) }); setUser(profileUser(result.profile)); return true; }
+    try {
+      const result = await api<{ profile: PlatformProfile }>("/api/rewards", { method: "POST", body: JSON.stringify({ rewardId }) });
+      setUser((prev) =>
+        profileUser(result.profile, {
+          email: prev.email,
+          isDiscordLinked: prev.isDiscordLinked,
+          handle: prev.discord,
+        })
+      );
+      return true;
+    }
     catch (error) { setApiNotice(error instanceof Error ? error.message : "Không thể đổi phần thưởng."); return false; }
   };
   const createPost: PencilyContextType["createPost"] = (input) => {
@@ -634,7 +812,7 @@ export function PencilyProvider({ children }: { children: React.ReactNode }) {
   const addCommentToPost = (id: string, value: string) => { if (!value.trim()) return; setPosts((previous) => previous.map((post) => post.id === id ? { ...post, commentsCount: post.commentsCount + 1, comments: [...(post.comments || []), { id: crypto.randomUUID(), text: value.trim(), authorName: user.name, createdAt: "Vừa xong" }] } : post)); };
   const requestClass: PencilyContextType["requestClass"] = (input) => setClassRequests((previous) => [{ id: crypto.randomUUID(), ...input, requesterName: input.requesterName || user.name, school: input.school || user.school, votes: 1, hasVoted: true, createdAt: "Vừa xong" }, ...previous]);
   const voteClassRequest = (id: string) => setClassRequests((previous) => previous.map((item) => item.id === id ? { ...item, hasVoted: !item.hasVoted, votes: item.votes + (item.hasVoted ? -1 : 1) } : item));
-  return <PencilyContext.Provider value={{ user, language, setLanguage, preferences, updatePreferences, isLoggedIn: backendAuthenticated, authChecked, backendAuthenticated, canHostClasses, isAdminUser,
+  return <PencilyContext.Provider value={{ user, language, setLanguage, theme, setTheme, toggleTheme, preferences, updatePreferences, isLoggedIn: backendAuthenticated, authChecked, backendAuthenticated, canHostClasses, isAdminUser,
     apiNotice, clearNotice: () => setApiNotice(""), refreshProfile, refreshClasses, redeemReward,
     loginWithDiscord, loginWithGoogle, loginWithCustomDatabase, logout, updateUser, completeProfile, addPoints, addLearningMinutes, advanceTutorStep,
     classes, addClass, deleteClass, registeredClassIds, registerClass, cancelClassRegistration, isRegistered: (id) => registeredClassIds.includes(id),

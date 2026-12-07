@@ -11,7 +11,10 @@ export default function AuthCallback() {
     const url = new URL(window.location.href);
     const code = url.searchParams.get("code");
     const nextParam = url.searchParams.get("next");
-    const safeNext = nextParam && nextParam.startsWith("/") ? nextParam : "/onboarding";
+    const safeNext =
+      nextParam && nextParam.startsWith("/") && !nextParam.startsWith("//")
+        ? nextParam
+        : "/onboarding";
     const isRecovery = url.searchParams.get("recovery") === "1";
 
     let active = true;
