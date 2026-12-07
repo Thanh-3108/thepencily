@@ -78,6 +78,146 @@ export interface PencilyAssistantDrawerProps {
   ) => void;
 }
 
+function renderInlineMarkdown(text: string): React.ReactNode[] {
+  const tokens: React.ReactNode[] = [];
+  const pattern = /(\*\*[^*]+\*\*|`[^`]+`|\*[^*\n]+\*|\[[^\]]+\]\((?:https?:\/\/|\/)[^)\s]+\))/g;
+  let lastIndex = 0;
+  let match: RegExpExecArray | null;
+  let keyIdx = 0;
+
+  while ((match = pattern.exec(text)) !== null) {
+    if (match.index > lastIndex) {
+      tokens.push(text.slice(lastIndex, match.index));
+    }
+    const token = match[0];
+    if (token.startsWith("**") && token.endsWith("**")) {
+      tokens.push(
+        <strong key={`md-${keyIdx++}`} className="font-semibold text-[#0F172A]">
+          {token.slice(2, -2)}
+        </strong>
+      );
+    } else if (token.startsWith("`") && token.endsWith("`")) {
+      tokens.push(
+        <code
+          key={`md-${keyIdx++}`}
+          className="px-1 py-0.5 rounded bg-[#142B44]/8 font-mono text-[11px] text-[#0F2747]"
+        >
+          {token.slice(1, -1)}
+        </code>
+      );
+    } else if (token.startsWith("*") && token.endsWith("*")) {
+      tokens.push(
+        <em key={`md-${keyIdx++}`} className="italic">
+          {token.slice(1, -1)}
+        </em>
+      );
+    } else if (token.startsWith("[")) {
+      const linkMatch = /^\[([^\]]+)\]\(((?:https?:\/\/|\/)[^)\s]+)\)$/.exec(token);
+      if (linkMatch) {
+        const isExternal = linkMatch[2].startsWith("http");
+        tokens.push(
+          <a
+            key={`md-${keyIdx++}`}
+            href={linkMatch[2]}
+            target={isExternal ? "_blank" : undefined}
+            rel={isExternal ? "noopener noreferrer" : undefined}
+            className="underline font-medium text-[#1D4ED8] hover:text-[#1E40AF]"
+          >
+            {linkMatch[1]}
+          </a>
+        );
+      } else {
+        tokens.push(token);
+      }
+    }
+    lastIndex = pattern.lastIndex;
+  }
+
+  if (lastIndex < text.length) {
+    tokens.push(text.slice(lastIndex));
+  }
+  return tokens;
+}
+
+function renderAssistantMarkdown(text: string): React.ReactNode {
+  const lines = text.replace(/\r\n/g, "\n").split("\n");
+  const blocks: React.ReactNode[] = [];
+  let listItems: string[] = [];
+  let listType: "ul" | "ol" | null = null;
+  let blockKey = 0;
+
+  const flushList = () => {
+    if (!listType || listItems.length === 0) return;
+    const Tag = listType;
+    blocks.push(
+      <Tag
+        key={`blk-${blockKey++}`}
+        className={`${listType === "ul" ? "list-disc" : "list-decimal"} pl-4 space-y-1 my-1`}
+      >
+        {listItems.map((item, idx) => (
+          <li key={idx} className="leading-relaxed">
+            {renderInlineMarkdown(item)}
+          </li>
+        ))}
+      </Tag>
+    );
+    listItems = [];
+    listType = null;
+  };
+
+  for (const rawLine of lines) {
+    const line = rawLine.trim();
+    if (!line) {
+      flushList();
+      continue;
+    }
+
+    const headingMatch = /^#{1,4}\s+(.+)$/.exec(line);
+    if (headingMatch) {
+      flushList();
+      blocks.push(
+        <h4
+          key={`blk-${blockKey++}`}
+          className="font-bold text-[#0F172A] text-[13px] pt-1.5 pb-0.5 first:pt-0"
+        >
+          {renderInlineMarkdown(headingMatch[1])}
+        </h4>
+      );
+      continue;
+    }
+
+    const ulMatch = /^[-*•]\s+(.+)$/.exec(line);
+    if (ulMatch) {
+      if (listType !== "ul") {
+        flushList();
+        listType = "ul";
+      }
+      listItems.push(ulMatch[1]);
+      continue;
+    }
+
+    const olMatch = /^\d+[.)]\s+(.+)$/.exec(line);
+    if (olMatch) {
+      if (listType !== "ol") {
+        flushList();
+        listType = "ol";
+      }
+      listItems.push(olMatch[1]);
+      continue;
+    }
+
+    flushList();
+    blocks.push(
+      <p key={`blk-${blockKey++}`} className="leading-relaxed">
+        {renderInlineMarkdown(line)}
+      </p>
+    );
+  }
+
+  flushList();
+  return <div className="space-y-1.5">{blocks}</div>;
+}
+
 export function PencilyAssistantLauncher({
   onClick,
 }: {
@@ -776,13 +916,13 @@ export const PencilyAssistantDrawer: React.FC<PencilyAssistantDrawerProps> = ({
                   />
                 )}
                 <div
-                  className={`rounded-2xl px-3.5 py-2.5 text-xs leading-relaxed whitespace-pre-wrap ${
+                  className={`rounded-2xl px-3.5 py-2.5 text-xs leading-relaxed ${
                     msg.role === "user"
-                      ? "bg-[#142B44] text-white rounded-tr-xs"
+                      ? "bg-[#142B44] text-white rounded-tr-xs whitespace-pre-wrap"
                       : "pencily-card text-[#142B44] rounded-tl-xs"
                   }`}
                 >
-                  {msg.text}
+                  {msg.role === "model" ? renderAssistantMarkdown(msg.text) : msg.text}
                 </div>
               </div>
 
