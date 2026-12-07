@@ -2196,14 +2196,18 @@ export const QuestionBankView: React.FC<QuestionBankViewProps> = ({
               )}
 
               {inspectedQuestion.promptRegions && inspectedQuestion.promptRegions.length > 0 ? (
-                <div className="bg-white border border-[#E5E9F2] rounded-lg p-3">
-                  <PdfRegionStack
-                    regions={inspectedQuestion.promptRegions}
-                    altPrefix={`Question ${inspectedQuestion.externalId} prompt`}
-                    scale={2.2}
-                    className="w-full object-contain rounded"
-                  />
-                </div>
+                <PdfRegionStack
+                  regions={inspectedQuestion.promptRegions}
+                  altPrefix={`Question ${inspectedQuestion.externalId} prompt`}
+                  scale={2.2}
+                  wrapperClassName="bg-white border border-[#E5E9F2] rounded-lg p-3"
+                  className="w-full object-contain rounded"
+                  fallback={
+                    inspectedQuestion.stem?.trim() ? (
+                      <p className="text-sm font-medium text-[#142B44]">{inspectedQuestion.stem}</p>
+                    ) : null
+                  }
+                />
               ) : (
                 <p className="text-sm font-medium text-[#142B44]">{inspectedQuestion.stem}</p>
               )}

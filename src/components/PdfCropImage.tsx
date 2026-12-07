@@ -7,6 +7,8 @@ interface PdfCropImageProps {
   alt: string;
   scale?: number;
   className?: string;
+  fallback?: React.ReactNode;
+  onStatusChange?: (status: 'loading' | 'loaded' | 'failed') => void;
   onLoadedUrl?: (url: string) => void;
   onClick?: (url: string) => void;
 }
@@ -16,6 +18,8 @@ export const PdfCropImage: React.FC<PdfCropImageProps> = ({
   alt,
   scale = 2.2,
   className = 'w-full object-contain rounded',
+  fallback = null,
+  onStatusChange,
   onLoadedUrl,
   onClick,
 }) => {
@@ -27,13 +31,17 @@ export const PdfCropImage: React.FC<PdfCropImageProps> = ({
   useEffect(() => {
     let active = true;
     setFailed(false);
+    setDataUrl(null);
+    onStatusChange?.('loading');
     void renderPdfRegionToDataUrl(region, scale).then((url) => {
       if (!active) return;
       if (url) {
         setDataUrl(url);
+        onStatusChange?.('loaded');
         onLoadedUrl?.(url);
       } else {
         setFailed(true);
+        onStatusChange?.('failed');
       }
     });
     return () => {
@@ -43,7 +51,7 @@ export const PdfCropImage: React.FC<PdfCropImageProps> = ({
   }, [regionKey]);
 
   if (failed) {
-    return null;
+    return <>{fallback}</>;
   }
 
   if (!dataUrl) {
@@ -71,6 +79,8 @@ interface PdfRegionStackProps {
   altPrefix: string;
   scale?: number;
   className?: string;
+  wrapperClassName?: string;
+  fallback?: React.ReactNode;
   onZoom?: (url: string) => void;
 }
 
@@ -79,9 +89,28 @@ export const PdfRegionStack: React.FC<PdfRegionStackProps> = ({
   altPrefix,
   scale = 2.2,
   className = 'w-full object-contain rounded',
+  wrapperClassName,
+  fallback = null,
   onZoom,
 }) => {
-  return (
+  const [failedIndices, setFailedIndices] = useState<Record<number, boolean>>({});
+  const stackKey = regions
+    .map((r) => `${r.pdfId}:${r.pageNumber}:${r.x}:${r.y}`)
+    .join('|');
+
+  useEffect(() => {
+    setFailedIndices({});
+  }, [stackKey]);
+
+  const allFailed =
+    regions.length === 0 ||
+    regions.every((_, idx) => Boolean(failedIndices[idx]));
+
+  if (allFailed) {
+    return <>{fallback}</>;
+  }
+
+  const content = (
     <div className="space-y-2">
       {regions.map((region, idx) => (
         <PdfCropImage
@@ -91,8 +120,17 @@ export const PdfRegionStack: React.FC<PdfRegionStackProps> = ({
           scale={scale}
           className={`${className}${onZoom ? ' cursor-zoom-in' : ''}`}
           onClick={onZoom}
+          onStatusChange={(status) => {
+            setFailedIndices((prev) => {
+              const isFailed = status === 'failed';
+              if (Boolean(prev[idx]) === isFailed) return prev;
+              return { ...prev, [idx]: isFailed };
+            });
+          }}
         />
       ))}
     </div>
   );
+
+  return wrapperClassName ? <div className={wrapperClassName}>{content}</div> : content;
 };

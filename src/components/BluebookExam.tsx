@@ -2893,14 +2893,37 @@ export const BluebookExam: React.FC<BluebookExamProps> = ({
 
               {/* Question Prompt Stem (renders crisp PDF vector/baked math crop when inline equations exist) */}
               {currentQuestion.promptRegions && currentQuestion.promptRegions.length > 0 ? (
-                <div className="border border-[#E5E9F2] rounded-lg bg-white p-3">
-                  <PdfRegionStack
-                    regions={currentQuestion.promptRegions}
-                    altPrefix={`Question ${currentIndex + 1} prompt`}
-                    className="w-full object-contain rounded"
-                    onZoom={(url) => setZoomedImageUrl(url)}
-                  />
-                </div>
+                <PdfRegionStack
+                  regions={currentQuestion.promptRegions}
+                  altPrefix={`Question ${currentIndex + 1} prompt`}
+                  wrapperClassName="border border-[#E5E9F2] rounded-lg bg-white p-3"
+                  className="w-full object-contain rounded"
+                  onZoom={(url) => setZoomedImageUrl(url)}
+                  fallback={
+                    isBakedPromptImage && currentQuestion.imageUrl ? (
+                      <div className="border border-[#E5E9F2] rounded-lg bg-white p-3">
+                        <img
+                          src={currentQuestion.imageUrl}
+                          alt={currentQuestion.imageAlt || `Question ${currentIndex + 1} prompt`}
+                          referrerPolicy="no-referrer"
+                          onClick={() => setZoomedImageUrl(currentQuestion.imageUrl || null)}
+                          className="w-full object-contain rounded cursor-zoom-in"
+                        />
+                      </div>
+                    ) : currentQuestion.stem?.trim() ? (
+                      <p
+                        data-highlightable="true"
+                        className="text-[16px] leading-[1.65] text-[#1A1D24] font-normal select-text"
+                      >
+                        {renderPassageWithHighlights(currentQuestion.stem, currentHighlights)}
+                      </p>
+                    ) : !hasStandaloneFigure ? (
+                      <div className="p-3.5 rounded-lg border border-amber-200 bg-amber-50/70 text-xs text-amber-900">
+                        Visual prompt for ID {currentQuestion.externalId} could not be rendered because the source PDF is not cached in this browser and no baked image is attached.
+                      </div>
+                    ) : null
+                  }
+                />
               ) : isBakedPromptImage && currentQuestion.imageUrl ? (
                 <div className="border border-[#E5E9F2] rounded-lg bg-white p-3">
                   <img
@@ -2979,18 +3002,27 @@ export const BluebookExam: React.FC<BluebookExamProps> = ({
                             {choice.label}
                           </span>
                           <span className="text-[15px] leading-[1.5] pt-0.5 flex-1 min-w-0">
-                            {choice.imageRegion ? (
-                              <PdfCropImage
-                                region={choice.imageRegion}
-                                alt={`Choice ${choice.label}`}
-                                className="max-h-28 max-w-full object-contain rounded mix-blend-multiply"
-                              />
-                            ) : choice.imageUrl ? (
+                            {choice.imageUrl ? (
                               <img
                                 src={choice.imageUrl}
                                 alt={`Choice ${choice.label}`}
                                 referrerPolicy="no-referrer"
                                 className="max-h-28 max-w-full object-contain rounded"
+                              />
+                            ) : choice.imageRegion ? (
+                              <PdfCropImage
+                                region={choice.imageRegion}
+                                alt={`Choice ${choice.label}`}
+                                className="max-h-28 max-w-full object-contain rounded mix-blend-multiply"
+                                fallback={
+                                  choice.text?.trim() ? (
+                                    choice.text
+                                  ) : (
+                                    <span className="text-xs italic text-slate-400">
+                                      Choice {choice.label} visual unavailable (PDF not cached)
+                                    </span>
+                                  )
+                                }
                               />
                             ) : (
                               choice.text
