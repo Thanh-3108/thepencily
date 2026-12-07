@@ -51,64 +51,157 @@ export async function chatWithPencilyAssistant(
     throw new PlatformError("Vui lòng nhập câu hỏi trước khi gửi.", 400);
   }
 
-  const ai = getGeminiClient();
-  const model = resolveGeminiModel(process.env.GEMINI_MODEL);
   const systemInstruction = buildPencilySystemPrompt(input);
+  const openAiMessages = [
+    { role: "system" as const, content: systemInstruction },
+    ...turns.map((turn) => ({
+      role: turn.role === "model" ? ("assistant" as const) : ("user" as const),
+      content: turn.text,
+    })),
+  ];
 
-  const contents = turns.map((turn) => ({
-    role: turn.role,
-    parts: [{ text: turn.text }],
-  }));
+  const groqKey = (process.env.GROQ_API_KEY || "").trim();
+  const geminiKey = (process.env.GEMINI_API_KEY || "").trim();
 
-  const config: Record<string, unknown> = {
-    systemInstruction,
+  type ProviderAttempt = {
+    name: string;
+    run: () => Promise<string>;
   };
-  if (!isGemini4Model(model)) {
-    config.temperature = 0.3;
-    config.maxOutputTokens = 1400;
-  }
 
-  try {
-    const response: GenerateContentResponse = await ai.models.generateContent({
-      model,
-      contents,
-      config,
+  const callOpenAiCompatible = async ({
+    url,
+    apiKey,
+    model,
+    timeoutMs,
+  }: {
+    url: string;
+    apiKey?: string;
+    model: string;
+    timeoutMs: number;
+  }): Promise<string> => {
+    const headers: Record<string, string> = {
+      "Content-Type": "application/json",
+    };
+    if (apiKey) {
+      headers.Authorization = `Bearer ${apiKey}`;
+    }
+
+    const res = await fetch(url, {
+      method: "POST",
+      headers,
+      body: JSON.stringify({
+        model,
+        messages: openAiMessages,
+        temperature: 0.3,
+        max_tokens: 1400,
+      }),
+      signal: AbortSignal.timeout(timeoutMs),
     });
 
-    const answer = (response.text ?? "").trim();
-    if (!answer) {
-      throw new PlatformError(
-        "AI chưa thể tạo phản hồi cho câu hỏi này. Hãy thử diễn đạt lại nhé.",
-        502
-      );
+    const rawText = await res.text();
+    if (!res.ok) {
+      throw new Error(`HTTP ${res.status}: ${rawText.slice(0, 200)}`);
     }
-    return answer;
-  } catch (error) {
-    if (error instanceof PlatformError) throw error;
-    const message = error instanceof Error ? error.message : String(error);
-    if (/429|RESOURCE_EXHAUSTED|quota/i.test(message)) {
-      throw new PlatformError(
-        "Trợ lý AI đang tạm hết hạn mức. Vui lòng thử lại sau ít phút.",
-        429
-      );
+
+    try {
+      const data = JSON.parse(rawText) as {
+        choices?: Array<{ message?: { content?: string } }>;
+      };
+      const content = (data.choices?.[0]?.message?.content ?? "").trim();
+      if (content) return content;
+    } catch {
+      // Pollinations may occasionally return plain text directly
+      const trimmed = rawText.trim();
+      if (trimmed && !trimmed.startsWith("<")) return trimmed;
     }
-    if (/403|PERMISSION_DENIED|API_KEY_INVALID|401/i.test(message)) {
-      throw new PlatformError(
-        "Không thể xác thực khóa Gemini API trên server.",
-        503
-      );
+
+    throw new Error("Empty response from AI provider");
+  };
+
+  const providers: ProviderAttempt[] = [];
+
+  // Priority 1: Groq Free Tier (fast Llama 3.3 70B)
+  if (groqKey) {
+    const groqModel = (process.env.GROQ_MODEL || "llama-3.3-70b-versatile").trim();
+    providers.push({
+      name: "groq",
+      run: () =>
+        callOpenAiCompatible({
+          url: "https://api.groq.com/openai/v1/chat/completions",
+          apiKey: groqKey,
+          model: groqModel,
+          timeoutMs: 20_000,
+        }),
+    });
+  }
+
+  // Priority 2: Pollinations.ai (zero-key free fallback)
+  providers.push({
+    name: "pollinations",
+    run: () =>
+      callOpenAiCompatible({
+        url: "https://text.pollinations.ai/openai",
+        model: (process.env.POLLINATIONS_MODEL || "openai").trim(),
+        timeoutMs: 25_000,
+      }),
+  });
+
+  // Priority 3: Gemini (optional backup if GEMINI_API_KEY is configured)
+  if (geminiKey) {
+    providers.push({
+      name: "gemini",
+      run: async () => {
+        const ai = getGeminiClient();
+        const model = resolveGeminiModel(process.env.GEMINI_MODEL);
+        const contents = turns.map((turn) => ({
+          role: turn.role,
+          parts: [{ text: turn.text }],
+        }));
+        const config: Record<string, unknown> = {
+          systemInstruction,
+        };
+        if (!isGemini4Model(model)) {
+          config.temperature = 0.3;
+          config.maxOutputTokens = 1400;
+        }
+        const response: GenerateContentResponse = await ai.models.generateContent({
+          model,
+          contents,
+          config,
+        });
+        const answer = (response.text ?? "").trim();
+        if (!answer) {
+          throw new Error("Empty response from Gemini");
+        }
+        return answer;
+      },
+    });
+  }
+
+  let sawRateLimit = false;
+  for (const provider of providers) {
+    try {
+      const answer = await provider.run();
+      if (answer) return answer;
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error);
+      if (/429|RESOURCE_EXHAUSTED|quota|rate/i.test(message)) {
+        sawRateLimit = true;
+      }
+      console.warn(`[AI failover] ${provider.name} failed, trying next:`, message);
     }
-    if (/404|NOT_FOUND/i.test(message)) {
-      throw new PlatformError(
-        "Cấu hình model AI trên server không hợp lệ.",
-        502
-      );
-    }
+  }
+
+  if (sawRateLimit) {
     throw new PlatformError(
-      "Không thể kết nối tới dịch vụ AI lúc này. Vui lòng thử lại sau.",
-      502
+      "Trợ lý AI đang tạm quá tải lượt truy cập. Vui lòng thử lại sau ít phút.",
+      429
     );
   }
+  throw new PlatformError(
+    "Không thể kết nối tới các máy chủ AI lúc này. Vui lòng thử lại sau.",
+    502
+  );
 }
 
 export async function askPencily(
