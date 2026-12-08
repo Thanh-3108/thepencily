@@ -157,102 +157,134 @@ export function LeadershipTeam() {
           <h3 className="text-2xl font-poppins font-black text-[#0F2747] text-center mb-8">
             Board of Directors
           </h3>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            {boardOfDirectors.map((member) => (
-              <div
-                key={member.role}
-                className="bg-white rounded-md border-2 border-slate-300 p-6 shadow-xs hover:border-[#0F2747] hover:shadow-md transition-all flex flex-col justify-between"
-              >
-                <div>
-                  <div className="flex items-start gap-4 mb-4">
-                    {member.image ? (
-                      <div className="w-14 h-14 rounded-sm border-2 border-[#0F2747] bg-[#FAF7F2] shrink-0 overflow-hidden relative shadow-2xs">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 pt-3">
+            {boardOfDirectors.map((member, idx) => {
+              const tiltClass =
+                idx === 0
+                  ? "-rotate-1.5"
+                  : idx === 1
+                    ? "rotate-1"
+                    : idx === 2
+                      ? "-rotate-1"
+                      : "rotate-1.5";
+              return (
+                <div
+                  key={member.role}
+                  className={`group relative bg-white rounded-xl border border-stone-200/90 p-3.5 pb-4 shadow-[0_10px_28px_-12px_rgba(15,39,71,0.18)] hover:rotate-0 hover:-translate-y-1.5 hover:shadow-[0_18px_36px_-14px_rgba(15,39,71,0.24)] transition-all duration-300 flex flex-col justify-between ${tiltClass}`}
+                >
+                  {/* Signature Stationery Accents (Crown / Masking Tape / Editorial Sparks) */}
+                  {idx === 0 && (
+                    <svg
+                      viewBox="0 0 36 26"
+                      fill="none"
+                      aria-hidden="true"
+                      className="w-8 h-6 -rotate-12 absolute -top-3.5 -left-2.5 drop-shadow-xs pointer-events-none"
+                    >
+                      <path
+                        d="M3 21 L5 7 L13 14 L18 4 L23 14 L31 7 L33 21 Z"
+                        fill="#FDE68A"
+                        stroke="#F59E0B"
+                        strokeWidth="2"
+                        strokeLinejoin="round"
+                      />
+                    </svg>
+                  )}
+                  {idx === 1 && (
+                    <span
+                      aria-hidden="true"
+                      className="w-14 h-5 bg-[#FCD34D]/85 rounded-[2px] shadow-2xs -rotate-2 absolute -top-2.5 left-1/2 -translate-x-1/2 pointer-events-none"
+                    />
+                  )}
+                  {idx === 2 && (
+                    <span
+                      aria-hidden="true"
+                      className="w-14 h-5 bg-[#93B4E8]/85 rounded-[2px] shadow-2xs rotate-2 absolute -top-2.5 left-1/2 -translate-x-1/2 pointer-events-none"
+                    />
+                  )}
+                  {idx === 3 && (
+                    <svg
+                      viewBox="0 0 28 28"
+                      fill="none"
+                      aria-hidden="true"
+                      className="w-7 h-7 absolute -top-3 -right-2.5 pointer-events-none"
+                    >
+                      <path
+                        d="M14 2 L16.5 11.5 L26 14 L16.5 16.5 L14 26 L11.5 16.5 L2 14 L11.5 11.5 Z"
+                        fill="#F7C644"
+                        stroke="#0F2747"
+                        strokeWidth="1.6"
+                        strokeLinejoin="round"
+                      />
+                    </svg>
+                  )}
+
+                  <div>
+                    {/* Polaroid Square Photo */}
+                    <div className="relative aspect-square w-full rounded-lg overflow-hidden bg-[#FAF7F2] border border-stone-200 mb-3.5">
+                      {member.image ? (
                         <Image
                           src={member.image}
                           alt={`${member.name} - ${member.role}`}
                           fill
                           className="object-cover"
-                          sizes="56px"
+                          sizes="(max-width: 640px) 90vw, (max-width: 1024px) 45vw, 240px"
                         />
-                      </div>
-                    ) : (
-                      <div className="w-14 h-14 rounded-sm bg-[#0F2747] text-[#FFC83D] border-2 border-[#0F2747] font-black text-base flex items-center justify-center shrink-0 shadow-2xs">
-                        {member.initials}
-                      </div>
-                    )}
+                      ) : (
+                        <div className="w-full h-full bg-[#0F2747] text-[#FFC83D] font-black text-2xl flex items-center justify-center">
+                          {member.initials}
+                        </div>
+                      )}
+                    </div>
 
-                    <div className="flex-1 min-w-0">
-                      <div className="flex flex-wrap items-center justify-between gap-1 mb-1">
-                        <span className="text-[10px] font-black uppercase px-2 py-0.5 rounded-xs bg-[#FFC83D]/30 text-[#0F2747] border border-[#FFC83D]">
-                          {member.badge}
-                        </span>
-                        <span className="text-[11px] font-bold text-slate-500">
-                          {member.role}
-                        </span>
-                      </div>
-
-                      <h4 className="font-poppins font-bold text-lg text-[#0F2747] truncate">
+                    {/* Polaroid Caption */}
+                    <div className="px-1 space-y-1">
+                      <h4 className="font-editorial italic font-bold text-lg text-[#0F2747] leading-snug">
                         {member.name}
                       </h4>
+                      <p className="text-xs font-semibold text-[#384A61] leading-snug">
+                        {member.title}
+                      </p>
+                      <p className="text-[11px] text-[#64748B] leading-snug">
+                        {member.school}
+                      </p>
                     </div>
                   </div>
 
-                  <div className="flex items-center gap-2 px-3 py-1.5 rounded-xs bg-[#FAF7F2] border border-slate-200 mb-3 text-xs text-slate-700">
-                    <GraduationCap className="w-4 h-4 text-[#4F7ECB] shrink-0" />
-                    <span className="font-bold text-[#0F2747]">{member.level}</span>
-                    <span className="text-slate-300">|</span>
-                    <span className="truncate">{member.school}</span>
+                  {/* Compact Contact Pills */}
+                  <div className="mt-3 pt-2.5 border-t border-stone-100 flex flex-wrap gap-1.5 text-[11px] px-1">
+                    {member.facebook && (
+                      <a
+                        href={member.facebook.url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-blue-50 hover:bg-blue-100 text-[#1877F2] border border-blue-200/80 transition font-medium"
+                      >
+                        <FacebookLogo className="w-3 h-3" />
+                        <span>{member.facebook.label}</span>
+                      </a>
+                    )}
+
+                    {member.discord && (
+                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-[#5865F2]/10 text-[#5865F2] border border-[#5865F2]/25 font-medium">
+                        <DiscordLogo className="w-3 h-3" />
+                        <span>@{member.discord}</span>
+                      </span>
+                    )}
+
+                    {member.email && (
+                      <a
+                        href={`mailto:${member.email}`}
+                        title={member.email}
+                        className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-stone-50 hover:bg-stone-100 text-[#0F2747] border border-stone-200 transition font-medium"
+                      >
+                        <Mail className="w-3 h-3 text-[#4F7ECB]" />
+                        <span>Email</span>
+                      </a>
+                    )}
                   </div>
-
-                  <p className="text-xs sm:text-sm text-slate-600 leading-relaxed mb-4">
-                    {member.desc}
-                  </p>
                 </div>
-
-                <div className="pt-3 border-t border-slate-100 flex flex-wrap gap-2 text-xs">
-                  {member.email && (
-                    <a
-                      href={`mailto:${member.email}`}
-                      title={member.email}
-                      className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xs bg-slate-50 hover:bg-slate-100 text-[#0F2747] border border-slate-200 transition font-medium"
-                    >
-                      <Mail className="w-3.5 h-3.5 text-[#4F7ECB]" />
-                      <span className="max-w-[160px] truncate">{member.email}</span>
-                    </a>
-                  )}
-
-                  {member.phone && (
-                    <a
-                      href={`tel:${member.phone}`}
-                      className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xs bg-slate-50 hover:bg-slate-100 text-[#0F2747] border border-slate-200 transition font-medium"
-                    >
-                      <Phone className="w-3.5 h-3.5 text-emerald-600" />
-                      <span>{member.phone}</span>
-                    </a>
-                  )}
-
-                  {member.facebook && (
-                    <a
-                      href={member.facebook.url}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xs bg-blue-50 hover:bg-blue-100 text-[#1877F2] border border-blue-200 transition font-medium"
-                    >
-                      <FacebookLogo className="w-3.5 h-3.5" />
-                      <span>{member.facebook.label}</span>
-                      <ExternalLink className="w-3 h-3 opacity-60" />
-                    </a>
-                  )}
-
-                  {member.discord && (
-                    <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xs bg-[#5865F2]/10 text-[#5865F2] border border-[#5865F2]/30 font-medium">
-                      <DiscordLogo className="w-3.5 h-3.5" />
-                      <span>@{member.discord}</span>
-                    </div>
-                  )}
-                </div>
-              </div>
-            ))}
+              );
+            })}
           </div>
         </div>
 

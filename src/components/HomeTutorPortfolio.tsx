@@ -89,7 +89,7 @@ export function HomeTutorPortfolio({ onOpenTutorModal }: HomeTutorPortfolioProps
           </div>
 
           {/* Right Column: Official Certificate of Completion Preview */}
-          <div className="lg:col-span-6">
+          <div className="lg:col-span-6 space-y-2.5">
             <div className="relative overflow-hidden rounded-2xl bg-white dark:bg-[#111C2E] border border-[#0F2747]/15 dark:border-white/12 p-2.5 sm:p-3 shadow-pencily-soft">
               <img
                 src="/assets/pencily/tutor-certificate-sample.jpg"
@@ -101,6 +101,11 @@ export function HomeTutorPortfolio({ onOpenTutorModal }: HomeTutorPortfolioProps
                 className="w-full h-auto rounded-xl object-contain block"
               />
             </div>
+            <p className="text-xs text-[#5A6C82] dark:text-[#94A3B8] text-center px-2 leading-relaxed">
+              {isVi
+                ? "Mẫu chứng nhận hoạt động — Peer Tutor có thể yêu cầu xuất file PDF ghi chi tiết giờ giảng dạy."
+                : "Activity Certificate sample — Peer Tutors can request a detailed PDF record of teaching hours."}
+            </p>
           </div>
         </div>
       </div>

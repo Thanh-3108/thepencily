@@ -2,7 +2,7 @@
 
 import React from "react";
 import Link from "next/link";
-import { ArrowUpRight, Check } from "lucide-react";
+import { ArrowRight, Check } from "lucide-react";
 import { usePencily } from "@/context/PencilyContext";
 
 interface ProgramTrack {
@@ -132,9 +132,135 @@ const PROGRAMS: ProgramItem[] = [
   },
 ];
 
+function SatCalculatorDoodle({ className = "" }: { className?: string }) {
+  return (
+    <svg
+      viewBox="0 0 120 120"
+      fill="none"
+      xmlns="http://www.w3.org/2000/svg"
+      className={className}
+      aria-hidden="true"
+    >
+      <rect
+        x="24"
+        y="14"
+        width="72"
+        height="92"
+        rx="12"
+        transform="rotate(-5 60 60)"
+        fill="#FFFFFF"
+        stroke="#0F2747"
+        strokeWidth="2.4"
+      />
+      <rect
+        x="33"
+        y="24"
+        width="52"
+        height="28"
+        rx="5"
+        transform="rotate(-5 59 38)"
+        fill="#F1F5F9"
+        stroke="#0F2747"
+        strokeWidth="1.8"
+      />
+      {/* Axes & Parabola */}
+      <path
+        d="M39 40 L78 36 M58 27 L60 49"
+        stroke="#94A3B8"
+        strokeWidth="1.2"
+        strokeDasharray="2 2"
+      />
+      <path
+        d="M42 46 Q58 24 76 43"
+        stroke="#0F2747"
+        strokeWidth="2"
+        strokeLinecap="round"
+        fill="none"
+      />
+      <circle cx="58.5" cy="34" r="2.5" fill="#F7C644" />
+      {/* Keys */}
+      <g transform="rotate(-5 60 60)">
+        <rect x="35" y="61" width="11" height="9" rx="2.5" fill="#FFFFFF" stroke="#0F2747" strokeWidth="1.8" />
+        <rect x="50" y="61" width="11" height="9" rx="2.5" fill="#FFFFFF" stroke="#0F2747" strokeWidth="1.8" />
+        <rect x="65" y="61" width="11" height="9" rx="2.5" fill="#FFFFFF" stroke="#0F2747" strokeWidth="1.8" />
+        <rect x="80" y="61" width="9" height="9" rx="2.5" fill="#4F7ECB" stroke="#0F2747" strokeWidth="1.8" />
+
+        <rect x="35" y="74" width="11" height="9" rx="2.5" fill="#FFFFFF" stroke="#0F2747" strokeWidth="1.8" />
+        <rect x="50" y="74" width="11" height="9" rx="2.5" fill="#FFFFFF" stroke="#0F2747" strokeWidth="1.8" />
+        <rect x="65" y="74" width="11" height="9" rx="2.5" fill="#FFFFFF" stroke="#0F2747" strokeWidth="1.8" />
+        <rect x="80" y="74" width="9" height="9" rx="2.5" fill="#FFFFFF" stroke="#0F2747" strokeWidth="1.8" />
+
+        <rect x="35" y="87" width="11" height="9" rx="2.5" fill="#FFFFFF" stroke="#0F2747" strokeWidth="1.8" />
+        <rect x="50" y="87" width="11" height="9" rx="2.5" fill="#FFFFFF" stroke="#0F2747" strokeWidth="1.8" />
+        <rect x="65" y="87" width="11" height="9" rx="2.5" fill="#FFFFFF" stroke="#0F2747" strokeWidth="1.8" />
+        <rect x="80" y="87" width="9" height="9" rx="2.5" fill="#F7C644" stroke="#0F2747" strokeWidth="1.8" />
+      </g>
+      {/* Sparkle */}
+      <path
+        d="M105 30 L107 35 L112 37 L107 39 L105 44 L103 39 L98 37 L103 35 Z"
+        fill="#F7C644"
+        stroke="#0F2747"
+        strokeWidth="1.4"
+      />
+    </svg>
+  );
+}
+
+function IeltsTowerBookDoodle({ className = "" }: { className?: string }) {
+  return (
+    <svg
+      viewBox="0 0 120 110"
+      fill="none"
+      xmlns="http://www.w3.org/2000/svg"
+      className={className}
+      aria-hidden="true"
+    >
+      {/* Clock Tower (Big Ben style) */}
+      <path d="M74 34 L86 14 L98 34 Z" fill="#FFFFFF" stroke="#0F2747" strokeWidth="2.2" strokeLinejoin="round" />
+      <path d="M86 9 L86 14" stroke="#0F2747" strokeWidth="2" strokeLinecap="round" />
+      <rect x="74" y="34" width="24" height="24" fill="#FFFFFF" stroke="#0F2747" strokeWidth="2.2" />
+      <circle cx="86" cy="46" r="7.5" fill="#FFF2B2" stroke="#0F2747" strokeWidth="1.8" />
+      <path d="M86 41.5 V46 L89.5 47.5" stroke="#0F2747" strokeWidth="1.6" strokeLinecap="round" />
+      <rect x="76" y="58" width="20" height="36" fill="#FFFFFF" stroke="#0F2747" strokeWidth="2.2" />
+      <path d="M82 65 V87 M90 65 V87" stroke="#94A3B8" strokeWidth="1.4" strokeLinecap="round" />
+
+      {/* Open Academic Notebook */}
+      <path
+        d="M18 54 C28 50, 38 51, 46 56 L46 92 C38 88, 28 87, 18 90 Z"
+        fill="#FFFFFF"
+        stroke="#0F2747"
+        strokeWidth="2.2"
+        strokeLinejoin="round"
+      />
+      <path
+        d="M74 54 C64 50, 54 51, 46 56 L46 92 C54 88, 64 87, 74 90 Z"
+        fill="#FFFFFF"
+        stroke="#0F2747"
+        strokeWidth="2.2"
+        strokeLinejoin="round"
+      />
+      <path d="M25 64 L38 62 M25 72 L38 70 M25 80 L35 78" stroke="#4F7ECB" strokeWidth="1.8" strokeLinecap="round" />
+      <path d="M53 62 L66 64 M53 70 L66 72 M53 78 L63 80" stroke="#94A3B8" strokeWidth="1.6" strokeLinecap="round" />
+
+      {/* Listening waves + Sparkle */}
+      <path d="M26 36 C31 32, 37 32, 42 36" stroke="#4F7ECB" strokeWidth="2" strokeLinecap="round" />
+      <path d="M29 41 C32.5 38.5, 35.5 38.5, 39 41" stroke="#4F7ECB" strokeWidth="1.8" strokeLinecap="round" />
+      <path
+        d="M57 22 L59 26 L63 28 L59 30 L57 34 L55 30 L51 28 L55 26 Z"
+        fill="#F7C644"
+        stroke="#0F2747"
+        strokeWidth="1.3"
+      />
+    </svg>
+  );
+}
+
 export function HomePrograms() {
   const { language } = usePencily();
   const isVi = language === "vi";
+
+  const sat = PROGRAMS[0];
+  const ielts = PROGRAMS[1];
 
   return (
     <section
@@ -153,101 +279,176 @@ export function HomePrograms() {
           </h2>
         </div>
 
-        {/* Clean 2-Column Signature Pencily Cards */}
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-          {PROGRAMS.map((prog) => {
-            const highlights = isVi ? prog.highlightsVi : prog.highlightsEn;
-            const isSat = prog.id === "sat";
-            return (
-              <div
-                key={prog.id}
-                className="group relative overflow-hidden rounded-2xl bg-white dark:bg-[#111C2E] border border-[#0F2747]/12 dark:border-white/10 hover:border-[#0F2747]/35 dark:hover:border-white/25 p-7 sm:p-8 flex flex-col justify-between gap-7 shadow-pencily-soft shadow-pencily-hover transition-all hover:-translate-y-0.5"
-              >
-                <div
-                  className={`absolute top-0 inset-x-0 h-1.5 ${
-                    isSat ? "bg-[#FFC83D]" : "bg-[#4F7ECB]"
-                  }`}
-                />
+        {/* 2-Column Editorial Programme Cards */}
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
+          {/* PROGRAMME 01 · DIGITAL SAT (Warm Yellow) */}
+          <div className="lg:col-span-7 relative overflow-hidden rounded-2xl bg-[#FCE8A6] dark:bg-[#192234] border-[1.5px] border-[#0F2747] dark:border-[#F7C644]/35 p-7 sm:p-9 flex flex-col justify-between gap-7 shadow-[0_6px_0_0_rgba(15,39,71,0.12)]">
+            <div className="space-y-6">
+              <div className="flex items-start justify-between gap-4">
+                <div className="space-y-2">
+                  <p className="font-mono text-[11px] font-semibold uppercase tracking-[0.16em] text-[#5C5349] dark:text-[#94A3B8]">
+                    PROGRAMME 01 · DIGITAL SAT
+                  </p>
+                  <h3 className="font-editorial text-4xl sm:text-[42px] font-black tracking-tight text-[#0F2747] dark:text-[#F4F1EA] leading-none">
+                    SAT.
+                  </h3>
+                  <p className="text-sm sm:text-base font-bold text-[#0F2747] dark:text-[#F4F1EA] pt-1">
+                    {isVi
+                      ? "Tư duy bằng con số & lập luận."
+                      : "Reason with numbers & clear logic."}
+                  </p>
+                </div>
 
-                <div className="space-y-4 pt-1">
-                  <div>
-                    <span
-                      className={`inline-block font-mono text-xs font-bold px-2.5 py-0.5 rounded-md tabular-nums ${
-                        isSat
-                          ? "bg-[#FFC83D]/35 dark:bg-[#F7C644]/20 text-[#0F2747] dark:text-[#F7C644]"
-                          : "bg-[#4F7ECB]/15 dark:bg-[#4F7ECB]/25 text-[#0F2747] dark:text-[#93C5FD]"
-                      }`}
-                    >
-                      {isVi ? prog.overallBadgeVi : prog.overallBadgeEn}
-                    </span>
+                <div className="text-right shrink-0">
+                  <div className="font-editorial italic text-4xl sm:text-[44px] font-black text-[#0F2747] dark:text-[#F7C644] leading-none tabular-nums">
+                    1300+
                   </div>
-
-                  <div className="space-y-2.5">
-                    <h3 className="font-editorial text-2xl sm:text-[26px] font-bold text-[#0F2747] dark:text-[#F4F1EA]">
-                      {isVi ? prog.titleVi : prog.titleEn}
-                    </h3>
-                    <p className="text-sm sm:text-[15px] text-[#384A61] dark:text-[#CBD5E1] leading-relaxed">
-                      {isVi ? prog.descVi : prog.descEn}
-                    </p>
+                  <div className="font-mono text-[10px] font-semibold uppercase tracking-[0.14em] text-[#5C5349] dark:text-[#CBD5E1] mt-1">
+                    {isVi ? "MỤC TIÊU TỔNG" : "OVERALL AIM"}
                   </div>
+                </div>
+              </div>
 
-                  {/* Structured Class Tracks Grid */}
-                  <div
-                    className={`grid gap-2.5 pt-2 ${
-                      prog.tracks.length > 2 ? "grid-cols-1 sm:grid-cols-2" : "grid-cols-1"
-                    }`}
-                  >
-                    {prog.tracks.map((track) => (
+              <div className="grid grid-cols-1 sm:grid-cols-12 gap-5 items-center">
+                <div className="sm:col-span-8 space-y-5">
+                  <p className="text-sm text-[#384A61] dark:text-[#CBD5E1] leading-relaxed">
+                    {isVi
+                      ? "Tách thành 2 lớp chuyên biệt cho Math và Reading & Writing, kết hợp phòng thi thử Bluebook chuẩn thích ứng 2 module ngay trên web."
+                      : sat.descEn}
+                  </p>
+
+                  <div className="divide-y divide-[#0F2747]/15 dark:divide-white/10 border-t border-[#0F2747]/15 dark:border-white/10">
+                    {sat.tracks.map((track) => (
                       <div
                         key={track.nameEn}
-                        className="rounded-xl bg-[#FAF7EE] dark:bg-[#0B1320] border border-[#0F2747]/10 dark:border-white/10 px-3.5 py-2.5 flex items-center justify-between gap-2"
+                        className="py-3 flex items-center justify-between gap-3"
                       >
                         <div className="min-w-0">
-                          <p className="text-xs font-bold text-[#0F2747] dark:text-[#F4F1EA]">
+                          <p className="text-sm font-bold text-[#0F2747] dark:text-[#F4F1EA]">
                             {isVi ? track.nameVi : track.nameEn}
                           </p>
-                          <p className="text-[11px] text-[#5A6C82] dark:text-[#94A3B8]">
+                          <p className="text-xs text-[#5C5349] dark:text-[#94A3B8]">
                             {isVi ? track.detailVi : track.detailEn}
                           </p>
                         </div>
-                        <span className="font-mono text-xs font-bold text-[#0F2747] dark:text-[#F4F1EA] bg-white dark:bg-[#162236] border border-[#0F2747]/12 dark:border-white/12 px-2 py-0.5 rounded-md shrink-0 tabular-nums">
+                        <span className="font-mono text-xs font-bold text-[#0F2747] dark:text-[#F7C644] shrink-0 tabular-nums">
                           {track.target}
                         </span>
                       </div>
                     ))}
                   </div>
-
-                  <ul className="space-y-2.5 pt-4 border-t border-[#EFE7D5] dark:border-white/10">
-                    {highlights.map((item, idx) => (
-                      <li
-                        key={idx}
-                        className="flex items-start gap-2.5 text-xs sm:text-sm text-[#334155] dark:text-[#CBD5E1] leading-relaxed"
-                      >
-                        <Check className="w-4 h-4 text-[#15803D] dark:text-emerald-400 shrink-0 mt-0.5" />
-                        <span>{item}</span>
-                      </li>
-                    ))}
-                  </ul>
                 </div>
 
-                <Link
-                  href={prog.href}
-                  className={`inline-flex items-center justify-between px-5 py-3 rounded-full text-sm font-bold transition-all ${
-                    isSat
-                      ? "bg-[#F7C644] hover:bg-[#F2B924] text-[#0F2747]"
-                      : "bg-[#0F2747] dark:bg-[#1E3A63] hover:bg-[#1B3A63] dark:hover:bg-[#274B7D] text-white"
-                  }`}
-                >
-                  <span>{isVi ? prog.ctaVi : prog.ctaEn}</span>
-                  <ArrowUpRight
-                    className={`w-4 h-4 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5 ${
-                      isSat ? "text-[#0F2747]" : "text-[#FFC83D]"
-                    }`}
-                  />
-                </Link>
+                <div className="sm:col-span-4 flex justify-center">
+                  <SatCalculatorDoodle className="w-28 h-28 sm:w-32 sm:h-32 drop-shadow-sm" />
+                </div>
               </div>
-            );
-          })}
+            </div>
+
+            <div className="flex flex-wrap items-center justify-between gap-4 pt-2">
+              <Link
+                href="/sat"
+                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-[#0F2747] hover:bg-[#1B3A63] dark:bg-[#F7C644] dark:hover:bg-[#F2B924] text-white dark:text-[#0F2747] text-sm font-bold transition-all"
+              >
+                <span>{isVi ? "Mở Digital SAT Studio" : "Open Digital SAT Studio"}</span>
+                <ArrowRight className="w-4 h-4" />
+              </Link>
+              <Link
+                href="/classes"
+                className="text-xs sm:text-sm font-semibold text-[#0F2747] dark:text-[#CBD5E1] underline underline-offset-4 hover:opacity-80"
+              >
+                {isVi ? "Xem lịch lớp SAT" : "View SAT class schedule"}
+              </Link>
+            </div>
+          </div>
+
+          {/* PROGRAMME 02 · IELTS (Soft Sky Blue) */}
+          <div className="lg:col-span-5 relative overflow-hidden rounded-2xl bg-[#E1ECFA] dark:bg-[#132136] border-[1.5px] border-[#0F2747] dark:border-[#7DA4E6]/35 p-7 sm:p-9 flex flex-col justify-between gap-6 shadow-[0_6px_0_0_rgba(15,39,71,0.12)]">
+            <div className="space-y-5">
+              <div className="flex items-start justify-between gap-4">
+                <div className="space-y-2">
+                  <p className="font-mono text-[11px] font-semibold uppercase tracking-[0.16em] text-[#4E6380] dark:text-[#94A3B8]">
+                    PROGRAMME 02 · IELTS
+                  </p>
+                  <h3 className="font-editorial text-4xl sm:text-[42px] font-black tracking-tight text-[#0F2747] dark:text-[#F4F1EA] leading-none">
+                    IELTS.
+                  </h3>
+                </div>
+
+                <div className="text-right shrink-0">
+                  <div className="font-editorial italic text-4xl sm:text-[44px] font-black text-[#2B59A8] dark:text-[#7DA4E6] leading-none tabular-nums">
+                    6.5+
+                  </div>
+                  <div className="font-mono text-[10px] font-semibold uppercase tracking-[0.14em] text-[#4E6380] dark:text-[#CBD5E1] mt-1">
+                    {isVi ? "BAND TỔNG" : "OVERALL BAND"}
+                  </div>
+                </div>
+              </div>
+
+              {/* Tagline with Signature Blue Marker Underline */}
+              <div className="inline-block">
+                <p className="text-sm sm:text-base font-bold text-[#0F2747] dark:text-[#F4F1EA]">
+                  {isVi
+                    ? "Tìm tiếng nói học thuật của riêng bạn."
+                    : "Find your own academic voice."}
+                </p>
+                <svg
+                  viewBox="0 0 240 10"
+                  fill="none"
+                  className="w-full h-2.5 mt-0.5"
+                  preserveAspectRatio="none"
+                  aria-hidden="true"
+                >
+                  <path
+                    d="M2 6 C65 3.5, 165 3.5, 238 5.5"
+                    stroke="#6B9BE3"
+                    strokeWidth="4.5"
+                    strokeLinecap="round"
+                  />
+                </svg>
+              </div>
+
+              <p className="text-sm text-[#384A61] dark:text-[#CBD5E1] leading-relaxed">
+                {isVi
+                  ? "Mỗi kỹ năng là một lớp độc lập kéo dài 4 buổi trọng tâm — chọn đúng kỹ năng bạn cần nâng band."
+                  : ielts.descEn}
+              </p>
+
+              {/* 4 Skills 2x2 Grid */}
+              <div className="grid grid-cols-2 gap-x-4 gap-y-3 pt-1">
+                {ielts.tracks.map((track) => {
+                  const skillName = track.nameEn.replace(/^IELTS\s+/i, "");
+                  const band = track.target.replace(/^Aim\s+/i, "");
+                  return (
+                    <div key={track.nameEn} className="flex items-start gap-2">
+                      <Check className="w-4 h-4 text-[#2B59A8] dark:text-[#7DA4E6] shrink-0 mt-0.5" />
+                      <div className="min-w-0">
+                        <div className="text-xs sm:text-sm font-bold text-[#0F2747] dark:text-[#F4F1EA] tabular-nums">
+                          {skillName}{" "}
+                          <span className="text-[#2B59A8] dark:text-[#7DA4E6]">{band}</span>
+                        </div>
+                        <div className="text-[11px] text-[#5A6C82] dark:text-[#94A3B8]">
+                          {isVi ? "4 buổi" : "4 sessions"}
+                        </div>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+
+            <div className="flex items-end justify-between gap-4 pt-2">
+              <Link
+                href="/classes"
+                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-[#0F2747] hover:bg-[#1B3A63] dark:bg-[#4F7ECB] dark:hover:bg-[#3E6BB8] text-white text-sm font-bold transition-all shrink-0"
+              >
+                <span>{isVi ? "Xem lớp IELTS" : "View IELTS Classes"}</span>
+                <ArrowRight className="w-4 h-4" />
+              </Link>
+
+              <IeltsTowerBookDoodle className="w-24 h-22 sm:w-28 sm:h-24 shrink-0" />
+            </div>
+          </div>
         </div>
       </div>
     </section>
