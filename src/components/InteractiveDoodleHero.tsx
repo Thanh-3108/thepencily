@@ -9,11 +9,14 @@ import {
   Grid2X2,
   Highlighter,
   Pencil,
+  Plus,
   Redo2,
   RotateCcw,
   Slash,
   Square,
+  StickyNote,
   Undo2,
+  X,
 } from "lucide-react";
 import { usePencily } from "@/context/PencilyContext";
 import {
@@ -81,6 +84,83 @@ function renderPaperIcon(pattern: PaperPattern) {
   }
 }
 
+const NOTE_STORAGE_KEY = "pencily_hero_sticky_notes_v1";
+
+type StickyColor = "yellow" | "blue" | "mint" | "rose";
+
+interface HeroStickyNote {
+  id: string;
+  text: string;
+  color: StickyColor;
+  x: number; // percentage 4..78
+  y: number; // percentage 4..72
+  rotate: number;
+}
+
+const STICKY_COLOR_STYLES: Record<
+  StickyColor,
+  { bg: string; border: string; text: string; dot: string; labelVi: string; labelEn: string }
+> = {
+  yellow: {
+    bg: "bg-[#FEF08A]",
+    border: "border-[#FACC15]/70",
+    text: "text-[#0F2747]",
+    dot: "#FDE047",
+    labelVi: "Vàng",
+    labelEn: "Yellow",
+  },
+  blue: {
+    bg: "bg-[#BFDBFE]",
+    border: "border-[#60A5FA]/70",
+    text: "text-[#0F2747]",
+    dot: "#93C5FD",
+    labelVi: "Xanh dương",
+    labelEn: "Blue",
+  },
+  mint: {
+    bg: "bg-[#BBF7D0]",
+    border: "border-[#4ADE80]/70",
+    text: "text-[#0F2747]",
+    dot: "#86EFAC",
+    labelVi: "Xanh lá",
+    labelEn: "Mint",
+  },
+  rose: {
+    bg: "bg-[#FECDD3]",
+    border: "border-[#FB7185]/70",
+    text: "text-[#0F2747]",
+    dot: "#FDA4AF",
+    labelVi: "Hồng",
+    labelEn: "Rose",
+  },
+};
+
+const DEFAULT_HERO_NOTES: HeroStickyNote[] = [
+  {
+    id: "default-sat-goal",
+    text: "Today's Goal:\nMaster SAT Triangle Rules ✏️",
+    color: "yellow",
+    x: 68,
+    y: 8,
+    rotate: 2,
+  },
+  {
+    id: "default-ielts-tip",
+    text: "IELTS Essay tip:\nUse varied transitions",
+    color: "blue",
+    x: 10,
+    y: 58,
+    rotate: -3,
+  },
+];
+
+const QUICK_NOTE_PRESETS = [
+  { text: "Today's Goal:\nSAT Algebra & Desmos", color: "yellow" as StickyColor },
+  { text: "IELTS Speaking:\nSpeak naturally, link ideas", color: "blue" as StickyColor },
+  { text: "SAT Geometry:\nCheck units & angles!", color: "mint" as StickyColor },
+  { text: "Break reminder:\nHydrate & stretch 💧", color: "rose" as StickyColor },
+];
+
 export function InteractiveDoodleHero() {
   const { language } = usePencily();
   const isVi = language === "vi";
@@ -98,6 +178,105 @@ export function InteractiveDoodleHero() {
   const [history, setHistory] = useState<SketchHistory>(createInitialHistory);
   const [hasUserDrawn, setHasUserDrawn] = useState(false);
   const [justExported, setJustExported] = useState(false);
+  const [notes, setNotes] = useState<HeroStickyNote[]>(DEFAULT_HERO_NOTES);
+  const [notesMenuOpen, setNotesMenuOpen] = useState(false);
+  const [draftNoteText, setDraftNoteText] = useState("");
+  const [draftNoteColor, setDraftNoteColor] = useState<StickyColor>("yellow");
+  const draggingNoteRef = useRef<{
+    id: string;
+    startClientX: number;
+    startClientY: number;
+    origX: number;
+    origY: number;
+  } | null>(null);
+
+  // Load sticky notes from localStorage first, then sync with Supabase API if available
+  useEffect(() => {
+    try {
+      const saved = localStorage.getItem(NOTE_STORAGE_KEY);
+      if (saved) {
+        const parsed = JSON.parse(saved) as HeroStickyNote[];
+        if (Array.isArray(parsed) && parsed.length > 0) {
+          setNotes(parsed);
+        }
+      }
+    } catch {
+      // Ignore storage errors
+    }
+
+    fetch("/api/sketchpad-notes")
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data: { notes?: HeroStickyNote[]; tableMissing?: boolean } | null) => {
+        if (data && !data.tableMissing && Array.isArray(data.notes) && data.notes.length > 0) {
+          setNotes(data.notes);
+          try {
+            localStorage.setItem(NOTE_STORAGE_KEY, JSON.stringify(data.notes));
+          } catch {
+            // Ignore
+          }
+        }
+      })
+      .catch(() => {});
+  }, []);
+
+  const persistNotesLocally = (nextNotes: HeroStickyNote[]) => {
+    try {
+      localStorage.setItem(NOTE_STORAGE_KEY, JSON.stringify(nextNotes));
+    } catch {
+      // Ignore
+    }
+  };
+
+  const handleAddStickyNote = async (rawText: string, color: StickyColor) => {
+    const clean = rawText.trim().slice(0, 160);
+    if (!clean) return;
+    const x = Math.round(14 + ((notes.length * 19) % 58));
+    const y = Math.round(12 + ((notes.length * 17) % 52));
+    const rotate = notes.length % 2 === 0 ? 2 : -2;
+    const tempId = `local-${Date.now()}`;
+    const newNote: HeroStickyNote = { id: tempId, text: clean, color, x, y, rotate };
+    const next = [...notes, newNote];
+    setNotes(next);
+    persistNotesLocally(next);
+    setDraftNoteText("");
+
+    try {
+      const res = await fetch("/api/sketchpad-notes", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ text: clean, color, x, y, rotate }),
+      });
+      if (res.ok) {
+        const data = (await res.json()) as { note?: HeroStickyNote | null };
+        if (data.note?.id) {
+          setNotes((prev) => {
+            const updated = prev.map((n) => (n.id === tempId ? data.note! : n));
+            persistNotesLocally(updated);
+            return updated;
+          });
+        }
+      }
+    } catch {
+      // Keep local note
+    }
+  };
+
+  const handleRemoveStickyNote = async (id: string) => {
+    setNotes((prev) => {
+      const updated = prev.filter((n) => n.id !== id);
+      persistNotesLocally(updated);
+      return updated;
+    });
+    if (!id.startsWith("default-") && !id.startsWith("local-")) {
+      try {
+        await fetch(`/api/sketchpad-notes?id=${encodeURIComponent(id)}`, {
+          method: "DELETE",
+        });
+      } catch {
+        // Ignore
+      }
+    }
+  };
 
   const strokes = history.present;
   const canUndo = history.past.length > 0;
@@ -619,6 +798,113 @@ export function InteractiveDoodleHero() {
           >
             {renderPaperIcon(paperPattern)}
           </button>
+
+          {/* Compact Sticky Notes Flow Scroll Menu */}
+          <div className="relative">
+            <button
+              type="button"
+              onClick={() => setNotesMenuOpen((prev) => !prev)}
+              aria-expanded={notesMenuOpen}
+              aria-label={isVi ? "Thêm giấy nhớ lên bảng" : "Add sticky note"}
+              title={isVi ? "Ghi chú dán (Sticky Notes)" : "Sticky Notes"}
+              className={`h-7 px-2 rounded-md inline-flex items-center gap-1 border text-[11px] font-semibold transition-colors cursor-pointer ${
+                notesMenuOpen
+                  ? "bg-[#FEF08A] border-[#FACC15] text-[#0F2747]"
+                  : "bg-white dark:bg-[#0B1320] border-[#D8D1C4] dark:border-white/15 text-[#0F2747] dark:text-[#F4F1EA] hover:bg-[#FEF9C3]"
+              }`}
+            >
+              <StickyNote className="w-3.5 h-3.5 text-[#CA8A04]" />
+              <span className="hidden sm:inline">{isVi ? "Note" : "Note"}</span>
+            </button>
+
+            {notesMenuOpen && (
+              <>
+                <div
+                  className="fixed inset-0 z-20"
+                  aria-hidden="true"
+                  onClick={() => setNotesMenuOpen(false)}
+                />
+                <div className="absolute left-0 mt-2 w-64 rounded-xl border border-[#E6E1D6] dark:border-white/15 bg-white dark:bg-[#111C2E] shadow-xl z-30 p-3 space-y-2.5 max-h-64 overflow-y-auto">
+                  <div className="flex items-center justify-between">
+                    <span className="text-[11px] font-bold uppercase tracking-wider text-[#5C5349] dark:text-[#94A3B8]">
+                      {isVi ? "Dán ghi chú mới" : "Add Sticky Note"}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => setNotesMenuOpen(false)}
+                      className="p-0.5 text-slate-400 hover:text-slate-700"
+                      aria-label="Close notes menu"
+                    >
+                      <X className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+
+                  <textarea
+                    rows={2}
+                    value={draftNoteText}
+                    onChange={(e) => setDraftNoteText(e.target.value)}
+                    placeholder={isVi ? "Viết mục tiêu hoặc mẹo học..." : "Write a study goal or tip..."}
+                    className="w-full px-2.5 py-1.5 text-xs rounded-lg border border-stone-200 dark:border-white/15 bg-stone-50 dark:bg-[#0B1320] text-[#0F2747] dark:text-[#F4F1EA] focus:outline-none focus:border-[#4F7ECB] resize-none"
+                  />
+
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-1.5">
+                      {(Object.keys(STICKY_COLOR_STYLES) as StickyColor[]).map((cKey) => (
+                        <button
+                          key={cKey}
+                          type="button"
+                          onClick={() => setDraftNoteColor(cKey)}
+                          aria-label={isVi ? STICKY_COLOR_STYLES[cKey].labelVi : STICKY_COLOR_STYLES[cKey].labelEn}
+                          className={`w-5 h-5 rounded-md border transition-transform ${
+                            draftNoteColor === cKey
+                              ? "border-[#0F2747] scale-110 ring-1 ring-[#0F2747]/30"
+                              : "border-stone-300"
+                          }`}
+                          style={{ backgroundColor: STICKY_COLOR_STYLES[cKey].dot }}
+                        />
+                      ))}
+                    </div>
+
+                    <button
+                      type="button"
+                      disabled={!draftNoteText.trim()}
+                      onClick={() => {
+                        void handleAddStickyNote(draftNoteText, draftNoteColor);
+                        setNotesMenuOpen(false);
+                      }}
+                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#0F2747] hover:bg-[#1B3A63] disabled:opacity-40 text-white text-[11px] font-semibold cursor-pointer"
+                    >
+                      <Plus className="w-3 h-3" />
+                      {isVi ? "Dán lên" : "Pin"}
+                    </button>
+                  </div>
+
+                  <div className="pt-2 border-t border-stone-100 dark:border-white/10 space-y-1">
+                    <p className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">
+                      {isVi ? "Mẫu nhanh (cuộn xem thêm)" : "Quick templates"}
+                    </p>
+                    {QUICK_NOTE_PRESETS.map((preset, i) => (
+                      <button
+                        key={i}
+                        type="button"
+                        onClick={() => {
+                          void handleAddStickyNote(preset.text, preset.color);
+                          setNotesMenuOpen(false);
+                        }}
+                        className="w-full text-left px-2 py-1.5 rounded-lg text-[11px] text-[#0F2747] dark:text-[#CBD5E1] hover:bg-stone-100 dark:hover:bg-white/10 transition-colors flex items-center gap-2"
+                      >
+                        <span
+                          className="w-2.5 h-2.5 rounded-xs shrink-0 border border-black/10"
+                          style={{ backgroundColor: STICKY_COLOR_STYLES[preset.color].dot }}
+                        />
+                        <span className="truncate">{preset.text.replace(/\n/g, " · ")}</span>
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              </>
+            )}
+          </div>
         </div>
 
         {/* Right: Ink Swatches + Undo/Redo/Export/Clear */}
@@ -898,6 +1184,83 @@ export function InteractiveDoodleHero() {
             style={tool === "highlighter" ? { mixBlendMode: "multiply" } : undefined}
           />
         </svg>
+
+        {/* Draggable Sticky Notes Layer */}
+        {notes.map((note) => {
+          const style = STICKY_COLOR_STYLES[note.color] || STICKY_COLOR_STYLES.yellow;
+          return (
+            <div
+              key={note.id}
+              onPointerDown={(e) => {
+                e.stopPropagation();
+                draggingNoteRef.current = {
+                  id: note.id,
+                  startClientX: e.clientX,
+                  startClientY: e.clientY,
+                  origX: note.x,
+                  origY: note.y,
+                };
+                const onMove = (ev: PointerEvent) => {
+                  const drag = draggingNoteRef.current;
+                  const board = boardRef.current;
+                  if (!drag || !board) return;
+                  const rect = board.getBoundingClientRect();
+                  const dxPct = ((ev.clientX - drag.startClientX) / rect.width) * 100;
+                  const dyPct = ((ev.clientY - drag.startClientY) / rect.height) * 100;
+                  const nextX = Math.max(2, Math.min(76, drag.origX + dxPct));
+                  const nextY = Math.max(2, Math.min(72, drag.origY + dyPct));
+                  setNotes((prev) =>
+                    prev.map((n) => (n.id === drag.id ? { ...n, x: nextX, y: nextY } : n))
+                  );
+                };
+                const onUp = () => {
+                  const drag = draggingNoteRef.current;
+                  draggingNoteRef.current = null;
+                  window.removeEventListener("pointermove", onMove);
+                  window.removeEventListener("pointerup", onUp);
+                  if (drag) {
+                    setNotes((prev) => {
+                      persistNotesLocally(prev);
+                      const moved = prev.find((n) => n.id === drag.id);
+                      if (moved && !moved.id.startsWith("default-") && !moved.id.startsWith("local-")) {
+                        void fetch("/api/sketchpad-notes", {
+                          method: "PATCH",
+                          headers: { "Content-Type": "application/json" },
+                          body: JSON.stringify({ id: moved.id, x: moved.x, y: moved.y }),
+                        }).catch(() => {});
+                      }
+                      return prev;
+                    });
+                  }
+                };
+                window.addEventListener("pointermove", onMove);
+                window.addEventListener("pointerup", onUp);
+              }}
+              style={{
+                left: `${note.x}%`,
+                top: `${note.y}%`,
+                transform: `rotate(${note.rotate}deg)`,
+              }}
+              className={`group/note absolute z-10 max-w-[145px] sm:max-w-[165px] px-2.5 py-2 rounded-md border shadow-md cursor-grab active:cursor-grabbing select-none ${style.bg} ${style.border} ${style.text}`}
+            >
+              <button
+                type="button"
+                aria-label={isVi ? "Gỡ ghi chú" : "Remove note"}
+                onPointerDown={(e) => e.stopPropagation()}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  void handleRemoveStickyNote(note.id);
+                }}
+                className="opacity-0 group-hover/note:opacity-100 transition-opacity absolute -top-1.5 -right-1.5 w-4 h-4 rounded-full bg-[#0F2747] text-white flex items-center justify-center shadow-xs cursor-pointer"
+              >
+                <X className="w-2.5 h-2.5" />
+              </button>
+              <p className="text-[11px] leading-snug font-medium whitespace-pre-line break-words">
+                {note.text}
+              </p>
+            </div>
+          );
+        })}
 
         {/* Minimalist Vector Pencil / Block Eraser Cursor (DOM-ref animated at 60fps, zero re-renders) */}
         <div
