@@ -3,13 +3,9 @@
 import React, { useState } from "react";
 import {
   ArrowRight,
-  Award,
-  BookOpen,
   Check,
-  FileText,
   Gift,
   Sparkles,
-  Users,
   X,
 } from "lucide-react";
 import { usePencily } from "@/context/PencilyContext";
@@ -148,102 +144,140 @@ export function DashboardShop({ onSelectTab }: DashboardShopProps) {
     }
   };
 
-function getRewardVisual(id: string) {
+function ShopGiftBannerSvg() {
+  return (
+    <svg
+      viewBox="0 0 120 96"
+      fill="none"
+      xmlns="http://www.w3.org/2000/svg"
+      className="w-24 h-20 sm:w-28 sm:h-22 shrink-0"
+      aria-hidden="true"
+    >
+      <circle cx="62" cy="48" r="38" fill="#FCE8A6" fillOpacity="0.65" />
+      <path d="M90 14 A34 34 0 0 1 110 44" stroke="#4F7ECB" strokeWidth="5" strokeLinecap="round" opacity="0.45" />
+      {/* Gift box */}
+      <rect x="34" y="42" width="52" height="36" rx="6" fill="#FFFFFF" stroke="#0F2747" strokeWidth="2.2" />
+      <rect x="30" y="32" width="60" height="12" rx="4" fill="#F7C644" stroke="#0F2747" strokeWidth="2.2" />
+      <path d="M60 32 V78" stroke="#0F2747" strokeWidth="2.2" />
+      <path d="M51 32 C44 22, 54 18, 60 30 C66 18, 76 22, 69 32" fill="#FFFDF7" stroke="#0F2747" strokeWidth="2" strokeLinejoin="round" />
+      {/* Sparkles */}
+      <path d="M22 24 L24 28 L28 30 L24 32 L22 36 L20 32 L16 30 L20 28 Z" fill="#F7C644" stroke="#0F2747" strokeWidth="1.3" />
+      <path d="M98 60 L99.5 63.5 L103 65 L99.5 66.5 L98 70 L96.5 66.5 L93 65 L96.5 63.5 Z" fill="#4F7ECB" />
+    </svg>
+  );
+}
+
+function getRewardIllustration(id: string) {
   switch (id) {
     case "item-placeholder-avatar-frame":
-      return {
-        bg: "bg-[#FEF3C7]/60",
-        icon: <Award className="w-8 h-8 text-[#D97706]" />,
-      };
+      return (
+        <svg viewBox="0 0 96 80" fill="none" className="w-20 h-16" aria-hidden="true">
+          <path d="M36 16 L40 8 L48 13 L56 8 L60 16 Z" fill="#F7C644" stroke="#0F2747" strokeWidth="1.8" strokeLinejoin="round" />
+          <circle cx="48" cy="44" r="21" fill="#FFFFFF" stroke="#0F2747" strokeWidth="2.2" />
+          <circle cx="41" cy="41" r="4.5" fill="#FFF9EF" stroke="#0F2747" strokeWidth="1.8" />
+          <circle cx="55" cy="41" r="4.5" fill="#FFF9EF" stroke="#0F2747" strokeWidth="1.8" />
+          <circle cx="41" cy="41" r="1.6" fill="#0F2747" />
+          <circle cx="55" cy="41" r="1.6" fill="#0F2747" />
+          <path d="M46 47 L48 50 L50 47 Z" fill="#F59E0B" stroke="#0F2747" strokeWidth="1.4" strokeLinejoin="round" />
+          <path d="M20 28 L22 32 L26 34 L22 36 L20 40 L18 36 L14 34 L18 32 Z" fill="#F7C644" />
+        </svg>
+      );
     case "item-placeholder-discord-role":
-      return {
-        bg: "bg-[#DBEAFE]/60",
-        icon: <Sparkles className="w-8 h-8 text-[#2563EB]" />,
-      };
+      return (
+        <svg viewBox="0 0 96 80" fill="none" className="w-20 h-16" aria-hidden="true">
+          <circle cx="48" cy="36" r="20" fill="#DBEAFE" stroke="#0F2747" strokeWidth="2.2" />
+          <path d="M48 22 L51.5 31 L61 31.5 L53.5 37.5 L56 47 L48 41.5 L40 47 L42.5 37.5 L35 31.5 L44.5 31 Z" fill="#F7C644" stroke="#0F2747" strokeWidth="1.8" strokeLinejoin="round" />
+          <path d="M38 54 L34 70 L43 64 L48 71" fill="#4F7ECB" stroke="#0F2747" strokeWidth="1.8" strokeLinejoin="round" />
+          <path d="M58 54 L62 70 L53 64 L48 71" fill="#4F7ECB" stroke="#0F2747" strokeWidth="1.8" strokeLinejoin="round" />
+        </svg>
+      );
     case "item-placeholder-materials":
-      return {
-        bg: "bg-[#FCE8A6]/55",
-        icon: <BookOpen className="w-8 h-8 text-[#0F2747]" />,
-      };
+      return (
+        <svg viewBox="0 0 96 80" fill="none" className="w-20 h-16" aria-hidden="true">
+          <rect x="24" y="16" width="42" height="50" rx="5" fill="#FFFFFF" stroke="#0F2747" strokeWidth="2.2" />
+          <path d="M32 28 H58 M32 36 H58 M32 44 H50" stroke="#4F7ECB" strokeWidth="2" strokeLinecap="round" />
+          <rect x="32" y="52" width="16" height="6" rx="2" fill="#FCE8A6" stroke="#0F2747" strokeWidth="1.4" />
+          {/* Pencil */}
+          <path d="M62 56 L76 26 L82 29 L68 59 L61 62 Z" fill="#F7C644" stroke="#0F2747" strokeWidth="1.8" strokeLinejoin="round" />
+        </svg>
+      );
     case "item-placeholder-exams":
-      return {
-        bg: "bg-[#E0E7FF]/60",
-        icon: <FileText className="w-8 h-8 text-[#3730A3]" />,
-      };
+      return (
+        <svg viewBox="0 0 96 80" fill="none" className="w-20 h-16" aria-hidden="true">
+          <circle cx="48" cy="40" r="22" fill="#FEF3C7" stroke="#0F2747" strokeWidth="2.2" />
+          <circle cx="48" cy="40" r="15" fill="#FFFFFF" stroke="#0F2747" strokeWidth="1.6" strokeDasharray="3 2" />
+          <path d="M48 29 L51 36 L58 36.5 L52.5 41 L54.5 48 L48 44 L41.5 48 L43.5 41 L38 36.5 L45 36 Z" fill="#F7C644" stroke="#0F2747" strokeWidth="1.6" strokeLinejoin="round" />
+        </svg>
+      );
     case "item-placeholder-mentoring":
-      return {
-        bg: "bg-[#DCFCE7]/65",
-        icon: <Users className="w-8 h-8 text-[#15803D]" />,
-      };
+      return (
+        <svg viewBox="0 0 96 80" fill="none" className="w-20 h-16" aria-hidden="true">
+          <rect x="20" y="20" width="44" height="32" rx="8" fill="#E1ECFA" stroke="#0F2747" strokeWidth="2.2" />
+          <path d="M32 52 L28 62 L40 52" fill="#E1ECFA" stroke="#0F2747" strokeWidth="2" strokeLinejoin="round" />
+          <path d="M31 32 H53 M31 40 H47" stroke="#0F2747" strokeWidth="2" strokeLinecap="round" />
+          <circle cx="68" cy="46" r="14" fill="#FCE8A6" stroke="#0F2747" strokeWidth="2" />
+          <path d="M63 46 L67 50 L74 42" stroke="#0F2747" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+        </svg>
+      );
     default:
-      return {
-        bg: "bg-[#FAF7EE]",
-        icon: <Gift className="w-8 h-8 text-[#0F2747]" />,
-      };
+      return <Gift className="w-10 h-10 text-[#0F2747]" />;
   }
 }
 
   return (
     <div className="space-y-6 animate-fadeIn">
       {/* Boutique Header Banner */}
-      <div className="rounded-2xl bg-[#FFFDF7] border border-[#E6E1D6] p-6 flex flex-col md:flex-row md:items-center justify-between gap-4 shadow-xs">
+      <div className="rounded-2xl bg-[#FFFDF7] border border-[#E6E1D6] px-6 py-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-xs">
         <div className="space-y-1">
-          <p className="font-mono text-[11px] font-semibold uppercase tracking-[0.14em] text-[#B45309]">
-            PP SHOP · REWARDS STORE
-          </p>
           <h2 className="font-editorial text-2xl sm:text-3xl font-bold text-[#0F2747]">
-            {isVi ? "Đổi điểm Pencily Points" : "PP Shop"}
+            PP Shop
           </h2>
           <p className="text-sm text-[#5C5349]">
             {isVi
-              ? "Biến nỗ lực học tập thành tài liệu chọn lọc, huy hiệu và buổi cố vấn 1-1."
-              : "Turn your study effort into guides, badges, and 1-on-1 mentoring."}
+              ? "Biến nỗ lực học tập thành phần thưởng học thuật!"
+              : "Turn your effort into rewards!"}
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-3 shrink-0">
-          <div className="px-4 py-2.5 rounded-xl bg-[#FCE8A6]/75 border border-[#0F2747]/15 flex items-center gap-2.5">
-            <Gift className="w-4 h-4 text-[#0F2747]" />
-            <div>
-              <div className="text-[10px] font-semibold uppercase tracking-wider text-[#5C5349]">
-                {isVi ? "Điểm của bạn" : "Your Points"}
-              </div>
-              <div className="font-mono text-base font-bold text-[#0F2747] tabular-nums leading-tight">
-                {user.points.toLocaleString()} PP
-              </div>
+        <div className="flex items-center gap-4 shrink-0">
+          <div className="px-3.5 py-2 rounded-xl bg-[#FCE8A6]/75 border border-[#0F2747]/15 text-right">
+            <div className="text-[10px] font-semibold uppercase tracking-wider text-[#5C5349]">
+              {isVi ? "Điểm hiện có" : "Your Points"}
+            </div>
+            <div className="font-mono text-base font-bold text-[#0F2747] tabular-nums">
+              {user.points.toLocaleString()} P
             </div>
           </div>
+          <ShopGiftBannerSvg />
         </div>
       </div>
 
       {/* Category Filter Pills */}
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="inline-flex flex-wrap p-1 rounded-xl bg-white border border-[#E6E1D6]">
-          {(
-            [
-              { id: "all", vi: "Tất cả", en: "All" },
-              { id: "materials", vi: "Tài liệu", en: "Study Tools" },
-              { id: "mentoring", vi: "Cố vấn 1-1", en: "1-on-1" },
-              { id: "community", vi: "Cộng đồng", en: "Badges & Roles" },
-            ] as const
-          ).map((tab) => {
-            const active = category === tab.id;
-            return (
-              <button
-                key={tab.id}
-                type="button"
-                onClick={() => setCategory(tab.id)}
-                className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition-colors cursor-pointer ${
-                  active
-                    ? "bg-[#0F2747] text-white"
-                    : "text-[#475569] hover:text-[#0F2747]"
-                }`}
-              >
-                {isVi ? tab.vi : tab.en}
-              </button>
-            );
-          })}
-        </div>
+      <div className="flex flex-wrap items-center gap-2">
+        {(
+          [
+            { id: "all", vi: "Tất cả", en: "All" },
+            { id: "materials", vi: "Tài liệu", en: "Study Tools" },
+            { id: "mentoring", vi: "Cố vấn 1-1", en: "1-on-1" },
+            { id: "community", vi: "Huy hiệu & Vai trò", en: "Customization" },
+          ] as const
+        ).map((tab) => {
+          const active = category === tab.id;
+          return (
+            <button
+              key={tab.id}
+              type="button"
+              onClick={() => setCategory(tab.id)}
+              className={`px-3.5 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap border transition-colors cursor-pointer ${
+                active
+                  ? "bg-[#0F2747] text-white border-[#0F2747]"
+                  : "bg-white text-[#475569] border-[#E6E1D6] hover:border-[#0F2747]/35 hover:text-[#0F2747]"
+              }`}
+            >
+              {isVi ? tab.vi : tab.en}
+            </button>
+          );
+        })}
       </div>
 
       {redeemFeedback && (
@@ -263,69 +297,54 @@ function getRewardVisual(id: string) {
         </div>
       )}
 
-      {/* Boutique Reward Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+      {/* 4-Column Boutique Reward Cards */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         {visibleRewards.map((item) => {
           const canAfford = user.points >= item.cost;
-          const visual = getRewardVisual(item.id);
           return (
             <article
               key={item.id}
               className="rounded-2xl bg-white border border-[#E6E1D6] hover:border-[#0F2747]/35 p-4 flex flex-col justify-between gap-4 shadow-xs transition-all hover:-translate-y-0.5"
             >
-              <div className="space-y-3.5">
-                <div
-                  className={`h-28 rounded-xl border border-[#0F2747]/8 flex items-center justify-center ${visual.bg}`}
-                >
-                  {visual.icon}
+              <div className="space-y-3 text-center">
+                <div className="h-24 rounded-xl bg-[#FFFBF0] border border-[#0F2747]/8 flex items-center justify-center">
+                  {getRewardIllustration(item.id)}
                 </div>
 
-                <div className="space-y-1.5 px-1">
-                  <p className="text-[11px] font-medium text-[#64748B]">
-                    <span className="text-[#2563EB] font-semibold">
-                      {isVi ? item.categoryLabelVi : item.categoryLabelEn}
-                    </span>
-                    <span className="mx-1.5">·</span>
-                    <span>{isVi ? item.deliveryVi : item.deliveryEn}</span>
-                  </p>
-
-                  <h3 className="text-base font-bold text-[#0F2747] leading-snug">
+                <div className="space-y-1 px-1">
+                  <h3 className="text-sm font-bold text-[#0F2747] leading-snug line-clamp-2">
                     {isVi ? item.titleVi : item.titleEn}
                   </h3>
-
-                  <p className="text-xs sm:text-sm text-[#475569] leading-relaxed">
+                  <div className="font-mono text-xs font-bold text-[#B45309] tabular-nums">
+                    {item.cost.toLocaleString()} P
+                  </div>
+                  <p className="text-[11px] text-[#64748B] line-clamp-2 leading-relaxed pt-0.5">
                     {isVi ? item.descVi : item.descEn}
                   </p>
                 </div>
               </div>
 
-              <div className="pt-3 border-t border-[#EFECE4] flex items-center justify-between gap-3 px-1">
-                <div className="font-mono text-base font-bold text-[#0F2747] tabular-nums">
-                  {item.cost} <span className="text-xs text-[#B45309]">PP</span>
-                </div>
-
-                <button
-                  type="button"
-                  onClick={() => setSelectedReward(item)}
-                  disabled={!canAfford}
-                  className={`inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-xs font-bold transition-colors ${
-                    canAfford
-                      ? "bg-[#F7C644] hover:bg-[#F2B924] text-[#0F2747] cursor-pointer"
-                      : "bg-[#FAF8F4] text-[#94A3B8] border border-[#E6E1D6] cursor-not-allowed"
-                  }`}
-                >
-                  <span>
-                    {canAfford
-                      ? isVi
-                        ? "Đổi ngay"
-                        : "Redeem"
-                      : isVi
-                      ? `Thiếu ${item.cost - user.points} PP`
-                      : `Need ${item.cost - user.points} PP`}
-                  </span>
-                  {canAfford && <ArrowRight className="w-3.5 h-3.5" />}
-                </button>
-              </div>
+              <button
+                type="button"
+                onClick={() => setSelectedReward(item)}
+                disabled={!canAfford}
+                className={`w-full inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-full text-xs font-bold transition-colors ${
+                  canAfford
+                    ? "bg-[#FCE8A6] hover:bg-[#F7C644] text-[#0F2747] cursor-pointer"
+                    : "bg-[#FAF8F4] text-[#94A3B8] border border-[#E6E1D6] cursor-not-allowed"
+                }`}
+              >
+                <span>
+                  {canAfford
+                    ? isVi
+                      ? "Đổi ngay"
+                      : "Redeem"
+                    : isVi
+                    ? `Thiếu ${item.cost - user.points} P`
+                    : `Need ${item.cost - user.points} P`}
+                </span>
+                {canAfford && <ArrowRight className="w-3.5 h-3.5" />}
+              </button>
             </article>
           );
         })}
