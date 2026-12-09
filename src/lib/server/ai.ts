@@ -55,6 +55,12 @@ function buildLocalPlatformFallback(
   const q = lastUserText.toLowerCase();
   const isEn = input.language === "en" && !/[àáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ]/i.test(q);
 
+  if (/(pencily point|points|\bpp\b|đổi quà|đổi thưởng|shop|tích điểm|kiếm điểm)/i.test(q)) {
+    return isEn
+      ? `You can earn **Pencily Points (PP)** and redeem them at [PP Shop](/shop):\n- **How to earn PP**:\n  * Join Study Rooms / group classes (**+10 PP** per verified session, plus verified study time).\n  * Host sessions as a **Peer Tutor** (**+30 PP/hour**).\n  * Practice on [Digital SAT Studio](/sat) and stay active in [Community](/community).\n- **Redeem at [PP Shop](/shop)**:\n  * **20 PP**: Featured Student Profile Frame\n  * **25 PP**: Active Scholar Community Role\n  * **30 PP**: Curated Formula & Concept Handbook (PDF)\n  * **40 PP**: Annotated Practice Exam Pack (PDF)\n  * **50 PP**: 30-min 1-on-1 Mentoring or Essay Review with a Peer Tutor`
+      : `Bạn có thể tích lũy **Pencily Points (PP)** và đổi thưởng tại [PP Shop](/shop):\n- **Cách kiếm thêm PP**:\n  * Tham gia lớp học nhóm / Study Rooms (**+10 PP** mỗi buổi học được xác nhận).\n  * Đứng lớp với vai trò **Peer Tutor** (**+30 PP/giờ** giảng dạy).\n  * Luyện đề tại [Digital SAT Studio](/sat) và đóng góp trên [Cộng đồng](/community).\n- **Đổi đặc quyền tại [PP Shop](/shop)**:\n  * **20 PP**: Huy hiệu & Khung học viên tiêu biểu\n  * **25 PP**: Danh hiệu Thành viên Tích cực\n  * **30 PP**: Sổ tay công thức & Ghi chú trọng tâm (PDF)\n  * **40 PP**: Bộ đề ôn tập có phân tích lời giải (PDF)\n  * **50 PP**: Buổi cố vấn 1-1 / góp ý bài luận 30 phút cùng Peer Tutor`;
+  }
+
   if (/(tutor|giảng|dạy|ứng tuyển|tình nguyện|form|đăng ký dạy|apply)/i.test(q)) {
     return isEn
       ? `To become a **Peer Tutor** at The Pencily:\n1. Submit your application at [Peer Tutor Application Form](https://forms.gle/y7143v1g2qCMjPZU8) (or click **Apply as a Peer Tutor** on [thepencily.studio](https://thepencily.studio)).\n2. Ban Academic reviews your profile and gives feedback on the standardized slides/lesson plan.\n3. Complete a 15-minute dry-run teaching session.\n4. Once approved, you can host classes on [/classes](/classes) via [Discord](https://discord.gg/6hpEf4wC4z), Google Meet, or Zoom and earn a Certificate of Completion.`

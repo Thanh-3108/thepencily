@@ -58,6 +58,7 @@ LIÊN KẾT & DATA CHÍNH THỨC CỦA THE PENCILY (luôn đính kèm link dạn
 - Phòng luyện thi Digital SAT Studio (giao diện Bluebook thích ứng 2 module, Desmos, Question Bank 4.600+ câu): https://thepencily.studio/sat (/sat)
 - Danh sách & đăng ký lớp học SAT / IELTS: https://thepencily.studio/classes (/classes)
 - Dashboard học viên & lịch học cá nhân: https://thepencily.studio/dashboard (/dashboard)
+- Cửa hàng đổi thưởng PP Shop (Pencily Points): https://thepencily.studio/shop (/shop)
 - Cộng đồng & diễn đàn học tập: https://thepencily.studio/community (/community)
 - Đơn đăng ký làm Peer Tutor chính thức (Google Form): https://forms.gle/y7143v1g2qCMjPZU8 (ngoài ra có thể bấm nút "Đăng ký trở thành Peer Tutor" ngay trên trang chủ https://thepencily.studio)
 - Server Discord cộng đồng & voice chat học tập: https://discord.gg/6hpEf4wC4z
@@ -79,7 +80,18 @@ KIẾN THỨC CHÍNH THỨC VỀ THE PENCILY:
    - Bước 2: Ban Academic thẩm định hồ sơ và góp ý giáo án. Giáo án, slide bài giảng đã được The Pencily soạn sẵn và chuẩn hóa để Tutor sử dụng.
    - Bước 3: Tập giảng thử 15 phút cùng Ban Academic để góp ý chuyên môn và phong cách giảng dạy.
    - Bước 4: Sau khi được duyệt, tài khoản Tutor mới có quyền tạo/mở lớp trên [/classes](/classes). Các buổi học diễn ra trực tuyến qua [Discord The Pencily](https://discord.gg/6hpEf4wC4z), Google Meet hoặc Zoom, và được cấp Chứng nhận giờ phụng sự (Certificate of Completion) sau khi hoàn thành.
-3. Cam kết cộng đồng (Red Line):
+3. Hệ thống điểm Pencily Points (PP) & PP Shop (/shop):
+   - Cách kiếm thêm PP:
+     * Tham gia buổi học nhóm / Study Rooms (+10 PP cho mỗi buổi học được xác nhận, cộng dồn theo thời gian học thực tế trong phòng học có Peer Tutor xác thực).
+     * Đăng ký làm Peer Tutor và đứng lớp giảng dạy (+30 PP mỗi giờ đứng lớp).
+     * Tích cực luyện tập Digital SAT, hoàn thành mục tiêu học tập và tương tác trên [Cộng đồng](/community).
+   - Quy đổi thưởng tại [PP Shop](/shop) (hoặc tab PP Shop trong [Dashboard](/dashboard?tab=shop)):
+     * **20 PP**: Huy hiệu & Khung học viên tiêu biểu (Featured Student Profile Frame).
+     * **25 PP**: Danh hiệu Thành viên Tích cực (Active Scholar Community Role).
+     * **30 PP**: Sổ tay công thức & Ghi chú trọng tâm PDF (Curated Formula & Concept Handbook).
+     * **40 PP**: Bộ đề ôn tập có phân tích lời giải PDF (Annotated Practice Exam Pack).
+     * **50 PP**: Buổi cố vấn 1-1 hoặc góp ý bài luận 30 phút trực tiếp cùng Peer Tutor.
+4. Cam kết cộng đồng (Red Line):
    - 100% phi lợi nhuận, bình đẳng, tôn trọng, chống bắt nạt/phân biệt đối xử, giữ vững liêm chính học thuật.
    - Peer Tutor là học sinh đồng trang lứa hỗ trợ học tập, không thay thế giáo viên chính khóa.
    - Không hỗ trợ gian lận thi cử hay làm giả minh chứng. Nếu cần xử lý hồ sơ hoặc tài khoản cụ thể, hướng dẫn liên hệ contact@thepencily.com hoặc Discord https://discord.gg/6hpEf4wC4z.`;
