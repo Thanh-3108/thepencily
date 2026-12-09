@@ -1,7 +1,8 @@
-import { backend, body, fail } from "@/lib/server/backend";
+import { authenticate, body, fail } from "@/lib/server/backend";
 
 export interface SketchpadNoteRow {
   id: string;
+  user_id?: string;
   text: string;
   color: "yellow" | "blue" | "mint" | "rose";
   x: number;
@@ -18,20 +19,24 @@ function clamp(n: unknown, min: number, max: number, fallback: number): number {
   return Math.max(min, Math.min(max, num));
 }
 
-export async function GET() {
+export async function GET(request: Request) {
   try {
-    const db = backend();
+    if (!request.headers.has("authorization")) {
+      return Response.json({ notes: [], authenticated: false });
+    }
+
+    const { db, user } = await authenticate(request);
     const { data, error } = await db
       .from("sketchpad_notes")
       .select("id, text, color, x, y, rotate, created_at")
+      .eq("user_id", user.id)
       .order("created_at", { ascending: true })
       .limit(12);
 
     if (error) {
-      // Gracefully fall back if table hasn't been created in Supabase yet
       return Response.json({ notes: [], tableMissing: true });
     }
-    return Response.json({ notes: (data || []) as SketchpadNoteRow[] });
+    return Response.json({ notes: (data || []) as SketchpadNoteRow[], authenticated: true });
   } catch (error) {
     return fail(error);
   }
@@ -39,6 +44,7 @@ export async function GET() {
 
 export async function POST(request: Request) {
   try {
+    const { db, user } = await authenticate(request);
     const input = (await body(request)) as Record<string, unknown>;
     const text = typeof input.text === "string" ? input.text.trim().slice(0, 160) : "";
     if (!text) {
@@ -51,6 +57,7 @@ export async function POST(request: Request) {
         : "yellow";
 
     const payload = {
+      user_id: user.id,
       text,
       color,
       x: Math.round(clamp(input.x, 4, 78, 66)),
@@ -58,7 +65,6 @@ export async function POST(request: Request) {
       rotate: Math.round(clamp(input.rotate, -6, 6, 2)),
     };
 
-    const db = backend();
     const { data, error } = await db
       .from("sketchpad_notes")
       .insert(payload)
@@ -76,20 +82,21 @@ export async function POST(request: Request) {
 
 export async function PATCH(request: Request) {
   try {
+    const { db, user } = await authenticate(request);
     const input = (await body(request)) as Record<string, unknown>;
     const id = typeof input.id === "string" ? input.id.trim() : "";
     if (!id) {
       return Response.json({ error: "Note id is required." }, { status: 400 });
     }
 
-    const db = backend();
     const { error } = await db
       .from("sketchpad_notes")
       .update({
         x: Math.round(clamp(input.x, 4, 78, 50)),
         y: Math.round(clamp(input.y, 4, 72, 20)),
       })
-      .eq("id", id);
+      .eq("id", id)
+      .eq("user_id", user.id);
 
     if (error) {
       return Response.json({ ok: false, tableMissing: true });
@@ -102,13 +109,18 @@ export async function PATCH(request: Request) {
 
 export async function DELETE(request: Request) {
   try {
+    const { db, user } = await authenticate(request);
     const id = new URL(request.url).searchParams.get("id")?.trim() || "";
     if (!id) {
       return Response.json({ error: "Note id is required." }, { status: 400 });
     }
 
-    const db = backend();
-    const { error } = await db.from("sketchpad_notes").delete().eq("id", id);
+    const { error } = await db
+      .from("sketchpad_notes")
+      .delete()
+      .eq("id", id)
+      .eq("user_id", user.id);
+
     if (error) {
       return Response.json({ ok: false, tableMissing: true });
     }

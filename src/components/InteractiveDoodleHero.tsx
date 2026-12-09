@@ -19,6 +19,7 @@ import {
   X,
 } from "lucide-react";
 import { usePencily } from "@/context/PencilyContext";
+import { supabase } from "@/lib/supabase";
 import {
   commitHistory,
   createInitialHistory,
@@ -162,9 +163,10 @@ const QUICK_NOTE_PRESETS = [
 ];
 
 export function InteractiveDoodleHero() {
-  const { language } = usePencily();
+  const { language, user, backendAuthenticated } = usePencily();
   const isVi = language === "vi";
   const patternPrefix = useId().replace(/:/g, "");
+  const noteStorageKey = `${NOTE_STORAGE_KEY}_${backendAuthenticated && user.id ? user.id : "guest"}`;
 
   const boardRef = useRef<HTMLDivElement>(null);
   const pencilRef = useRef<HTMLDivElement>(null);
@@ -190,38 +192,78 @@ export function InteractiveDoodleHero() {
     origY: number;
   } | null>(null);
 
-  // Load sticky notes from localStorage first, then sync with Supabase API if available
-  useEffect(() => {
+  const getAuthHeaders = useCallback(async (): Promise<Record<string, string>> => {
+    const headers: Record<string, string> = { "Content-Type": "application/json" };
+    if (!backendAuthenticated || !supabase) return headers;
     try {
-      const saved = localStorage.getItem(NOTE_STORAGE_KEY);
-      if (saved) {
-        const parsed = JSON.parse(saved) as HeroStickyNote[];
-        if (Array.isArray(parsed) && parsed.length > 0) {
-          setNotes(parsed);
-        }
+      const { data } = await supabase.auth.getSession();
+      if (data.session?.access_token) {
+        headers.Authorization = `Bearer ${data.session.access_token}`;
       }
     } catch {
-      // Ignore storage errors
+      // Fall back to guest headers
+    }
+    return headers;
+  }, [backendAuthenticated]);
+
+  // Load sticky notes from per-user localStorage first, then sync with Supabase when signed in
+  useEffect(() => {
+    let active = true;
+    try {
+      const saved = localStorage.getItem(noteStorageKey);
+      if (saved) {
+        const parsed = JSON.parse(saved) as HeroStickyNote[];
+        if (Array.isArray(parsed)) {
+          setNotes(parsed);
+        }
+      } else {
+        setNotes(DEFAULT_HERO_NOTES);
+      }
+    } catch {
+      setNotes(DEFAULT_HERO_NOTES);
     }
 
-    fetch("/api/sketchpad-notes")
-      .then((r) => (r.ok ? r.json() : null))
-      .then((data: { notes?: HeroStickyNote[]; tableMissing?: boolean } | null) => {
-        if (data && !data.tableMissing && Array.isArray(data.notes) && data.notes.length > 0) {
+    if (!backendAuthenticated) {
+      return () => {
+        active = false;
+      };
+    }
+
+    void (async () => {
+      const headers = await getAuthHeaders();
+      if (!headers.Authorization) return;
+      try {
+        const res = await fetch("/api/sketchpad-notes", { headers, cache: "no-store" });
+        if (!res.ok) return;
+        const data = (await res.json()) as {
+          notes?: HeroStickyNote[];
+          tableMissing?: boolean;
+          authenticated?: boolean;
+        };
+        if (!active || data.tableMissing || !data.authenticated || !Array.isArray(data.notes)) {
+          return;
+        }
+        if (data.notes.length > 0) {
           setNotes(data.notes);
           try {
-            localStorage.setItem(NOTE_STORAGE_KEY, JSON.stringify(data.notes));
+            localStorage.setItem(noteStorageKey, JSON.stringify(data.notes));
           } catch {
             // Ignore
           }
         }
-      })
-      .catch(() => {});
-  }, []);
+      } catch {
+        // Ignore network errors
+      }
+    })();
+
+    return () => {
+      active = false;
+    };
+  }, [noteStorageKey, backendAuthenticated, getAuthHeaders]);
 
   const persistNotesLocally = (nextNotes: HeroStickyNote[]) => {
     try {
-      localStorage.setItem(NOTE_STORAGE_KEY, JSON.stringify(nextNotes));
+      localStorage.setItem(noteStorageKey, JSON.stringify(nextNotes));
     } catch {
       // Ignore
     }
@@ -240,10 +282,13 @@ export function InteractiveDoodleHero() {
     persistNotesLocally(next);
     setDraftNoteText("");
 
+    if (!backendAuthenticated) return;
     try {
+      const headers = await getAuthHeaders();
+      if (!headers.Authorization) return;
       const res = await fetch("/api/sketchpad-notes", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers,
         body: JSON.stringify({ text: clean, color, x, y, rotate }),
       });
       if (res.ok) {
@@ -267,10 +312,13 @@ export function InteractiveDoodleHero() {
       persistNotesLocally(updated);
       return updated;
     });
-    if (!id.startsWith("default-") && !id.startsWith("local-")) {
+    if (backendAuthenticated && !id.startsWith("default-") && !id.startsWith("local-")) {
       try {
+        const headers = await getAuthHeaders();
+        if (!headers.Authorization) return;
         await fetch(`/api/sketchpad-notes?id=${encodeURIComponent(id)}`, {
           method: "DELETE",
+          headers,
         });
       } catch {
         // Ignore
@@ -880,7 +928,16 @@ export function InteractiveDoodleHero() {
                   </div>
 
                   <div className="pt-2 border-t border-stone-100 dark:border-white/10 space-y-1">
-                    <p className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">
+                    <p className="text-[10px] text-[#5C5349] dark:text-[#94A3B8]">
+                      {backendAuthenticated
+                        ? isVi
+                          ? "Đã bật đồng bộ theo tài khoản của bạn."
+                          : "Synced to your account."
+                        : isVi
+                          ? "Lưu trên trình duyệt (đăng nhập để đồng bộ)."
+                          : "Saved locally (sign in to sync)."}
+                    </p>
+                    <p className="text-[10px] font-semibold uppercase tracking-wider text-slate-400 pt-1">
                       {isVi ? "Mẫu nhanh (cuộn xem thêm)" : "Quick templates"}
                     </p>
                     {QUICK_NOTE_PRESETS.map((preset, i) => (
@@ -1222,11 +1279,14 @@ export function InteractiveDoodleHero() {
                     setNotes((prev) => {
                       persistNotesLocally(prev);
                       const moved = prev.find((n) => n.id === drag.id);
-                      if (moved && !moved.id.startsWith("default-") && !moved.id.startsWith("local-")) {
-                        void fetch("/api/sketchpad-notes", {
-                          method: "PATCH",
-                          headers: { "Content-Type": "application/json" },
-                          body: JSON.stringify({ id: moved.id, x: moved.x, y: moved.y }),
+                      if (moved && backendAuthenticated && !moved.id.startsWith("default-") && !moved.id.startsWith("local-")) {
+                        void getAuthHeaders().then((headers) => {
+                          if (!headers.Authorization) return;
+                          return fetch("/api/sketchpad-notes", {
+                            method: "PATCH",
+                            headers,
+                            body: JSON.stringify({ id: moved.id, x: moved.x, y: moved.y }),
+                          });
                         }).catch(() => {});
                       }
                       return prev;
