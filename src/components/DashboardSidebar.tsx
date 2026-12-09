@@ -213,38 +213,6 @@ export function DashboardSidebar({
         {renderGroup(isVi ? "Tài khoản" : "Account", accountItems)}
       </nav>
 
-      {/* Warm Points / Encouragement Card (Matches Academic Atelier Concept) */}
-      {!isCollapsed && (
-        <div className="px-3 pb-2 shrink-0">
-          <div className="rounded-xl bg-[#FCE8A6]/75 dark:bg-[#F7C644]/15 border border-[#0F2747]/12 dark:border-[#F7C644]/25 p-3 flex items-center gap-2.5">
-            <img
-              src="/assets/pencily/owl-eureka.png"
-              alt=""
-              aria-hidden="true"
-              className="w-9 h-9 object-contain shrink-0"
-            />
-            <div className="min-w-0">
-              <p className="text-[10px] font-semibold uppercase tracking-wider text-[#5C5349] dark:text-[#CBD5E1]">
-                {activeTab === "shop"
-                  ? isVi
-                    ? "Điểm hiện có"
-                    : "Your Points"
-                  : isVi
-                  ? "Tiến độ học tập"
-                  : "Keep Going"}
-              </p>
-              <p className="font-mono text-sm font-bold text-[#0F2747] dark:text-[#F7C644] tabular-nums truncate">
-                {activeTab === "shop"
-                  ? `${user.points.toLocaleString()} P`
-                  : isVi
-                  ? "Bạn đang làm tốt lắm!"
-                  : "You're doing great!"}
-              </p>
-            </div>
-          </div>
-        </div>
-      )}
-
       {/* Desktop Collapse Toggle */}
       <div className="hidden lg:flex p-3 border-t border-[#0F2747]/10 dark:border-[#24344D] shrink-0">
         <button
