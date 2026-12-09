@@ -1,7 +1,17 @@
 "use client";
 
 import React, { useState } from "react";
-import { Check, Gift, X, Sparkles, ArrowRight } from "lucide-react";
+import {
+  ArrowRight,
+  Award,
+  BookOpen,
+  Check,
+  FileText,
+  Gift,
+  Sparkles,
+  Users,
+  X,
+} from "lucide-react";
 import { usePencily } from "@/context/PencilyContext";
 import type { DashboardTab } from "./DashboardSidebar";
 
@@ -138,27 +148,83 @@ export function DashboardShop({ onSelectTab }: DashboardShopProps) {
     }
   };
 
+function getRewardVisual(id: string) {
+  switch (id) {
+    case "item-placeholder-avatar-frame":
+      return {
+        bg: "bg-[#FEF3C7]/60",
+        icon: <Award className="w-8 h-8 text-[#D97706]" />,
+      };
+    case "item-placeholder-discord-role":
+      return {
+        bg: "bg-[#DBEAFE]/60",
+        icon: <Sparkles className="w-8 h-8 text-[#2563EB]" />,
+      };
+    case "item-placeholder-materials":
+      return {
+        bg: "bg-[#FCE8A6]/55",
+        icon: <BookOpen className="w-8 h-8 text-[#0F2747]" />,
+      };
+    case "item-placeholder-exams":
+      return {
+        bg: "bg-[#E0E7FF]/60",
+        icon: <FileText className="w-8 h-8 text-[#3730A3]" />,
+      };
+    case "item-placeholder-mentoring":
+      return {
+        bg: "bg-[#DCFCE7]/65",
+        icon: <Users className="w-8 h-8 text-[#15803D]" />,
+      };
+    default:
+      return {
+        bg: "bg-[#FAF7EE]",
+        icon: <Gift className="w-8 h-8 text-[#0F2747]" />,
+      };
+  }
+}
+
   return (
     <div className="space-y-6 animate-fadeIn">
-      <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
-        <div>
-          <h2 className="font-editorial text-2xl sm:text-3xl font-semibold text-[#0F2747]">
-            {isVi ? "Cửa hàng đặc quyền PP" : "Pencily Points Shop"}
+      {/* Boutique Header Banner */}
+      <div className="rounded-2xl bg-[#FFFDF7] border border-[#E6E1D6] p-6 flex flex-col md:flex-row md:items-center justify-between gap-4 shadow-xs">
+        <div className="space-y-1">
+          <p className="font-mono text-[11px] font-semibold uppercase tracking-[0.14em] text-[#B45309]">
+            PP SHOP · REWARDS STORE
+          </p>
+          <h2 className="font-editorial text-2xl sm:text-3xl font-bold text-[#0F2747]">
+            {isVi ? "Đổi điểm Pencily Points" : "PP Shop"}
           </h2>
-          <p className="text-sm text-[#64748B] mt-1">
+          <p className="text-sm text-[#5C5349]">
             {isVi
-              ? "Dùng điểm tích lũy từ các buổi học để mở khóa tài liệu ôn tập và buổi cố vấn 1-1."
-              : "Redeem points earned from study sessions for guides, practice packs, and 1-on-1 mentoring."}
+              ? "Biến nỗ lực học tập thành tài liệu chọn lọc, huy hiệu và buổi cố vấn 1-1."
+              : "Turn your study effort into guides, badges, and 1-on-1 mentoring."}
           </p>
         </div>
 
-        <div className="inline-flex p-1 rounded-xl bg-white border border-[#E6E1D6] self-start md:self-auto">
+        <div className="flex flex-wrap items-center gap-3 shrink-0">
+          <div className="px-4 py-2.5 rounded-xl bg-[#FCE8A6]/75 border border-[#0F2747]/15 flex items-center gap-2.5">
+            <Gift className="w-4 h-4 text-[#0F2747]" />
+            <div>
+              <div className="text-[10px] font-semibold uppercase tracking-wider text-[#5C5349]">
+                {isVi ? "Điểm của bạn" : "Your Points"}
+              </div>
+              <div className="font-mono text-base font-bold text-[#0F2747] tabular-nums leading-tight">
+                {user.points.toLocaleString()} PP
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* Category Filter Pills */}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="inline-flex flex-wrap p-1 rounded-xl bg-white border border-[#E6E1D6]">
           {(
             [
               { id: "all", vi: "Tất cả", en: "All" },
-              { id: "materials", vi: "Tài liệu", en: "Guides" },
+              { id: "materials", vi: "Tài liệu", en: "Study Tools" },
               { id: "mentoring", vi: "Cố vấn 1-1", en: "1-on-1" },
-              { id: "community", vi: "Cộng đồng", en: "Community" },
+              { id: "community", vi: "Cộng đồng", en: "Badges & Roles" },
             ] as const
           ).map((tab) => {
             const active = category === tab.id;
@@ -167,7 +233,7 @@ export function DashboardShop({ onSelectTab }: DashboardShopProps) {
                 key={tab.id}
                 type="button"
                 onClick={() => setCategory(tab.id)}
-                className={`px-3 py-1.5 rounded-lg text-xs font-medium whitespace-nowrap transition-colors cursor-pointer ${
+                className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition-colors cursor-pointer ${
                   active
                     ? "bg-[#0F2747] text-white"
                     : "text-[#475569] hover:text-[#0F2747]"
@@ -197,34 +263,44 @@ export function DashboardShop({ onSelectTab }: DashboardShopProps) {
         </div>
       )}
 
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+      {/* Boutique Reward Cards */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
         {visibleRewards.map((item) => {
           const canAfford = user.points >= item.cost;
+          const visual = getRewardVisual(item.id);
           return (
             <article
               key={item.id}
-              className="rounded-2xl bg-white border border-[#E6E1D6] hover:border-[#C9C1B0] p-6 flex flex-col justify-between gap-5 transition-colors"
+              className="rounded-2xl bg-white border border-[#E6E1D6] hover:border-[#0F2747]/35 p-4 flex flex-col justify-between gap-4 shadow-xs transition-all hover:-translate-y-0.5"
             >
-              <div className="space-y-3">
-                <p className="text-xs font-medium text-[#64748B]">
-                  <span className="text-[#2563EB] font-semibold">
-                    {isVi ? item.categoryLabelVi : item.categoryLabelEn}
-                  </span>
-                  <span className="mx-1.5">·</span>
-                  <span>{isVi ? item.deliveryVi : item.deliveryEn}</span>
-                </p>
+              <div className="space-y-3.5">
+                <div
+                  className={`h-28 rounded-xl border border-[#0F2747]/8 flex items-center justify-center ${visual.bg}`}
+                >
+                  {visual.icon}
+                </div>
 
-                <h3 className="text-base font-semibold text-[#0F2747] leading-snug">
-                  {isVi ? item.titleVi : item.titleEn}
-                </h3>
+                <div className="space-y-1.5 px-1">
+                  <p className="text-[11px] font-medium text-[#64748B]">
+                    <span className="text-[#2563EB] font-semibold">
+                      {isVi ? item.categoryLabelVi : item.categoryLabelEn}
+                    </span>
+                    <span className="mx-1.5">·</span>
+                    <span>{isVi ? item.deliveryVi : item.deliveryEn}</span>
+                  </p>
 
-                <p className="text-sm text-[#475569] leading-relaxed">
-                  {isVi ? item.descVi : item.descEn}
-                </p>
+                  <h3 className="text-base font-bold text-[#0F2747] leading-snug">
+                    {isVi ? item.titleVi : item.titleEn}
+                  </h3>
+
+                  <p className="text-xs sm:text-sm text-[#475569] leading-relaxed">
+                    {isVi ? item.descVi : item.descEn}
+                  </p>
+                </div>
               </div>
 
-              <div className="pt-4 border-t border-[#EFECE4] flex items-center justify-between gap-3">
-                <div className="font-mono text-base font-semibold text-[#0F2747] tabular-nums">
+              <div className="pt-3 border-t border-[#EFECE4] flex items-center justify-between gap-3 px-1">
+                <div className="font-mono text-base font-bold text-[#0F2747] tabular-nums">
                   {item.cost} <span className="text-xs text-[#B45309]">PP</span>
                 </div>
 
@@ -232,19 +308,22 @@ export function DashboardShop({ onSelectTab }: DashboardShopProps) {
                   type="button"
                   onClick={() => setSelectedReward(item)}
                   disabled={!canAfford}
-                  className={`px-4 py-2 rounded-xl text-xs font-semibold transition-colors ${
+                  className={`inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-xs font-bold transition-colors ${
                     canAfford
-                      ? "bg-[#0F2747] hover:bg-[#1B3A63] text-white cursor-pointer"
+                      ? "bg-[#F7C644] hover:bg-[#F2B924] text-[#0F2747] cursor-pointer"
                       : "bg-[#FAF8F4] text-[#94A3B8] border border-[#E6E1D6] cursor-not-allowed"
                   }`}
                 >
-                  {canAfford
-                    ? isVi
-                      ? "Đổi ngay"
-                      : "Redeem"
-                    : isVi
-                    ? `Cần thêm ${item.cost - user.points} PP`
-                    : `Need ${item.cost - user.points} more PP`}
+                  <span>
+                    {canAfford
+                      ? isVi
+                        ? "Đổi ngay"
+                        : "Redeem"
+                      : isVi
+                      ? `Thiếu ${item.cost - user.points} PP`
+                      : `Need ${item.cost - user.points} PP`}
+                  </span>
+                  {canAfford && <ArrowRight className="w-3.5 h-3.5" />}
                 </button>
               </div>
             </article>
