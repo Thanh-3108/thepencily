@@ -21,6 +21,7 @@ import {
 } from '../types/sat';
 import { buildAdaptiveTestPlan } from '../utils/satAdaptiveEngine';
 import { RollingScoreReport } from '../utils/scoring';
+import { ChristmasSprigAccent, OwlSantaHat } from './SatChristmasDecor';
 
 interface PracticeHubProps {
   questions: SATQuestion[];
@@ -113,15 +114,15 @@ export const PracticeHub: React.FC<PracticeHubProps> = ({
         {/* Clean Page Header + Segmented Tab Switcher */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="flex flex-wrap items-center gap-3">
-            <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-[#0F172A]">
+            <h1 className="text-2xl sm:text-3xl font-bold tracking-tight sat-christmas-text">
               Practice Studio
             </h1>
             <span className="font-sans inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white border border-stone-200 text-xs font-medium text-slate-600 tabular-nums">
-              <Target className="w-3.5 h-3.5 text-indigo-600 shrink-0" />
+              <Target className="w-3.5 h-3.5 text-[#991B1B] shrink-0" />
               <span>Target: {targetScore}</span>
             </span>
             {scoreReport.hasData && (
-              <span className="font-sans inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-50 border border-amber-200 text-xs font-semibold text-amber-900 tabular-nums">
+              <span className="font-sans inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#ECFDF5] border border-[#BBF7D0] text-xs font-semibold text-[#14532D] tabular-nums">
                 <span>Est. Score: {scoreReport.totalScore}</span>
               </span>
             )}
@@ -168,7 +169,7 @@ export const PracticeHub: React.FC<PracticeHubProps> = ({
             {/* Left Column (65%): Drill Configuration */}
             <section className="lg:col-span-8 rounded-2xl border border-stone-200 bg-white p-6 space-y-5">
               <div className="border-b border-stone-100 pb-3">
-                <h2 className="text-xl font-bold text-[#0F172A]">
+                <h2 className="text-xl font-bold sat-christmas-text">
                   Configure Practice Drill
                 </h2>
               </div>
@@ -192,8 +193,8 @@ export const PracticeHub: React.FC<PracticeHubProps> = ({
                           }}
                           className={`py-2 px-3 rounded-xl border text-xs sm:text-sm font-medium transition-colors cursor-pointer ${
                             active
-                              ? 'bg-amber-50 border-amber-300 text-amber-950 font-semibold'
-                              : 'bg-white border-stone-200 text-slate-600 hover:border-stone-300 hover:text-[#0F172A]'
+                              ? 'bg-[#FEF2F2] border-[#FCA5A5] text-[#7F1D1D] font-semibold'
+                              : 'bg-white border-stone-200 text-slate-600 hover:border-stone-300 hover:text-[#14532D]'
                           }`}
                         >
                           {sec === 'Reading and Writing' ? 'Reading & Writing' : sec}
@@ -214,7 +215,7 @@ export const PracticeHub: React.FC<PracticeHubProps> = ({
                       onClick={() => setMode('grind')}
                       className={`p-3 rounded-xl border text-left transition-colors cursor-pointer ${
                         mode === 'grind'
-                          ? 'bg-indigo-50/80 border-indigo-300 text-indigo-950'
+                          ? 'bg-[#ECFDF5]/80 border-[#86EFAC] text-[#14532D]'
                           : 'bg-white border-stone-200 text-slate-600 hover:border-stone-300'
                       }`}
                     >
@@ -228,7 +229,7 @@ export const PracticeHub: React.FC<PracticeHubProps> = ({
                       onClick={() => setMode('timed')}
                       className={`p-3 rounded-xl border text-left transition-colors cursor-pointer ${
                         mode === 'timed'
-                          ? 'bg-indigo-50/80 border-indigo-300 text-indigo-950'
+                          ? 'bg-[#ECFDF5]/80 border-[#86EFAC] text-[#14532D]'
                           : 'bg-white border-stone-200 text-slate-600 hover:border-stone-300'
                       }`}
                     >
@@ -253,7 +254,7 @@ export const PracticeHub: React.FC<PracticeHubProps> = ({
                       id="drill-domain"
                       value={domain}
                       onChange={(e) => setDomain(e.target.value as SATDomain | 'All')}
-                      className="w-full px-3 py-2 rounded-xl border border-stone-200 bg-white text-sm text-[#0F172A] focus:outline-none focus:border-indigo-400"
+                      className="w-full px-3 py-2 rounded-xl border border-stone-200 bg-white text-sm text-[#0F172A] focus:outline-none focus:border-[#14532D]"
                     >
                       <option value="All">All Domains</option>
                       {availableDomains.map((d) => (
@@ -275,7 +276,7 @@ export const PracticeHub: React.FC<PracticeHubProps> = ({
                       id="drill-difficulty"
                       value={difficulty}
                       onChange={(e) => setDifficulty(e.target.value as SATDifficulty | 'All')}
-                      className="w-full px-3 py-2 rounded-xl border border-stone-200 bg-white text-sm text-[#0F172A] focus:outline-none focus:border-indigo-400"
+                      className="w-full px-3 py-2 rounded-xl border border-stone-200 bg-white text-sm text-[#0F172A] focus:outline-none focus:border-[#14532D]"
                     >
                       <option value="All">All Difficulties</option>
                       <option value="Easy">Easy</option>
@@ -301,7 +302,7 @@ export const PracticeHub: React.FC<PracticeHubProps> = ({
                             onClick={() => setQuestionCount(cnt)}
                             className={`py-2 rounded-xl border text-sm font-medium transition-colors cursor-pointer ${
                               active
-                                ? 'bg-amber-50 border-amber-300 text-amber-950 font-semibold'
+                                ? 'bg-[#FEF2F2] border-[#FCA5A5] text-[#7F1D1D] font-semibold'
                                 : 'bg-white border-stone-200 text-slate-600 hover:border-stone-300'
                             }`}
                           >
@@ -327,7 +328,7 @@ export const PracticeHub: React.FC<PracticeHubProps> = ({
                               onClick={() => setTimerMinutes(mins)}
                               className={`py-2 rounded-xl border text-sm font-medium transition-colors cursor-pointer ${
                                 active
-                                  ? 'bg-amber-50 border-amber-300 text-amber-950 font-semibold'
+                                  ? 'bg-[#FEF2F2] border-[#FCA5A5] text-[#7F1D1D] font-semibold'
                                   : 'bg-white border-stone-200 text-slate-600 hover:border-stone-300'
                               }`}
                             >
@@ -362,7 +363,7 @@ export const PracticeHub: React.FC<PracticeHubProps> = ({
                       })
                     }
                     className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors cursor-pointer ${
-                      lockdownEnabled ? 'bg-[#0F172A]' : 'bg-stone-300'
+                      lockdownEnabled ? 'bg-[#14532D]' : 'bg-stone-300'
                     }`}
                   >
                     <span
@@ -376,12 +377,28 @@ export const PracticeHub: React.FC<PracticeHubProps> = ({
             </section>
 
             {/* Right Column (35%): Sticky Session Preview */}
-            <aside className="lg:col-span-4 rounded-2xl border border-stone-200 bg-white p-6 space-y-5 lg:sticky lg:top-20 font-sans">
-              <div className="border-b border-stone-100 pb-3">
-                <h3 className="text-base font-bold text-[#0F172A]">Session Preview</h3>
-                <p className="text-xs text-slate-500 mt-0.5">
-                  Review your custom drill setup
-                </p>
+            <aside className="relative overflow-hidden lg:col-span-4 rounded-2xl border border-stone-200 bg-white p-6 space-y-5 lg:sticky lg:top-20 font-sans">
+              <div className="h-1 bg-gradient-to-r from-[#14532D] via-[#991B1B] to-[#D97706] -mx-6 -mt-6 mb-4" aria-hidden="true" />
+              <div className="border-b border-stone-100 pb-3 flex items-start justify-between gap-2">
+                <div>
+                  <h3 className="text-base font-bold text-[#0F172A]">Session Preview</h3>
+                  <p className="text-xs text-slate-500 mt-0.5">
+                    Review your custom drill setup
+                  </p>
+                </div>
+                <div className="relative shrink-0 flex items-center gap-1">
+                  <ChristmasSprigAccent className="w-11 h-6" />
+                  <div className="relative">
+                    <img
+                      src="/assets/pencily/owl-eureka.png"
+                      alt=""
+                      aria-hidden="true"
+                      referrerPolicy="no-referrer"
+                      className="w-8 h-8 object-contain"
+                    />
+                    <OwlSantaHat className="w-5 h-4 absolute -top-2 -right-1 rotate-12" />
+                  </div>
+                </div>
               </div>
 
               <dl className="space-y-3 text-sm tabular-nums">
@@ -422,7 +439,7 @@ export const PracticeHub: React.FC<PracticeHubProps> = ({
                 type="button"
                 disabled={matchingQuestionsCount === 0}
                 onClick={handleLaunchCustom}
-                className="w-full py-3 px-4 rounded-xl bg-[#0F172A] hover:bg-[#1E293B] disabled:bg-stone-300 text-white text-sm font-semibold transition-colors flex items-center justify-center gap-2 cursor-pointer"
+                className="w-full py-3 px-4 rounded-xl bg-[#14532D] hover:bg-[#166534] disabled:bg-stone-300 text-white text-sm font-semibold transition-colors flex items-center justify-center gap-2 cursor-pointer"
               >
                 <span>Start Practice Session</span>
                 <ArrowRight className="w-4 h-4" />
@@ -436,7 +453,7 @@ export const PracticeHub: React.FC<PracticeHubProps> = ({
           <section className="rounded-2xl border border-stone-200 bg-white p-6 space-y-6">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-stone-100 pb-4">
               <div>
-                <h2 className="text-xl sm:text-2xl font-bold text-[#0F172A]">
+                <h2 className="text-xl sm:text-2xl font-bold sat-christmas-text">
                   Digital SAT Practice Test
                 </h2>
                 <p className="font-sans text-sm text-slate-500 mt-1">
@@ -449,7 +466,7 @@ export const PracticeHub: React.FC<PracticeHubProps> = ({
             </div>
 
             {!scoreReport.hasData && (
-              <div className="font-sans rounded-xl bg-amber-50 border border-amber-200 px-4 py-3 text-xs sm:text-sm text-amber-950 flex flex-wrap items-center justify-between gap-2">
+              <div className="font-sans rounded-xl bg-[#FEF2F2]/75 border border-[#FCA5A5] px-4 py-3 text-xs sm:text-sm text-[#7F1D1D] flex flex-wrap items-center justify-between gap-2">
                 <span>
                   New to Digital SAT here? We recommend starting with the <strong>Half (50Q)</strong> test to get your baseline score.
                 </span>
@@ -457,7 +474,7 @@ export const PracticeHub: React.FC<PracticeHubProps> = ({
                   <button
                     type="button"
                     onClick={() => setSatScalePercent(50)}
-                    className="px-3 py-1 rounded-lg bg-[#0F172A] text-white text-xs font-semibold cursor-pointer"
+                    className="px-3 py-1 rounded-lg bg-[#991B1B] hover:bg-[#7F1D1D] text-white text-xs font-semibold cursor-pointer"
                   >
                     Select Half (50Q)
                   </button>
@@ -480,7 +497,7 @@ export const PracticeHub: React.FC<PracticeHubProps> = ({
                       onClick={() => setSatScalePercent(opt.scale)}
                       className={`p-3.5 rounded-xl border text-left transition-colors cursor-pointer ${
                         active
-                          ? 'bg-indigo-50/80 border-indigo-300 text-indigo-950'
+                          ? 'bg-[#ECFDF5]/80 border-[#86EFAC] text-[#14532D]'
                           : 'bg-white border-stone-200 text-slate-700 hover:border-stone-300'
                       }`}
                     >
@@ -489,7 +506,7 @@ export const PracticeHub: React.FC<PracticeHubProps> = ({
                         <span
                           className={`text-xs font-semibold px-2 py-0.5 rounded-md ${
                             active
-                              ? 'bg-indigo-100 text-indigo-800'
+                              ? 'bg-[#DCFCE7] text-[#14532D]'
                               : 'bg-stone-100 text-slate-600'
                           }`}
                         >
@@ -556,7 +573,7 @@ export const PracticeHub: React.FC<PracticeHubProps> = ({
                     })
                   }
                   className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors cursor-pointer ${
-                    satLockdownEnabled ? 'bg-[#0F172A]' : 'bg-stone-300'
+                    satLockdownEnabled ? 'bg-[#14532D]' : 'bg-stone-300'
                   }`}
                 >
                   <span
@@ -586,7 +603,7 @@ export const PracticeHub: React.FC<PracticeHubProps> = ({
                     adaptiveScalePercent: satPlan.scalePercent,
                   })
                 }
-                className="px-6 py-3 rounded-xl bg-[#0F172A] hover:bg-[#1E293B] text-white text-sm font-semibold transition-colors inline-flex items-center justify-center gap-2 cursor-pointer"
+                className="px-6 py-3 rounded-xl bg-[#14532D] hover:bg-[#166534] text-white text-sm font-semibold transition-colors inline-flex items-center justify-center gap-2 cursor-pointer"
               >
                 <span>Enter SAT Check-In</span>
                 <ArrowRight className="w-4 h-4" />

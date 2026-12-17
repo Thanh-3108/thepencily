@@ -251,6 +251,62 @@ body {
   animation: fadeInQuick 0.22s cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
 
+/* SAT Hub Christmas Edition: Photoshop-style textured foil & pine-cranberry fill inside headings */
+.sat-christmas-text {
+  background-image:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='96' height='64' viewBox='0 0 96 64'%3E%3Cg fill='none'%3E%3Cpath d='M0 64L64 0M32 64L96 0M64 64L96 32M0 32L32 0' stroke='%23FFFDF5' stroke-opacity='0.14' stroke-width='0.9'/%3E%3Cpath d='M0 0L64 64M32 0L96 64M64 0L96 32M0 32L32 64' stroke='%23FDE68A' stroke-opacity='0.12' stroke-width='0.75' stroke-dasharray='3 2'/%3E%3Cpath d='M18 14L20 19L25 21L20 23L18 28L16 23L11 21L16 19Z' fill='%23FEF3C7' fill-opacity='0.34'/%3E%3Cpath d='M70 36L71.5 40L75.5 41.5L71.5 43L70 47L68.5 43L64.5 41.5L68.5 40Z' fill='%23FFFFFF' fill-opacity='0.28'/%3E%3Cpath d='M42 48L48 42M45 50L51 44M40 44L46 38' stroke='%23BBF7D0' stroke-opacity='0.22' stroke-width='1' stroke-linecap='round'/%3E%3Cpath d='M76 8L82 14M74 12L80 18' stroke='%23FCA5A5' stroke-opacity='0.2' stroke-width='1' stroke-linecap='round'/%3E%3C/g%3E%3C/svg%3E"),
+    repeating-linear-gradient(
+      -35deg,
+      rgba(255, 255, 255, 0.16) 0px,
+      rgba(255, 255, 255, 0.16) 1px,
+      transparent 1px,
+      transparent 5px
+    ),
+    linear-gradient(
+      125deg,
+      #0B3B24 0%,
+      #14532D 18%,
+      #991B1B 38%,
+      #D97706 54%,
+      #166534 72%,
+      #7F1D1D 88%,
+      #0D3B26 100%
+    );
+  background-size: 96px 64px, 12px 12px, 100% 100%;
+  background-repeat: repeat, repeat, no-repeat;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  -webkit-text-fill-color: transparent;
+  filter: drop-shadow(0 1px 0 rgba(255, 251, 240, 0.85));
+}
+
+@keyframes satSnowFall {
+  0% {
+    transform: translate3d(0, -8vh, 0) rotate(0deg);
+    opacity: 0;
+  }
+  12% {
+    opacity: var(--flake-opacity, 0.42);
+  }
+  50% {
+    transform: translate3d(18px, 50vh, 0) rotate(120deg);
+  }
+  88% {
+    opacity: var(--flake-opacity, 0.42);
+  }
+  100% {
+    transform: translate3d(-14px, 106vh, 0) rotate(240deg);
+    opacity: 0;
+  }
+}
+
+.sat-snowflake {
+  animation-name: satSnowFall;
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
+}
+
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
@@ -258,7 +314,8 @@ body {
   .animate-drawer,
   .animate-fade-quick,
   .animate-fadeIn,
-  .animate-scaleUp {
+  .animate-scaleUp,
+  .sat-snowflake {
     animation: none !important;
   }
 }

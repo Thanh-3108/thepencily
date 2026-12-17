@@ -8,6 +8,7 @@ import { PracticeHub } from './PracticeHub';
 import { QuestionBankView } from './QuestionBankView';
 import { PencilyAssistantLauncher } from './PencilyAssistantDrawer';
 import { SATAssistantDrawer } from './SATAssistantDrawer';
+import { SatChristmasSnowfall } from './SatChristmasDecor';
 import { AppTab, TopNav } from './TopNav';
 import {
   ExamTheme,
@@ -708,7 +709,8 @@ export function SatStudioApp() {
   }
 
   return (
-    <div className="min-h-screen bg-[#FAF7EE] text-[#142B44] flex flex-col overflow-x-hidden">
+    <div className="relative min-h-screen bg-[#FAF9F6] text-[#142B44] flex flex-col overflow-x-hidden">
+      <SatChristmasSnowfall />
       <TopNav
         activeTab={activeTab}
         onSelectTab={setActiveTab}
@@ -736,7 +738,7 @@ export function SatStudioApp() {
         onSignOut={handleSignOut}
       />
 
-      <div className="flex-1">
+      <div className="relative z-20 flex-1">
         {activeTab === 'practice' && (
           <PracticeHub
             questions={questions}

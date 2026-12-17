@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { ArrowLeft, LogIn, LogOut, UserCheck } from 'lucide-react';
 import { usePencily } from '@/context/PencilyContext';
 import type { SatUser } from '../types/sat';
+import { OwlSantaHat, TopNavPineGarland } from './SatChristmasDecor';
 
 export type AppTab = 'practice' | 'bank' | 'analytics';
 
@@ -44,14 +45,14 @@ export const TopNav: React.FC<TopNavProps> = ({
     : '';
 
   return (
-    <header className="sticky top-0 z-30 bg-[#FFFDF9]/95 backdrop-blur-xs border-b border-[#E2D5BF]">
+    <header className="sticky top-0 z-30 bg-[#FFFDF9]/95 backdrop-blur-xs border-b border-[#D8E2D9]">
       <div className="max-w-[1280px] mx-auto px-3 sm:px-6 min-h-14 sm:min-h-16 flex items-center justify-between gap-2 sm:gap-4">
         {/* Zone 1: Back to Pencily + Official Brand Mark */}
         <div className="flex items-center gap-2 sm:gap-3 shrink-0">
           <Link
             href="/dashboard"
             title="Quay lại The Pencily Dashboard"
-            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-[#E2D5BF] bg-[#FAF7EE] hover:bg-[#F3EBDD] text-xs font-semibold text-[#142B44] transition-colors whitespace-nowrap"
+            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-stone-200 bg-[#FAF9F6] hover:border-[#14532D]/40 hover:bg-[#ECFDF5]/60 text-xs font-semibold text-[#142B44] transition-colors whitespace-nowrap"
           >
             <ArrowLeft className="w-3.5 h-3.5" />
             <span className="hidden sm:inline">Dashboard</span>
@@ -59,15 +60,18 @@ export const TopNav: React.FC<TopNavProps> = ({
           <button
             type="button"
             onClick={() => onSelectTab('practice')}
-            className="inline-flex items-center gap-2 whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#142B44] rounded-lg py-1"
+            className="inline-flex items-center gap-2 whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#14532D] rounded-lg py-1"
           >
-            <img
-              src="/assets/pencily/icon-app-navy.png"
-              alt="The Pencily icon"
-              referrerPolicy="no-referrer"
-              className="w-8 h-8 sm:w-9 sm:h-9 rounded-lg object-contain shrink-0 shadow-xs"
-            />
-            <span className="font-display text-base sm:text-lg font-extrabold tracking-tight text-[#142B44]">
+            <span className="relative inline-flex shrink-0">
+              <img
+                src="/assets/pencily/icon-app-navy.png"
+                alt="The Pencily icon"
+                referrerPolicy="no-referrer"
+                className="w-8 h-8 sm:w-9 sm:h-9 rounded-lg object-contain shrink-0 shadow-xs"
+              />
+              <OwlSantaHat className="w-6 h-5 absolute -top-2.5 -right-2 rotate-12" />
+            </span>
+            <span className="font-display text-base sm:text-lg font-extrabold tracking-tight sat-christmas-text">
               The Pencily SAT
             </span>
           </button>
@@ -87,14 +91,14 @@ export const TopNav: React.FC<TopNavProps> = ({
                 onClick={() => onSelectTab(item.id)}
                 aria-current={isActive ? 'page' : undefined}
                 className={`relative h-full inline-flex items-center px-0.5 text-sm font-semibold whitespace-nowrap shrink-0 transition-colors focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#142B44] ${
-                  isActive ? 'text-[#142B44]' : 'text-[#5C5349] hover:text-[#142B44]'
+                  isActive ? 'text-[#14532D]' : 'text-[#5C5349] hover:text-[#14532D]'
                 }`}
               >
                 {item.label}
                 {isActive && (
                   <span
                     aria-hidden="true"
-                    className="absolute left-0 right-0 bottom-0 h-[3.5px] bg-[#F5BC38] rounded-t-full"
+                    className="absolute left-0 right-0 bottom-0 h-[3.5px] bg-gradient-to-r from-[#991B1B] via-[#B91C1C] to-[#D97706] rounded-t-full"
                   />
                 )}
               </button>
@@ -109,7 +113,7 @@ export const TopNav: React.FC<TopNavProps> = ({
             onClick={onOpenAssistant}
             aria-label={isVi ? 'Mở Trợ lý AI Pencily' : 'Open Pencily AI Assistant'}
             title={isVi ? 'Trợ lý AI Pencily' : 'Pencily AI'}
-            className="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 text-xs font-bold text-[#142B44] bg-[#FEF6DC] border border-[#E8C975] hover:border-[#142B44] rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 text-xs font-bold text-[#14532D] bg-[#FEF2F2]/90 border border-[#FCA5A5] hover:border-[#991B1B] rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer"
           >
             <img
               src="/assets/pencily/owl-eureka.png"
@@ -131,7 +135,7 @@ export const TopNav: React.FC<TopNavProps> = ({
                 title={`Signed in as ${user.displayName || user.email}. Click to sign out.`}
                 className="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-2 text-xs font-semibold rounded-lg border transition-colors whitespace-nowrap shrink-0 text-[#0F172A] bg-white border-stone-200 hover:border-stone-400"
               >
-                <UserCheck className="w-3.5 h-3.5 shrink-0 text-indigo-600" />
+                <UserCheck className="w-3.5 h-3.5 shrink-0 text-[#166534]" />
                 <span className="hidden sm:inline max-w-[96px] truncate">
                   {accountShortName}
                 </span>
@@ -165,20 +169,21 @@ export const TopNav: React.FC<TopNavProps> = ({
               onClick={() => onSelectTab(item.id)}
               aria-current={isActive ? 'page' : undefined}
               className={`relative py-2.5 text-xs font-semibold text-center whitespace-nowrap transition-colors ${
-                isActive ? 'text-[#142B44]' : 'text-[#5C5349]'
+                isActive ? 'text-[#14532D]' : 'text-[#5C5349]'
               }`}
             >
               {item.label}
               {isActive && (
                 <span
                   aria-hidden="true"
-                  className="absolute left-3 right-3 bottom-0 h-[3px] bg-[#F5BC38] rounded-t-full"
+                  className="absolute left-3 right-3 bottom-0 h-[3px] bg-gradient-to-r from-[#991B1B] via-[#B91C1C] to-[#D97706] rounded-t-full"
                 />
               )}
             </button>
           );
         })}
       </nav>
+      <TopNavPineGarland />
     </header>
   );
 };

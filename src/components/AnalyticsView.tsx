@@ -86,7 +86,7 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({
               className="w-11 h-11 sm:w-12 sm:h-12 object-contain shrink-0"
             />
             <div className="min-w-0">
-              <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-[#142B44]">
+              <h1 className="text-2xl sm:text-3xl font-bold tracking-tight sat-christmas-text">
                 Score Trajectory &amp; Mastery
               </h1>
             </div>

@@ -633,7 +633,7 @@ export const QuestionBankView: React.FC<QuestionBankViewProps> = ({
               referrerPolicy="no-referrer"
               className="w-11 h-11 sm:w-14 sm:h-14 object-contain shrink-0 drop-shadow-sm"
             />
-            <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-[#142B44]">
+            <h1 className="text-2xl sm:text-3xl font-bold tracking-tight sat-christmas-text">
               SAT Educator Suite Question Bank
             </h1>
           </div>
@@ -1775,7 +1775,7 @@ export const QuestionBankView: React.FC<QuestionBankViewProps> = ({
                 explicitQuestions: filteredQuestions.slice(0, 10),
               })
             }
-            className="inline-flex items-center gap-2 px-4 py-2 text-sm font-semibold text-white bg-[#142B44] hover:bg-[#1E3E60] disabled:bg-[#94A3B8] rounded-lg transition-colors whitespace-nowrap shrink-0"
+            className="inline-flex items-center gap-2 px-4 py-2 text-sm font-semibold text-white bg-[#14532D] hover:bg-[#166534] disabled:bg-[#94A3B8] rounded-lg transition-colors whitespace-nowrap shrink-0"
           >
             <Play className="w-3.5 h-3.5" />
             Practice Filtered ({filteredQuestions.length})
