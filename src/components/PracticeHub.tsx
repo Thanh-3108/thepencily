@@ -109,7 +109,7 @@ export const PracticeHub: React.FC<PracticeHubProps> = ({
   };
 
   return (
-    <main className="min-h-[calc(100dvh-64px)] bg-[#FAF9F6]">
+    <main className="min-h-[calc(100dvh-64px)]">
       <div className="max-w-5xl mx-auto px-4 sm:px-6 py-6 sm:py-8 space-y-6">
         {/* Clean Page Header + Segmented Tab Switcher */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
@@ -167,11 +167,13 @@ export const PracticeHub: React.FC<PracticeHubProps> = ({
         {practiceTab === 'drill' && (
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
             {/* Left Column (65%): Drill Configuration */}
-            <section className="lg:col-span-8 rounded-2xl border border-stone-200 bg-white p-6 space-y-5">
-              <div className="border-b border-stone-100 pb-3">
+            <section className="relative overflow-hidden lg:col-span-8 rounded-2xl border border-[#D6DFD4] bg-white/95 backdrop-blur-[2px] p-6 space-y-5 shadow-[0_10px_28px_-14px_rgba(20,83,45,0.14)]">
+              <div className="h-1 bg-gradient-to-r from-[#14532D] via-[#B91C1C] to-[#D97706] -mx-6 -mt-6 mb-4" aria-hidden="true" />
+              <div className="border-b border-stone-100 pb-3 flex items-center justify-between gap-3">
                 <h2 className="text-xl font-bold sat-christmas-text">
                   Configure Practice Drill
                 </h2>
+                <ChristmasSprigAccent className="w-12 h-6 shrink-0" />
               </div>
 
               <div className="font-sans space-y-5 text-sm">
@@ -377,8 +379,8 @@ export const PracticeHub: React.FC<PracticeHubProps> = ({
             </section>
 
             {/* Right Column (35%): Sticky Session Preview */}
-            <aside className="relative overflow-hidden lg:col-span-4 rounded-2xl border border-stone-200 bg-white p-6 space-y-5 lg:sticky lg:top-20 font-sans">
-              <div className="h-1 bg-gradient-to-r from-[#14532D] via-[#991B1B] to-[#D97706] -mx-6 -mt-6 mb-4" aria-hidden="true" />
+            <aside className="relative overflow-hidden lg:col-span-4 rounded-2xl border border-[#D6DFD4] bg-white/95 backdrop-blur-[2px] p-6 space-y-5 lg:sticky lg:top-20 font-sans shadow-[0_10px_28px_-14px_rgba(153,27,27,0.14)]">
+              <div className="h-1 bg-gradient-to-r from-[#991B1B] via-[#D97706] to-[#14532D] -mx-6 -mt-6 mb-4" aria-hidden="true" />
               <div className="border-b border-stone-100 pb-3 flex items-start justify-between gap-2">
                 <div>
                   <h3 className="text-base font-bold text-[#0F172A]">Session Preview</h3>
@@ -450,15 +452,19 @@ export const PracticeHub: React.FC<PracticeHubProps> = ({
 
         {/* TAB 2: FULL PRACTICE TEST */}
         {practiceTab === 'full' && (
-          <section className="rounded-2xl border border-stone-200 bg-white p-6 space-y-6">
+          <section className="relative overflow-hidden rounded-2xl border border-[#D6DFD4] bg-white/95 backdrop-blur-[2px] p-6 space-y-6 shadow-[0_10px_28px_-14px_rgba(20,83,45,0.14)]">
+            <div className="h-1 bg-gradient-to-r from-[#14532D] via-[#991B1B] to-[#D97706] -mx-6 -mt-6 mb-4" aria-hidden="true" />
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-stone-100 pb-4">
-              <div>
-                <h2 className="text-xl sm:text-2xl font-bold sat-christmas-text">
-                  Digital SAT Practice Test
-                </h2>
-                <p className="font-sans text-sm text-slate-500 mt-1">
-                  Full Bluebook-style exam experience with adaptive module difficulty.
-                </p>
+              <div className="flex items-start gap-2.5">
+                <div>
+                  <h2 className="text-xl sm:text-2xl font-bold sat-christmas-text">
+                    Digital SAT Practice Test
+                  </h2>
+                  <p className="font-sans text-sm text-slate-500 mt-1">
+                    Full Bluebook-style exam experience with adaptive module difficulty.
+                  </p>
+                </div>
+                <ChristmasSprigAccent className="w-12 h-6 mt-1 hidden sm:block shrink-0" />
               </div>
               <div className="font-sans text-xs font-medium text-slate-600 bg-stone-100 px-3 py-1.5 rounded-lg tabular-nums self-start sm:self-auto">
                 {satPlan.totalQuestions} questions · {satPlan.totalTestingMinutes} min

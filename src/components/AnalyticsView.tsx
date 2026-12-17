@@ -7,6 +7,7 @@ import {
   RollingScoreReport,
   TARGET_PACE_SECONDS,
 } from '../utils/scoring';
+import { ChristmasSprigAccent, OwlSantaHat } from './SatChristmasDecor';
 
 interface AnalyticsViewProps {
   scoreReport: RollingScoreReport;
@@ -79,16 +80,20 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({
       <div className="space-y-3 border-b border-[#E2D5BF] pb-6">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div className="flex items-center gap-3.5 min-w-0">
-            <img
-              src="/assets/pencily/badge-torn-circle.png"
-              alt="The Pencily Analytics Emblem"
-              referrerPolicy="no-referrer"
-              className="w-11 h-11 sm:w-12 sm:h-12 object-contain shrink-0"
-            />
-            <div className="min-w-0">
+            <span className="relative inline-flex shrink-0">
+              <img
+                src="/assets/pencily/badge-torn-circle.png"
+                alt="The Pencily Analytics Emblem"
+                referrerPolicy="no-referrer"
+                className="w-11 h-11 sm:w-12 sm:h-12 object-contain shrink-0"
+              />
+              <OwlSantaHat className="w-6 h-5 absolute -top-2 -right-1.5 rotate-12" />
+            </span>
+            <div className="min-w-0 flex items-center gap-3">
               <h1 className="text-2xl sm:text-3xl font-bold tracking-tight sat-christmas-text">
                 Score Trajectory &amp; Mastery
               </h1>
+              <ChristmasSprigAccent className="w-12 h-6 hidden sm:block shrink-0" />
             </div>
           </div>
 

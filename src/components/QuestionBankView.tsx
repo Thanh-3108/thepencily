@@ -55,6 +55,7 @@ import {
 import { sanitizeDocId } from '../utils/satSupabaseSync';
 import { findDuplicateImportedQuestionIds } from '../utils/bankCleanup';
 import { PdfCropImage, PdfRegionStack } from './PdfCropImage';
+import { ChristmasSprigAccent, OwlSantaHat } from './SatChristmasDecor';
 
 interface QuestionBankViewProps {
   questions: SATQuestion[];
@@ -627,15 +628,19 @@ export const QuestionBankView: React.FC<QuestionBankViewProps> = ({
       <div className="space-y-3 border-b border-[#E5DAC7] pb-6">
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
           <div className="flex items-center gap-3.5 min-w-0">
-            <img
-              src="/assets/pencily/badge-torn-circle.png"
-              alt="The Pencily Question Bank badge"
-              referrerPolicy="no-referrer"
-              className="w-11 h-11 sm:w-14 sm:h-14 object-contain shrink-0 drop-shadow-sm"
-            />
+            <span className="relative inline-flex shrink-0">
+              <img
+                src="/assets/pencily/badge-torn-circle.png"
+                alt="The Pencily Question Bank badge"
+                referrerPolicy="no-referrer"
+                className="w-11 h-11 sm:w-14 sm:h-14 object-contain shrink-0 drop-shadow-sm"
+              />
+              <OwlSantaHat className="w-7 h-5 absolute -top-2 -right-1.5 rotate-12" />
+            </span>
             <h1 className="text-2xl sm:text-3xl font-bold tracking-tight sat-christmas-text">
               SAT Educator Suite Question Bank
             </h1>
+            <ChristmasSprigAccent className="w-12 h-6 hidden sm:block shrink-0" />
           </div>
           <div className="flex flex-wrap items-center gap-2 shrink-0">
             <span className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-[#15803D] bg-[#F0FDF4] border border-[#BBF7D0] rounded-lg whitespace-nowrap">
@@ -709,8 +714,9 @@ export const QuestionBankView: React.FC<QuestionBankViewProps> = ({
       {!isAdmin ? (
         <section
           aria-label="Admin Question Bank Access"
-          className="pencily-kraft-card rounded-2xl p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
+          className="relative overflow-hidden rounded-2xl border border-[#D6DFD4] bg-white/95 backdrop-blur-[2px] p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-[0_10px_28px_-14px_rgba(20,83,45,0.12)]"
         >
+          <div className="absolute top-0 inset-x-0 h-1 bg-gradient-to-r from-[#14532D] via-[#991B1B] to-[#D97706]" aria-hidden="true" />
           <div className="flex items-start gap-3.5 min-w-0">
             <div className="w-11 h-11 rounded-xl bg-[#FFFDF9] border border-[#DFD0B7] flex items-center justify-center shrink-0">
               <Lock className="w-5 h-5 text-[#142B44]" />
@@ -1960,14 +1966,13 @@ export const QuestionBankView: React.FC<QuestionBankViewProps> = ({
                             className="w-12 h-10 object-contain rounded border border-[#E5DAC7] bg-white p-0.5 shrink-0"
                           />
                         ) : (q.figureRegion || q.promptRegions?.[0]) ? (
-                          <div className="w-12 h-10 rounded border border-[#E5DAC7] bg-white p-0.5 shrink-0 overflow-hidden flex items-center justify-center">
-                            <PdfCropImage
-                              region={(q.figureRegion || q.promptRegions![0])}
-                              scale={0.9}
-                              alt={q.imageAlt || `Visual for ${q.externalId}`}
-                              className="max-h-full max-w-full object-contain"
-                            />
-                          </div>
+                          <PdfRegionStack
+                            regions={[q.figureRegion || q.promptRegions![0]]}
+                            altPrefix={q.imageAlt || `Visual for ${q.externalId}`}
+                            scale={0.9}
+                            wrapperClassName="w-12 h-10 rounded border border-[#E5DAC7] bg-white p-0.5 shrink-0 overflow-hidden flex items-center justify-center"
+                            className="max-h-full max-w-full object-contain"
+                          />
                         ) : null}
                         <div className="min-w-0">
                           <p className="text-sm text-[#142B44] line-clamp-2">{q.stem}</p>

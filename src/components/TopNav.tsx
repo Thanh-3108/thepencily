@@ -115,13 +115,16 @@ export const TopNav: React.FC<TopNavProps> = ({
             title={isVi ? 'Trợ lý AI Pencily' : 'Pencily AI'}
             className="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 text-xs font-bold text-[#14532D] bg-[#FEF2F2]/90 border border-[#FCA5A5] hover:border-[#991B1B] rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer"
           >
-            <img
-              src="/assets/pencily/owl-eureka.png"
-              alt=""
-              aria-hidden="true"
-              referrerPolicy="no-referrer"
-              className="w-4 h-4 object-contain shrink-0"
-            />
+            <span className="relative inline-flex shrink-0">
+              <img
+                src="/assets/pencily/owl-eureka.png"
+                alt=""
+                aria-hidden="true"
+                referrerPolicy="no-referrer"
+                className="w-4 h-4 object-contain shrink-0"
+              />
+              <OwlSantaHat className="w-3.5 h-3 absolute -top-2 -right-1.5 rotate-12" />
+            </span>
             <span className="hidden lg:inline">
               {isVi ? 'Trợ lý AI Pencily' : 'Pencily AI'}
             </span>
