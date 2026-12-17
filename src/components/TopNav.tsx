@@ -45,7 +45,7 @@ export const TopNav: React.FC<TopNavProps> = ({
     : '';
 
   return (
-    <header className="sticky top-0 z-30 bg-[#FFFDF9]/95 backdrop-blur-xs border-b border-[#D8E2D9]">
+    <header className="sticky top-0 z-30 bg-[#FFFDF9]/95 backdrop-blur-xs">
       <div className="max-w-[1280px] mx-auto px-3 sm:px-6 min-h-14 sm:min-h-16 flex items-center justify-between gap-2 sm:gap-4">
         {/* Zone 1: Back to Pencily + Official Brand Mark */}
         <div className="flex items-center gap-2 sm:gap-3 shrink-0">

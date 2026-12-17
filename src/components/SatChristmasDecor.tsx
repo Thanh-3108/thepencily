@@ -91,132 +91,126 @@ export const SatChristmasBackdrop: React.FC = () => {
         }}
       />
 
-      {/* Top-Left Pine Bough + Diamond Bauble Ornament (desktop corners) */}
+      {/* Top-Left Organic Pine Bough + Ornament (flush with navbar bottom border) */}
       <svg
-        viewBox="0 0 220 180"
+        viewBox="0 0 210 150"
         fill="none"
-        className="hidden xl:block absolute top-20 left-0 w-32 2xl:w-48 h-auto opacity-90"
+        className="hidden xl:block absolute top-[66px] left-0 w-36 2xl:w-48 h-auto opacity-95"
       >
-        {/* Evergreen Pine Boughs */}
+        {/* Soft Evergreen Sprig Silhouette Layer */}
         <path
-          d="M-8 10C48 16 105 8 162 -4"
+          d="M-4 0H188C164 16 132 22 104 20C96 36 82 48 64 56C46 68 24 84 -4 96V0Z"
+          fill="#14532D"
+          fillOpacity="0.1"
+        />
+        {/* Graceful Pine Branches sprouting straight from top edge */}
+        <path
+          d="M-4 2C52 12 114 14 176 2"
           stroke="#14532D"
-          strokeWidth="4"
+          strokeWidth="2.6"
           strokeLinecap="round"
         />
         <path
-          d="M6 12L18 44M22 14L38 48M40 13L58 46M58 11L78 40M76 9L98 34M96 6L118 26M116 3L138 18M12 10L-2 36M28 11L16 38M48 10L34 36M68 8L54 32M88 5L76 26"
+          d="M-4 18C38 36 66 56 90 80"
           stroke="#166534"
           strokeWidth="2.4"
           strokeLinecap="round"
         />
+        {/* Soft Pine Needle Clusters */}
+        <g stroke="#15803D" strokeWidth="1.65" strokeLinecap="round" strokeOpacity="0.88">
+          <path d="M12 4L4 22M18 5L14 25M28 6L24 27M40 8L37 29M54 9L52 30M68 10L68 30M84 10L86 28M100 10L104 26M116 9L122 23M132 7L140 19M148 5L156 15" />
+          <path d="M10 24L2 44M22 30L14 52M36 38L28 60M50 47L42 68M64 57L58 76M76 67L74 84M20 26L40 24M36 35L56 34M52 46L70 46" />
+        </g>
+        {/* Flowing Gold Silk Ribbon */}
         <path
-          d="M-4 32C35 54 68 72 98 92"
-          stroke="#14532D"
-          strokeWidth="3"
-          strokeLinecap="round"
-        />
-        <path
-          d="M14 42L8 72M28 50L20 82M44 60L38 92M60 68L54 98M74 78L72 104M22 46L44 40M38 56L62 50M54 65L78 60"
-          stroke="#15803D"
-          strokeWidth="2.1"
-          strokeLinecap="round"
-        />
-        {/* Golden Silk Ribbon */}
-        <path
-          d="M0 18Q42 42 84 18T152 6"
+          d="M0 10C34 26 68 20 98 11C124 3 148 8 168 3"
           stroke="#D97706"
-          strokeWidth="2.2"
-          strokeDasharray="6 3"
+          strokeWidth="1.6"
           strokeLinecap="round"
         />
         {/* Hanging Faceted Cranberry Diamond Ornament */}
-        <line x1="66" y1="14" x2="66" y2="54" stroke="#B45309" strokeWidth="1.6" />
-        <rect x="61" y="50" width="10" height="6" rx="1.5" fill="#F5BC38" stroke="#0F2747" strokeWidth="1.4" />
+        <line x1="60" y1="12" x2="60" y2="54" stroke="#B45309" strokeWidth="1.35" />
+        <rect x="56" y="51" width="8" height="5" rx="1.5" fill="#F5BC38" stroke="#142B44" strokeWidth="1.2" />
         <path
-          d="M66 56L84 78L66 106L48 78Z"
+          d="M60 56L75 76L60 100L45 76Z"
           fill="#991B1B"
-          stroke="#0F2747"
-          strokeWidth="1.8"
+          stroke="#142B44"
+          strokeWidth="1.5"
           strokeLinejoin="round"
         />
         <path
-          d="M66 56L72 78L66 106M54 78H78"
+          d="M60 56L65 76L60 100M50 76H70"
           stroke="#FCA5A5"
-          strokeOpacity="0.6"
-          strokeWidth="1.2"
+          strokeOpacity="0.65"
+          strokeWidth="1"
         />
         {/* Hanging Antique Gold Star Ornament */}
-        <line x1="120" y1="6" x2="120" y2="34" stroke="#B45309" strokeWidth="1.4" />
+        <line x1="112" y1="9" x2="112" y2="34" stroke="#B45309" strokeWidth="1.25" />
         <path
-          d="M120 34L124.5 44.5L135 49L124.5 53.5L120 64L115.5 53.5L105 49L115.5 44.5Z"
+          d="M112 34L115.8 43L125 46.5L115.8 50L112 59L108.2 50L99 46.5L108.2 43Z"
           fill="#F5BC38"
-          stroke="#0F2747"
-          strokeWidth="1.5"
+          stroke="#142B44"
+          strokeWidth="1.35"
           strokeLinejoin="round"
         />
       </svg>
 
-      {/* Top-Right Pine Bough + Emerald & Gold Ornaments */}
+      {/* Top-Right Organic Pine Bough + Ornament (flush with navbar bottom border) */}
       <svg
-        viewBox="0 0 220 180"
+        viewBox="0 0 210 150"
         fill="none"
-        className="hidden xl:block absolute top-20 right-0 w-32 2xl:w-48 h-auto opacity-90"
+        className="hidden xl:block absolute top-[66px] right-0 w-36 2xl:w-48 h-auto opacity-95"
       >
         <path
-          d="M228 10C172 16 115 8 58 -4"
+          d="M214 0H22C46 16 78 22 106 20C114 36 128 48 146 56C164 68 186 84 214 96V0Z"
+          fill="#14532D"
+          fillOpacity="0.1"
+        />
+        <path
+          d="M214 2C158 12 96 14 34 2"
           stroke="#14532D"
-          strokeWidth="4"
+          strokeWidth="2.6"
           strokeLinecap="round"
         />
         <path
-          d="M214 12L202 44M198 14L182 48M180 13L162 46M162 11L142 40M144 9L122 34M124 6L102 26M104 3L82 18M208 10L222 36M192 11L204 38M172 10L186 36M152 8L166 32M132 5L144 26"
+          d="M214 18C172 36 144 56 120 80"
           stroke="#166534"
           strokeWidth="2.4"
           strokeLinecap="round"
         />
+        <g stroke="#15803D" strokeWidth="1.65" strokeLinecap="round" strokeOpacity="0.88">
+          <path d="M198 4L206 22M192 5L196 25M182 6L186 27M170 8L173 29M156 9L158 30M142 10L142 30M126 10L124 28M110 10L106 26M94 9L88 23M78 7L70 19M62 5L54 15" />
+          <path d="M200 24L208 44M188 30L196 52M174 38L182 60M160 47L168 68M146 57L152 76M134 67L136 84M190 26L170 24M174 35L154 34M158 46L140 46" />
+        </g>
         <path
-          d="M224 32C185 54 152 72 122 92"
-          stroke="#14532D"
-          strokeWidth="3"
-          strokeLinecap="round"
-        />
-        <path
-          d="M206 42L212 72M192 50L200 82M176 60L182 92M160 68L166 98M146 78L148 104M198 46L176 40M182 56L158 50M166 65L142 60"
-          stroke="#15803D"
-          strokeWidth="2.1"
-          strokeLinecap="round"
-        />
-        <path
-          d="M220 18Q178 42 136 18T68 6"
+          d="M210 10C176 26 142 20 112 11C86 3 62 8 42 3"
           stroke="#D97706"
-          strokeWidth="2.2"
-          strokeDasharray="6 3"
+          strokeWidth="1.6"
           strokeLinecap="round"
         />
         {/* Hanging Evergreen Teardrop Ornament */}
-        <line x1="154" y1="14" x2="154" y2="54" stroke="#B45309" strokeWidth="1.6" />
-        <rect x="149" y="50" width="10" height="6" rx="1.5" fill="#F5BC38" stroke="#0F2747" strokeWidth="1.4" />
+        <line x1="150" y1="12" x2="150" y2="54" stroke="#B45309" strokeWidth="1.35" />
+        <rect x="146" y="51" width="8" height="5" rx="1.5" fill="#F5BC38" stroke="#142B44" strokeWidth="1.2" />
         <path
-          d="M154 56L170 80L154 106L138 80Z"
+          d="M150 56L164 77L150 100L136 77Z"
           fill="#15803D"
-          stroke="#0F2747"
-          strokeWidth="1.8"
+          stroke="#142B44"
+          strokeWidth="1.5"
           strokeLinejoin="round"
         />
         <path
-          d="M154 56L148 80L154 106M143 80H165"
+          d="M150 56L145 77L150 100M141 77H159"
           stroke="#BBF7D0"
           strokeOpacity="0.65"
-          strokeWidth="1.2"
+          strokeWidth="1"
         />
         {/* Hanging Cranberry Star Ornament */}
-        <line x1="100" y1="6" x2="100" y2="34" stroke="#B45309" strokeWidth="1.4" />
+        <line x1="98" y1="9" x2="98" y2="34" stroke="#B45309" strokeWidth="1.25" />
         <path
-          d="M100 34L104.5 44.5L115 49L104.5 53.5L100 64L95.5 53.5L85 49L95.5 44.5Z"
-          fill="#DC2626"
-          stroke="#0F2747"
-          strokeWidth="1.5"
+          d="M98 34L101.8 43L111 46.5L101.8 50L98 59L94.2 50L85 46.5L94.2 43Z"
+          fill="#B91C1C"
+          stroke="#142B44"
+          strokeWidth="1.35"
           strokeLinejoin="round"
         />
       </svg>
@@ -306,70 +300,9 @@ export const OwlSantaHat: React.FC<{ className?: string }> = ({
 export const TopNavPineGarland: React.FC = () => (
   <div
     aria-hidden="true"
-    className="pointer-events-none w-full h-5 overflow-hidden border-t border-[#14532D]/15 bg-gradient-to-r from-[#14532D]/8 via-[#991B1B]/8 to-[#14532D]/8"
+    className="pointer-events-none w-full h-[3px] bg-gradient-to-r from-[#14532D] via-[#991B1B] to-[#14532D] relative overflow-hidden"
   >
-    <svg
-      className="w-full h-full"
-      preserveAspectRatio="none"
-      viewBox="0 0 1200 20"
-      fill="none"
-    >
-      <defs>
-        <pattern
-          id="sat-pine-garland-pattern"
-          width="100"
-          height="20"
-          patternUnits="userSpaceOnUse"
-        >
-          {/* Lush layered pine swag */}
-          <path
-            d="M0 4Q25 16 50 4Q75 16 100 4"
-            stroke="#14532D"
-            strokeWidth="2.4"
-            strokeLinecap="round"
-          />
-          <path
-            d="M0 6Q25 18 50 6Q75 18 100 6"
-            stroke="#15803D"
-            strokeOpacity="0.65"
-            strokeWidth="1.6"
-            strokeLinecap="round"
-          />
-          {/* Rich pine needles */}
-          <path
-            d="M8 7L4 14M16 10L13 17M25 11L25 18M34 10L37 17M42 7L46 14M58 7L54 14M66 10L63 17M75 11L75 18M84 10L87 17M92 7L96 14"
-            stroke="#14532D"
-            strokeOpacity="0.78"
-            strokeWidth="1.35"
-            strokeLinecap="round"
-          />
-          {/* Gold satin ribbon thread */}
-          <path
-            d="M0 8Q25 2 50 8Q75 2 100 8"
-            stroke="#D97706"
-            strokeOpacity="0.85"
-            strokeWidth="1.3"
-            strokeDasharray="5 3"
-          />
-          {/* Diamond cranberry ornament & gold star at swag peaks/troughs (zero circles) */}
-          <path
-            d="M50 2L54 7L50 12L46 7Z"
-            fill="#B91C1C"
-            stroke="#0F2747"
-            strokeWidth="0.9"
-          />
-          <path
-            d="M25 12L26.6 15.4L30 17L26.6 18.6L25 20L23.4 18.6L20 17L23.4 15.4Z"
-            fill="#F5BC38"
-          />
-          <path
-            d="M75 12L76.6 15.4L80 17L76.6 18.6L75 20L73.4 18.6L70 17L73.4 15.4Z"
-            fill="#DC2626"
-          />
-        </pattern>
-      </defs>
-      <rect width="1200" height="20" fill="url(#sat-pine-garland-pattern)" />
-    </svg>
+    <div className="absolute inset-0 bg-gradient-to-r from-transparent via-[#F5BC38]/75 to-transparent" />
   </div>
 );
 
